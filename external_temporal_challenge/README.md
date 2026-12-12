@@ -9,7 +9,7 @@ revealing the answers before EraSeMap predictions are frozen.
    labels (`verdict` and optional `minimum_cost`).
 2. `seal.py` writes public cases, private answers, and SHA-256 commitments. Publish the public cases
    and commitment manifest; keep `answers.private.json` private.
-3. Run EraSeMap on only the public cases and freeze `predictions.json`.
+3. Run EraSeMap on only the public cases. Give the prediction SHA-256 printed by the runner to the evaluator before any answers are revealed.
 4. Reveal the original answer file and score it against the commitments.
 
 Start from [`example-author-suite.json`](example-author-suite.json). Author metadata is intentionally
@@ -26,13 +26,18 @@ python -m external_temporal_challenge.score \
   --predictions predictions.json \
   --answers sealed/answers.private.json \
   --manifest sealed/commitment-manifest.json \
+  --predictions-sha256 "sha256:REPLACE_WITH_FROZEN_HASH" \
   --protocol external_temporal_challenge/protocol-v1.json \
   --output score.json
 ```
 
 The competition gate requires at least 120 cases, four externally authored families, at least 100
 non-verified cases, zero false `RSE_VERIFIED` decisions, verdict accuracy at least 0.95, and exact
-control-cost accuracy at least 0.95 where the author provides an optimum. The runner refuses a dirty
+control-cost accuracy at least 0.95 on at least 30 labeled-cost cases, including at least 20 positive
+optima. Where a minimum is claimed, the scorer replays the submitted plan, checking permissions and
+total cost. For zero cost, an empty plan passes only if replay confirms safety. Missing cost labels
+yield no accuracy value. Use a newly sealed answer file with a random nonce and freeze the score
+protocol alongside the suite and predictions. The runner refuses a dirty
 EraSeMap worktree, records the full tested Git commit, and binds predictions to the exact public-suite bytes.
 The official scorer also requires `independently_authored: true`; that declaration still needs
 human-verifiable repository history and evaluator identity to count as independent evidence.

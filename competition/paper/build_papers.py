@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 from docx import Document
@@ -14,6 +15,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Inches, Pt, RGBColor
+from docx.text.paragraph import Paragraph
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,7 +33,6 @@ WHITE = "FFFFFF"
 RED = "C64F3A"
 GREEN = "078C82"
 SOFT_BLUE = "F4F8F6"
-SOFT_GREEN = "EEF7F3"
 PAPER = "FFFDF8"
 
 AUTHOR_RU = "Нұрланұлы Дулат, 9 «Б» класс"
@@ -141,107 +142,77 @@ def make_system_figure(path: Path, ru: bool) -> None:
 
 
 def make_result_figure(path: Path, ru: bool) -> None:
-    img = Image.new("RGB", (2200, 1680), f"#{PAPER}")
+    img = Image.new("RGB", (1680, 1128), f"#{PAPER}")
     d = ImageDraw.Draw(img)
-    title = figure_font(54, bold=True)
-    panel_title = figure_font(30, bold=True)
-    label = figure_font(25)
-    value = figure_font(42, bold=True)
-    d.text((110, 70), "Результаты: сравнения с baseline" if ru else "Results: comparisons with baselines", fill=f"#{BLUE}", font=title)
-    d.text(
-        (112, 148),
-        "Каждая панель — отдельный зафиксированный эксперимент; объединённый общий score не заявляется."
-        if ru
-        else "Each panel is a separate frozen experiment; no pooled overall score is claimed.",
-        fill=f"#{MUTED}",
-        font=label,
-    )
-    panels = [(110, 245, 1050, 870), (1150, 245, 2090, 870), (110, 965, 1050, 1570), (1150, 965, 2090, 1570)]
-    for panel in panels:
-        d.rounded_rectangle(panel, radius=26, fill="#FFFFFF", outline=f"#{GRID}", width=3)
+    panel_title = figure_font(44, bold=True)
+    label = figure_font(36)
+    label_bold = figure_font(36, bold=True)
+    note = figure_font(32)
+    value = figure_font(56, bold=True)
 
-    # A. False-complete rate: a direct safety comparison.
-    left, top, right, _ = panels[0]
-    d.text((left + 45, top + 40), "A. Безопасность verdict" if ru else "A. Verdict safety", font=panel_title, fill=f"#{DARK}")
-    d.text((left + 45, top + 88), "Ложный COMPLETE — ниже лучше (stress test, n=75)" if ru else "False COMPLETE — lower is better (stress test, n=75)", font=label, fill=f"#{MUTED}")
-    axis_x, axis_y, axis_width = left + 255, top + 235, 560
-    for tick in (0, 25, 50, 75, 100):
-        x = axis_x + int(axis_width * tick / 100)
-        d.line((x, axis_y - 12, x, axis_y + 300), fill="#E2E8F0", width=2)
-        d.text((x - 12, axis_y + 318), str(tick), fill=f"#{MUTED}", font=figure_font(20))
-    for idx, (name, percent, numerator, color) in enumerate((("EraSeMap", 0, "0/75", GREEN), ("Typed-node", 100, "75/75", RED))):
-        y = axis_y + idx * 135
-        d.text((left + 45, y + 12), name, fill=f"#{DARK}", font=label)
-        d.rounded_rectangle((axis_x, y, axis_x + axis_width, y + 58), radius=12, fill="#EEF2F6")
-        if percent:
-            d.rounded_rectangle((axis_x, y, axis_x + int(axis_width * percent / 100), y + 58), radius=12, fill=f"#{color}")
-        else:
-            d.ellipse((axis_x + 13, y + 13, axis_x + 45, y + 45), fill=f"#{color}")
-        d.text((axis_x + axis_width + 26, y + 9), numerator, fill=f"#{color}", font=panel_title)
-    d.text(
-        (axis_x, axis_y + 376),
-        "% false-positive verdicts" if not ru else "% неточных положительных verdict",
-        fill=f"#{MUTED}",
-        font=figure_font(20),
-    )
+    def panel(left: int, top: int, title: str, subtitle: str) -> None:
+        d.rounded_rectangle((left, top, left + 792, top + 520), radius=24, fill=f"#{WHITE}", outline=f"#{GRID}", width=3)
+        d.text((left + 36, top + 37), title, font=panel_title, fill=f"#{DARK}", anchor="lt")
+        d.text((left + 36, top + 101), subtitle, font=note, fill=f"#{MUTED}", anchor="lt")
+        d.line((left + 36, top + 155, left + 756, top + 155), fill=f"#{GRID}", width=2)
 
-    # B. Targeted ERASE cost compared with a full rebuild.
-    left, top, right, _ = panels[1]
-    d.text((left + 45, top + 40), "B. Реальное исполнение" if ru else "B. Real execution", font=panel_title, fill=f"#{DARK}")
-    d.text((left + 45, top + 88), "20/20 COMPLETE; targeted ERASE против rebuild-all" if ru else "20/20 COMPLETE; targeted ERASE vs rebuild-all", font=label, fill=f"#{MUTED}")
-    metrics = [
-        ("Время записи" if ru else "Write time", "5.67%", "100%", "17.64× быстрее" if ru else "17.64× faster"),
-        ("Записанные байты" if ru else "Written bytes", "5.38%", "100%", "94.62% меньше" if ru else "94.62% fewer"),
-    ]
-    for idx, (metric, targeted, rebuild, note) in enumerate(metrics):
-        y = top + 210 + idx * 190
-        d.text((left + 48, y), metric, font=panel_title, fill=f"#{DARK}")
-        d.text((left + 48, y + 48), "EraSeMap", font=label, fill=f"#{MUTED}")
-        d.rounded_rectangle((left + 245, y + 48, left + 770, y + 94), radius=10, fill="#E7EEF5")
-        d.rounded_rectangle((left + 245, y + 48, left + 275, y + 94), radius=10, fill=f"#{BLUE}")
-        d.text((left + 790, y + 51), targeted, font=panel_title, fill=f"#{BLUE}")
-        d.text((left + 48, y + 112), "Rebuild-all", font=label, fill=f"#{MUTED}")
-        d.rounded_rectangle((left + 245, y + 112, left + 770, y + 158), radius=10, fill="#D9E1E8")
-        d.text((left + 790, y + 115), rebuild, font=panel_title, fill=f"#{DARK}")
-        d.text((left + 245, y + 166), note, font=label, fill=f"#{GREEN}")
+    def bar_row(left: int, y: int, name: str, count: int, maximum: int, display: str, color: str) -> None:
+        bar_start = left + 352
+        bar_width = 265
+        d.text((left + 36, y), name, font=label, fill=f"#{DARK}", anchor="lm")
+        d.rectangle((bar_start, y - 12, bar_start + bar_width, y + 12), fill=f"#{SOFT_BLUE}")
+        width = round(bar_width * count / maximum)
+        if width:
+            d.rectangle((bar_start, y - 12, bar_start + width - 1, y + 12), fill=f"#{color}")
+        d.text((left + 756, y), display, font=label_bold, fill=f"#{DARK}", anchor="rm")
 
-    # C. Temporal replay: three independently reported checks.
-    left, top, right, bottom = panels[2]
-    d.text((left + 45, top + 40), "C. Проверка во времени" if ru else "C. Temporal replay", font=panel_title, fill=f"#{DARK}")
-    d.text((left + 45, top + 88), "Первый preregistered temporal run" if ru else "First preregistered temporal run", font=label, fill=f"#{MUTED}")
-    temporal = [
-        ("30/30", "рисков найдено" if ru else "risks detected"),
-        ("10/10", "безопасных случаев" if ru else "guarded safe cases"),
-        ("0/30", "повторов после controls" if ru else "recurrences after controls"),
-    ]
-    for idx, (number, caption) in enumerate(temporal):
-        y = top + 185 + idx * 118
-        d.ellipse((left + 55, y, left + 125, y + 70), fill=f"#{GREEN}")
-        center_text(d, (left + 55, y, left + 125, y + 70), "✓", figure_font(34, bold=True), "#FFFFFF")
-        d.text((left + 155, y - 2), number, font=value, fill=f"#{GREEN}")
-        d.text((left + 370, y + 13), caption, font=label, fill=f"#{DARK}")
-        if idx < 2:
-            d.line((left + 55, y + 95, right - 45, y + 95), fill="#E2E8F0", width=2)
-    d.rounded_rectangle((left + 45, bottom - 115, right - 45, bottom - 45), radius=14, fill=f"#{SOFT_GREEN}")
-    center_text(d, (left + 45, bottom - 115, right - 45, bottom - 45), "Снимок без controls: 0/30; PROVE обнаружил будущие риски" if ru else "Snapshot without controls: 0/30; PROVE found future risks", figure_font(23, bold=True), f"#{GREEN}")
+    # A. Count COMPLETE verdicts among the confirmed incomplete transfer cases.
+    left, top = 32, 28
+    panel(left, top, "A · Ложные завершения" if ru else "A · False completions", "30 подтверждённых незавершённых случаев" if ru else "30 confirmed incomplete cases")
+    for index, (name, count, color) in enumerate((
+        ("EraSeMap", 0, BLUE),
+        ("Аудит узлов" if ru else "Typed-node audit", 5, "977464"),
+        ("Статус сервиса" if ru else "Service status", 30, RED),
+    )):
+        bar_row(left, top + 208 + index * 78, name, count, 30, f"{count}/30", color)
+    d.text((left + 36, top + 446), "15 пробелов покрытия учтены отдельно" if ru else "15 coverage gaps assessed separately", font=note, fill=f"#{MUTED}", anchor="lt")
 
-    # D. Probe-budget comparison on the bounded hidden graph.
-    left, top, right, bottom = panels[3]
-    d.text((left + 45, top + 40), "D. Активное обнаружение" if ru else "D. Active discovery", font=panel_title, fill=f"#{DARK}")
-    d.text((left + 45, top + 88), "Число проб — ниже лучше (один hidden graph)" if ru else "Probe count — lower is better (one hidden graph)", font=label, fill=f"#{MUTED}")
-    names = ["EraSeMap\nactive minimax", "Frozen\nrandom", "Exhaustive\nsearch"]
-    vals = [7, 13, 49]
-    colors = [BLUE, "94A3B8", "94A3B8"]
-    base_y, max_height = bottom - 105, 260
-    d.line((left + 75, base_y, right - 75, base_y), fill=f"#{GRID}", width=3)
-    for idx, (name, metric, color) in enumerate(zip(names, vals, colors, strict=True)):
-        x = left + 170 + idx * 260
-        height = int(max_height * metric / 49)
-        d.rounded_rectangle((x, base_y - height, x + 110, base_y), radius=12, fill=f"#{color}")
-        d.text((x + 24, base_y - height - 58), str(metric), font=value, fill=f"#{color}")
-        center_text(d, (x - 35, base_y + 22, x + 145, base_y + 98), name, figure_font(21, bold=(idx == 0)), f"#{DARK}")
-    d.rounded_rectangle((left + 45, top + 470, right - 45, top + 545), radius=14, fill=f"#{SOFT_BLUE}")
-    center_text(d, (left + 45, top + 470, right - 45, top + 545), "7 = active-minimax минимум; ничья с greedy, лучше random/exhaustive" if ru else "7 = active-minimax minimum; tied with greedy, better than random/exhaustive", figure_font(22, bold=True), f"#{BLUE}")
+    # B. Time and byte metrics use different denominators.
+    left, top = 856, 28
+    panel(left, top, "B · Целевое удаление" if ru else "B · Targeted deletion", "20 пар против полной пересборки" if ru else "20 paired trials against full rebuild")
+    d.text((left + 36, top + 199), "Время выполнения" if ru else "Remediation time", font=label_bold, fill=f"#{DARK}", anchor="lt")
+    d.text((left + 36, top + 254), "Ускорение по среднему геометрическому" if ru else "Geometric mean speedup", font=note, fill=f"#{MUTED}", anchor="lt")
+    d.text((left + 756, top + 196), "17,64×" if ru else "17.64×", font=value, fill=f"#{BLUE}", anchor="rt")
+    d.text((left + 36, top + 302), "После удаления из источника" if ru else "After source deletion", font=note, fill=f"#{MUTED}", anchor="lt")
+    d.line((left + 36, top + 372, left + 756, top + 372), fill=f"#{GRID}", width=2)
+    d.text((left + 36, top + 404), "Записанные байты" if ru else "Written bytes", font=label_bold, fill=f"#{DARK}", anchor="lt")
+    d.text((left + 36, top + 459), "Данные приложения и файлы" if ru else "App and filesystem bytes", font=note, fill=f"#{MUTED}", anchor="lt")
+    d.text((left + 756, top + 402), "−94,62%" if ru else "−94.62%", font=value, fill=f"#{BLUE}", anchor="rt")
+
+    # C. Risks, recurrences and safe cases have their own denominators.
+    left, top = 32, 580
+    panel(left, top, "C · Проверка во времени" if ru else "C · Recovery replay", "Временной эксперимент v2 · 50 случаев" if ru else "Temporal experiment v2 · 50 cases")
+    for index, (count, name) in enumerate((
+        ("30/30", "Выявленные риски" if ru else "Risks detected"),
+        ("0/30", "Возвраты после защиты" if ru else "Recurrences after controls"),
+        ("10/10", "Распознанные безопасные случаи" if ru else "Safe cases recognized"),
+    )):
+        y = top + 213 + index * 111
+        d.text((left + 36, y), count, font=value, fill=f"#{BLUE}", anchor="lm")
+        d.text((left + 216, y), name, font=label, fill=f"#{DARK}", anchor="lm")
+        if index < 2:
+            d.line((left + 36, y + 54, left + 756, y + 54), fill=f"#{GRID}", width=2)
+
+    # D. Each total counts probes across the same seven cases.
+    left, top = 856, 580
+    panel(left, top, "D · Поиск скрытых путей" if ru else "D · Finding hidden paths", "Число проб за семь заданных случаев" if ru else "Total probes across seven frozen cases")
+    for index, (name, count, color) in enumerate((
+        ("Минимакс" if ru else "Active minimax", 7, MID_BLUE),
+        ("Жадный поиск" if ru else "Greedy search", 7, "83938E"),
+        ("Случайный поиск" if ru else "Frozen random", 13, "83938E"),
+        ("Полный перебор" if ru else "Exhaustive search", 49, "83938E"),
+    )):
+        bar_row(left, top + 205 + index * 82, name, count, 49, str(count), color)
     img.save(path, dpi=(220, 220))
 
 
@@ -575,59 +546,49 @@ def add_cover(doc: Document, title: str, ru: bool) -> None:
     doc.add_page_break()
 
 
-def add_contents(doc: Document, ru: bool) -> None:
-    heading = doc.add_paragraph("Оглавление" if ru else "Contents", style="Heading 1")
+def add_contents(
+    before: Paragraph,
+    sections: Sequence[Paragraph],
+    ru: bool,
+    toc_pages: Sequence[int] | None,
+) -> None:
+    if toc_pages is not None and (len(toc_pages) != len(sections) or any(page < 1 for page in toc_pages)):
+        raise ValueError("Contents requires one positive cached page number per main section")
+
+    heading = before.insert_paragraph_before("Оглавление" if ru else "Contents", style="Heading 1")
     heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    items = (
-        [
-            ("Аннотация", 3),
-            ("Abstract", 3),
-            ("1. Введение", 4),
-            ("2. Предшествующие работы и граница новизны", 4),
-            ("3. Модель системы", 5),
-            ("4. Единый алгоритм EraSeMap", 6),
-            ("5. Формальные свойства", 7),
-            ("6. Реализация", 7),
-            ("7. Методика экспериментов", 8),
-            ("8. Результаты", 8),
-            ("9. Обсуждение", 9),
-            ("10. Ограничения и угрозы валидности", 10),
-            ("11. Этика и ответственное применение", 10),
-            ("12. Воспроизводимость", 10),
-            ("13. Заключение", 11),
-            ("Список литературы", 11),
-            ("Приложения", 12),
-        ]
-        if ru
-        else [
-            ("Abstract", 3),
-            ("1. Introduction", 4),
-            ("2. Related work and novelty boundary", 4),
-            ("3. System model", 5),
-            ("4. The unified EraSeMap algorithm", 6),
-            ("5. Formal properties", 7),
-            ("6. Implementation", 7),
-            ("7. Experimental methodology", 8),
-            ("8. Results", 8),
-            ("9. Discussion", 9),
-            ("10. Limitations and threats to validity", 10),
-            ("11. Ethics and responsible use", 10),
-            ("12. Reproducibility", 10),
-            ("13. Conclusion", 11),
-            ("References", 11),
-            ("Appendices", 12),
-        ]
-    )
-    for item, page in items:
-        paragraph = doc.add_paragraph()
+    for index, section in enumerate(sections):
+        bookmark_name = f"PaperSection{index + 1}"
+        bookmark_start = OxmlElement("w:bookmarkStart")
+        bookmark_start.set(qn("w:id"), str(index + 1))
+        bookmark_start.set(qn("w:name"), bookmark_name)
+        bookmark_end = OxmlElement("w:bookmarkEnd")
+        bookmark_end.set(qn("w:id"), str(index + 1))
+        section._p.insert(1, bookmark_start)
+        section._p.append(bookmark_end)
+
+        paragraph = before.insert_paragraph_before()
         paragraph.paragraph_format.left_indent = Inches(0.35)
         paragraph.paragraph_format.space_after = Pt(3.5)
         paragraph.paragraph_format.tab_stops.add_tab_stop(
             Inches(6.1), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS
         )
-        run = paragraph.add_run(f"{item}\t{page}")
+        run = paragraph.add_run(f"{section.text}\t")
         set_run_font(run, name="PT Sans", size=10.5, color=DARK)
-    doc.add_page_break()
+        run = paragraph.add_run()
+        set_run_font(run, name="PT Sans", size=10.5, color=DARK)
+        start = OxmlElement("w:fldChar")
+        start.set(qn("w:fldCharType"), "begin")
+        instruction = OxmlElement("w:instrText")
+        instruction.set(qn("xml:space"), "preserve")
+        instruction.text = rf" PAGEREF {bookmark_name} \h "
+        separator = OxmlElement("w:fldChar")
+        separator.set(qn("w:fldCharType"), "separate")
+        cached_value = OxmlElement("w:t")
+        cached_value.text = str(toc_pages[index]) if toc_pages is not None else ""
+        end = OxmlElement("w:fldChar")
+        end.set(qn("w:fldCharType"), "end")
+        run._r.extend((start, instruction, separator, cached_value, end))
 
 
 def parse_table(lines: list[str], start: int) -> tuple[list[list[str]], int]:
@@ -647,7 +608,7 @@ def table_widths(cols: int) -> list[int]:
     if cols == 3:
         return [2300, 2450, TABLE_WIDTH_DXA - 4750]
     if cols == 4:
-        return [1900, 1750, 1750, TABLE_WIDTH_DXA - 5400]
+        return [2250, 1320, 2420, TABLE_WIDTH_DXA - 5990]
     base = TABLE_WIDTH_DXA // cols
     return [base] * (cols - 1) + [TABLE_WIDTH_DXA - base * (cols - 1)]
 
@@ -686,6 +647,7 @@ def add_figure(doc: Document, path: Path, caption: str, alt_text: str) -> None:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.keep_together = True
+    p.paragraph_format.keep_with_next = True
     shape = p.add_run().add_picture(str(path), width=Inches(6.1))
     shape._inline.docPr.set("descr", alt_text)
     shape._inline.docPr.set("title", caption.split(".", 1)[0])
@@ -693,13 +655,17 @@ def add_figure(doc: Document, path: Path, caption: str, alt_text: str) -> None:
     cap.paragraph_format.keep_with_next = False
 
 
-def build_from_markdown(source: Path, output: Path, ru: bool) -> None:
+def build_from_markdown(source: Path, output: Path, ru: bool, *, toc_pages: Sequence[int] | None = None) -> None:
     lines = source.read_text(encoding="utf-8").splitlines()
     title = lines[0][2:].strip()
     doc = Document()
     configure_document(doc, ru)
     add_cover(doc, title, ru)
-    add_contents(doc, ru)
+    contents_end = doc.add_page_break()
+    sections: list[Paragraph] = []
+    update_fields = OxmlElement("w:updateFields")
+    update_fields.set(qn("w:val"), "true")
+    doc.settings.element.append(update_fields)
 
     system_fig = ASSET_DIR / ("system-flow-ru.png" if ru else "system-flow-en.png")
     result_fig = ASSET_DIR / ("results-ru.png" if ru else "results-en.png")
@@ -731,6 +697,7 @@ def build_from_markdown(source: Path, output: Path, ru: bool) -> None:
         if in_code:
             p = doc.add_paragraph(style="Code Block")
             p.add_run(raw)
+            p.paragraph_format.keep_with_next = i + 1 < len(lines) and not lines[i + 1].strip().startswith("```")
             i += 1
             continue
         if not line:
@@ -742,7 +709,18 @@ def build_from_markdown(source: Path, output: Path, ru: bool) -> None:
             continue
         if line.startswith("## "):
             heading = line[3:]
-            doc.add_paragraph(heading, style="Heading 1")
+            if heading.startswith("9.") and not inserted_results:
+                add_figure(
+                    doc,
+                    result_fig,
+                    ("Рисунок 2. Результаты четырёх отдельных экспериментов. A — подтверждённые незавершённые случаи на Keycloak, MLflow и Qdrant. B — целевой план и полная пересборка. C — временная проверка v2. D — поиск путей в семи зафиксированных случаях." if ru else "Figure 2. Results from four separate experiments. A — confirmed incomplete cases on Keycloak, MLflow, and Qdrant. B — targeted plan and full rebuild. C — temporal verification v2. D — path discovery across seven frozen cases."),
+                    ("Из 30 подтверждённых незавершённых случаев EraSeMap, аудит узлов и штатный статус дали 0, 5 и 30 ложных завершений. В 20 парных опытах ускорение по среднему геометрическому составило 17,64 раза, записано на 94,62 % меньше байтов приложения и файлов. Во временном испытании v2 выявлены 30 из 30 рисков, после защиты вернулось 0 из 30 целей, распознаны 10 из 10 безопасных случаев. Минимакс, жадный поиск, случайный порядок и полный перебор использовали 7, 7, 13 и 49 проб за семь случаев." if ru else "Among 30 confirmed incomplete cases, EraSeMap, the typed-node audit, and native status gave 0, 5, and 30 false completions. In 20 pairs, geometric mean speedup was 17.64 and recorded app and filesystem bytes fell by 94.62 percent. In temporal v2, 30 of 30 risks were detected, 0 of 30 recurred after controls, and 10 of 10 safe cases were recognized. Minimax, greedy search, frozen random order, and exhaustive search used 7, 7, 13, and 49 probes across seven cases."),
+                )
+                inserted_results = True
+            section = doc.add_paragraph(heading, style="Heading 1")
+            if heading.startswith(("Appendix B.", "Приложение B.")):
+                section.paragraph_format.page_break_before = True
+            sections.append(section)
             if heading.startswith("2.") and not inserted_system:
                 add_figure(
                     doc,
@@ -751,14 +729,6 @@ def build_from_markdown(source: Path, output: Path, ru: bool) -> None:
                     ("Схема: один запрос удаления проходит три обязательных шага FIND, ERASE и PROVE и заканчивается COMPLETE_WITHIN_ENVELOPE, INCOMPLETE или UNVERIFIED." if ru else "Flow diagram: one deletion request passes through the three mandatory FIND, ERASE, and PROVE steps and ends in COMPLETE_WITHIN_ENVELOPE, INCOMPLETE, or UNVERIFIED."),
                 )
                 inserted_system = True
-            if (heading in ("9. Discussion", "9. Обсуждение")) and not inserted_results:
-                add_figure(
-                    doc,
-                    result_fig,
-                    ("Рисунок 2. Четыре измеренных свойства единого алгоритма EraSeMap: безопасность, эффективность, временная проверка и активное обнаружение. Составлено автором по зафиксированным результатам." if ru else "Figure 2. Four measured properties of the unified EraSeMap algorithm: safety, efficiency, temporal verification, and active discovery. Author-generated from the frozen results."),
-                    ("Диаграмма: EraSeMap даёт 0 из 75 ложных COMPLETE против 75 из 75 у typed-node; работает в 17,64 раза быстрее rebuild-all и записывает на 94,62 процента меньше байтов; временной этап обнаруживает 30 из 30 рисков без повторов; активное обнаружение использует 7 probes против 13 random и 49 exhaustive." if ru else "Results chart: EraSeMap has 0 of 75 false COMPLETE verdicts versus 75 of 75 for typed-node; it is 17.64 times faster than rebuild-all with 94.62 percent fewer written bytes; its temporal stage detects 30 of 30 risks without recurrence; active discovery uses 7 probes versus 13 random and 49 exhaustive."),
-                )
-                inserted_results = True
             i += 1
             continue
         if line.startswith("### "):
@@ -824,6 +794,7 @@ def build_from_markdown(source: Path, output: Path, ru: bool) -> None:
         p.paragraph_format.widow_control = True
         add_inline(p, " ".join(parts))
 
+    add_contents(contents_end, sections, ru, toc_pages)
     core = doc.core_properties
     core.title = title
     core.subject = "Unified proof-carrying and regeneration-safe biometric erasure auditing"

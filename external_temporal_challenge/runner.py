@@ -53,7 +53,8 @@ def run(public_path: Path, output: Path) -> dict[str, Any]:
         "predictions": [predict_case(item) for item in cases],
     }
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_bytes(canonical_bytes(result))
+    with output.open("xb") as stream:
+        stream.write(canonical_bytes(result))
     return result
 
 
@@ -63,7 +64,15 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     result = run(args.public_cases, args.output)
-    print(canonical_bytes({"prediction_count": len(result["predictions"])}).decode(), end="")
+    print(
+        canonical_bytes(
+            {
+                "prediction_count": len(result["predictions"]),
+                "predictions_sha256": digest_bytes(args.output.read_bytes()),
+            }
+        ).decode(),
+        end="",
+    )
     return 0
 
 

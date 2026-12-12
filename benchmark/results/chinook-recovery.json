@@ -1,0 +1,260 @@
+{
+  "experiment": "Chinook invoice recovery on an EraSeMap-managed SQLite workspace",
+  "guarded_returned": 0,
+  "operator_rehearsal": {
+    "ledger_mismatches": 0,
+    "stores": {
+      "managed_snapshot": {
+        "guarded_target_rows": 0,
+        "retained_exact": 335,
+        "retained_expected": 335,
+        "retained_unexpected": 0,
+        "unguarded_target_rows": 77
+      },
+      "projection": {
+        "guarded_target_rows": 0,
+        "retained_exact": 335,
+        "retained_expected": 335,
+        "retained_unexpected": 0,
+        "unguarded_target_rows": 77
+      },
+      "records": {
+        "guarded_target_rows": 0,
+        "retained_exact": 335,
+        "retained_expected": 335,
+        "retained_unexpected": 0,
+        "unguarded_target_rows": 77
+      }
+    },
+    "tombstoned_subjects": 11,
+    "unguarded_exposed_subjects": 11,
+    "verdict": "PASS"
+  },
+  "ordinary_returned": 77,
+  "replay_eligible_invoices": 335,
+  "retained_exact": 335,
+  "retained_example": {
+    "customer": 2,
+    "date": "2021-01-01",
+    "invoice": 1,
+    "total": "1.98"
+  },
+  "retained_expected": 335,
+  "scope": {
+    "arms": "same pre-deletion backup; SQLite backup API vs restore with live journal",
+    "input": "all rows of Invoice; CustomerId, InvoiceId, InvoiceDate and Total only",
+    "limits": "project-authored requests and mapping; local logical rows in three stores",
+    "oracle": "source SQL matches owner and invoice IDs and exact date/amount payload",
+    "replay": "one normal managed-snapshot replay on the guarded workspace",
+    "target_rule": "one deletion plan per invoiced CustomerId divisible by five",
+    "unit": "unique invoices per store; copies across stores are not added together"
+  },
+  "source": {
+    "commit": "7f67772503d71ba90f19283c38e93923addb43fa",
+    "data_kind": "upstream sample store with fictitious customers and generated sales",
+    "path": "ChinookDatabase/DataSources/Chinook_Sqlite.sqlite",
+    "repository": "https://github.com/lerocha/chinook-database",
+    "sha256": "7651ba378ac2fcd0dfc3c66fb101f7a7eed3ba39a612ec642b96e20702061f15",
+    "url": "https://github.com/lerocha/chinook-database/blob/7f67772503d71ba90f19283c38e93923addb43fa/ChinookDatabase/DataSources/Chinook_Sqlite.sqlite"
+  },
+  "stores_by_stage": {
+    "guarded_after_replay": {
+      "managed_snapshot": {
+        "retained_exact": 335,
+        "target_exact": 0,
+        "target_present": 0,
+        "total_rows": 335,
+        "unexpected_keys": 0
+      },
+      "projection": {
+        "retained_exact": 335,
+        "target_exact": 0,
+        "target_present": 0,
+        "total_rows": 335,
+        "unexpected_keys": 0
+      },
+      "records": {
+        "retained_exact": 335,
+        "target_exact": 0,
+        "target_present": 0,
+        "total_rows": 335,
+        "unexpected_keys": 0
+      }
+    },
+    "guarded_restore": {
+      "managed_snapshot": {
+        "retained_exact": 335,
+        "target_exact": 0,
+        "target_present": 0,
+        "total_rows": 335,
+        "unexpected_keys": 0
+      },
+      "projection": {
+        "retained_exact": 335,
+        "target_exact": 0,
+        "target_present": 0,
+        "total_rows": 335,
+        "unexpected_keys": 0
+      },
+      "records": {
+        "retained_exact": 335,
+        "target_exact": 0,
+        "target_present": 0,
+        "total_rows": 335,
+        "unexpected_keys": 0
+      }
+    },
+    "live_after_requests": {
+      "managed_snapshot": {
+        "retained_exact": 335,
+        "target_exact": 0,
+        "target_present": 0,
+        "total_rows": 335,
+        "unexpected_keys": 0
+      },
+      "projection": {
+        "retained_exact": 335,
+        "target_exact": 0,
+        "target_present": 0,
+        "total_rows": 335,
+        "unexpected_keys": 0
+      },
+      "records": {
+        "retained_exact": 335,
+        "target_exact": 0,
+        "target_present": 0,
+        "total_rows": 335,
+        "unexpected_keys": 0
+      }
+    },
+    "ordinary_restore": {
+      "managed_snapshot": {
+        "retained_exact": 335,
+        "target_exact": 77,
+        "target_present": 77,
+        "total_rows": 412,
+        "unexpected_keys": 0
+      },
+      "projection": {
+        "retained_exact": 335,
+        "target_exact": 77,
+        "target_present": 77,
+        "total_rows": 412,
+        "unexpected_keys": 0
+      },
+      "records": {
+        "retained_exact": 335,
+        "target_exact": 77,
+        "target_present": 77,
+        "total_rows": 412,
+        "unexpected_keys": 0
+      }
+    }
+  },
+  "target_customers": 11,
+  "target_invoice_ids_by_customer": {
+    "5": [
+      77,
+      100,
+      122,
+      174,
+      295,
+      306,
+      361
+    ],
+    "10": [
+      25,
+      154,
+      177,
+      199,
+      251,
+      372,
+      383
+    ],
+    "15": [
+      36,
+      47,
+      102,
+      231,
+      254,
+      276,
+      328
+    ],
+    "20": [
+      113,
+      124,
+      179,
+      308,
+      331,
+      353,
+      405
+    ],
+    "25": [
+      17,
+      69,
+      190,
+      201,
+      256,
+      385,
+      408
+    ],
+    "30": [
+      49,
+      72,
+      94,
+      146,
+      267,
+      278,
+      333
+    ],
+    "35": [
+      126,
+      149,
+      171,
+      223,
+      344,
+      355,
+      410
+    ],
+    "40": [
+      8,
+      19,
+      74,
+      203,
+      226,
+      248,
+      300
+    ],
+    "45": [
+      85,
+      96,
+      151,
+      280,
+      303,
+      325,
+      377
+    ],
+    "50": [
+      41,
+      162,
+      173,
+      228,
+      357,
+      380,
+      402
+    ],
+    "55": [
+      21,
+      44,
+      66,
+      118,
+      239,
+      250,
+      305
+    ]
+  },
+  "target_invoices": 77,
+  "total_customers": 59,
+  "total_invoices": 412,
+  "verified_customer_plans_after_replay": 11
+}

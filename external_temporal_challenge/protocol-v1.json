@@ -7,7 +7,10 @@
     "minimum_accuracy": 0.95,
     "maximum_false_verified_count": 0,
     "minimum_cost_accuracy": 0.95,
-    "require_independently_authored": true
+    "minimum_cost_case_count": 30,
+    "minimum_positive_cost_case_count": 20,
+    "require_independently_authored": true,
+    "require_prediction_commitment": true
   },
   "required_process": [
     "external author seals public cases and private answers",

@@ -1,0 +1,358 @@
+{
+  "protocol": {
+    "id": "k9db-osdi23-two-delf-forget-cases-v2",
+    "source": {
+      "commit": "df2bcdffa05f70f508fad95a11e2a6de8a7efe14",
+      "tag": "osdi2023",
+      "licensed_files_verified": 11
+    },
+    "method": "all source cases included; source-owned rows map from fixed schema annotations; source GETs are compared query-by-query through a schema-derived read-side projection",
+    "held_out": [
+      "tests/data/varown"
+    ],
+    "no_network": true,
+    "no_third_party_binary_or_sql_executed": true
+  },
+  "tally": {
+    "total_cases": 2,
+    "eligible_cases": 2,
+    "unsupported_cases": 0,
+    "failed_cases": 0,
+    "passed_cases": 2
+  },
+  "cases": [
+    {
+      "family": "delf_ecommerce",
+      "source_query_count": 6,
+      "source_forget_count": 1,
+      "forgotten_subject": "customers:10",
+      "input_logical_rows": 9,
+      "input_rows_by_owner": {
+        "admins:1": 4,
+        "customers:10": 3,
+        "customers:20": 2
+      },
+      "source_output_rows_by_query": [
+        {
+          "index": 1,
+          "action": "GET",
+          "table": "customers",
+          "subject_key": 10,
+          "rows": 5
+        },
+        {
+          "index": 2,
+          "action": "GET",
+          "table": "admins",
+          "subject_key": 1,
+          "rows": 7
+        },
+        {
+          "index": 3,
+          "action": "FORGET",
+          "table": "customers",
+          "subject_key": 10,
+          "rows": 0
+        },
+        {
+          "index": 4,
+          "action": "GET",
+          "table": "admins",
+          "subject_key": 1,
+          "rows": 5
+        },
+        {
+          "index": 5,
+          "action": "GET",
+          "table": "customers",
+          "subject_key": 10,
+          "rows": 0
+        },
+        {
+          "index": 6,
+          "action": "GET",
+          "table": "customers",
+          "subject_key": 20,
+          "rows": 3
+        }
+      ],
+      "source_all_queries_cover_input": true,
+      "source_input_rows_not_observed_by_any_get": [],
+      "source_post_forget_gold_union_unique_rows": 6,
+      "input_derived_retained_rows": 6,
+      "source_post_forget_gold_union_equals_full_retained_inventory": true,
+      "input_derived_retained_rows_not_observed_in_post_forget_gold_union": [],
+      "source_post_forget_gold_rows_outside_input_derived_retention": [],
+      "source_post_forget_target_owned_rows": [],
+      "source_forget_update_count_matches_input_derived_owned_rows": true,
+      "source_forget_update_gold": [
+        [
+          "update # = 3"
+        ]
+      ],
+      "input_derived_forgotten_rows": 3,
+      "disposition": "ELIGIBLE",
+      "unsupported_reasons": []
+    },
+    {
+      "family": "delf_medical_retain",
+      "source_query_count": 4,
+      "source_forget_count": 1,
+      "forgotten_subject": "patients:10",
+      "input_logical_rows": 9,
+      "input_rows_by_owner": {
+        "doctors:1": 1,
+        "doctors:2": 1,
+        "patients:10": 3,
+        "patients:20": 4
+      },
+      "source_output_rows_by_query": [
+        {
+          "index": 1,
+          "action": "GET",
+          "table": "patients",
+          "subject_key": 10,
+          "rows": 3
+        },
+        {
+          "index": 2,
+          "action": "GET",
+          "table": "doctors",
+          "subject_key": 2,
+          "rows": 3
+        },
+        {
+          "index": 3,
+          "action": "FORGET",
+          "table": "patients",
+          "subject_key": 10,
+          "rows": 0
+        },
+        {
+          "index": 4,
+          "action": "GET",
+          "table": "doctors",
+          "subject_key": 2,
+          "rows": 2
+        }
+      ],
+      "source_all_queries_cover_input": false,
+      "source_input_rows_not_observed_by_any_get": [
+        [
+          "chat",
+          "chat:3"
+        ],
+        [
+          "chat",
+          "chat:5"
+        ],
+        [
+          "doctors",
+          "doctors:1"
+        ],
+        [
+          "patients",
+          "patients:20"
+        ]
+      ],
+      "source_post_forget_gold_union_unique_rows": 2,
+      "input_derived_retained_rows": 6,
+      "source_post_forget_gold_union_equals_full_retained_inventory": false,
+      "input_derived_retained_rows_not_observed_in_post_forget_gold_union": [
+        [
+          "chat",
+          "chat:3"
+        ],
+        [
+          "chat",
+          "chat:5"
+        ],
+        [
+          "doctors",
+          "doctors:1"
+        ],
+        [
+          "patients",
+          "patients:20"
+        ]
+      ],
+      "source_post_forget_gold_rows_outside_input_derived_retention": [],
+      "source_post_forget_target_owned_rows": [],
+      "source_forget_update_count_matches_input_derived_owned_rows": true,
+      "source_forget_update_gold": [
+        [
+          "update # = 3"
+        ]
+      ],
+      "input_derived_forgotten_rows": 3,
+      "disposition": "ELIGIBLE",
+      "unsupported_reasons": []
+    }
+  ],
+  "erasemap_comparison": [
+    {
+      "family": "delf_ecommerce",
+      "normal_workspace_delete_state": "executed",
+      "signed_backup_binding_required_and_verified": true,
+      "journal_tombstones_applied": 1,
+      "restore_erased_counts": {
+        "records": 3,
+        "projection": 3,
+        "managed_snapshot": 3
+      },
+      "normal_replay_invocations": 1,
+      "normal_replay_rows": 6,
+      "verification_verdict": "COMPLETE_WITHIN_ENVELOPE",
+      "forgotten_subject_after_replay_counts": {
+        "records": 0,
+        "projection": 0,
+        "managed_snapshot": 0
+      },
+      "expected_retained_rows": 6,
+      "observed_rows_per_store": {
+        "records": 6,
+        "projection": 6,
+        "managed_snapshot": 6
+      },
+      "full_owner_key_record_id_and_payload_match": true,
+      "retained_rows_by_owner": {
+        "admins:1": 4,
+        "customers:20": 2
+      },
+      "all_three_stores_match_input_derived_owner_retention": true,
+      "upstream_forget_update_count": 3,
+      "erasemap_records_erased_count": 3,
+      "forget_update_count_match": true,
+      "predelete_query_projection_matches_gold": true,
+      "postrestore_query_projection_matches_gold": true,
+      "query_comparisons": [
+        {
+          "query_index": 1,
+          "phase": "before_forget_input_projection",
+          "query": "GDPR GET customers 10",
+          "gold_rows": 5,
+          "projected_rows": 5,
+          "full_value_match": true,
+          "missing_from_projected_view": [],
+          "unexpected_in_projected_view": []
+        },
+        {
+          "query_index": 2,
+          "phase": "before_forget_input_projection",
+          "query": "GDPR GET admins 1",
+          "gold_rows": 7,
+          "projected_rows": 7,
+          "full_value_match": true,
+          "missing_from_projected_view": [],
+          "unexpected_in_projected_view": []
+        },
+        {
+          "query_index": 4,
+          "phase": "after_restore_replay",
+          "query": "GDPR GET admins 1",
+          "gold_rows": 5,
+          "projected_rows": 5,
+          "full_value_match": true,
+          "missing_from_projected_view": [],
+          "unexpected_in_projected_view": []
+        },
+        {
+          "query_index": 5,
+          "phase": "after_restore_replay",
+          "query": "GDPR GET customers 10",
+          "gold_rows": 0,
+          "projected_rows": 0,
+          "full_value_match": true,
+          "missing_from_projected_view": [],
+          "unexpected_in_projected_view": []
+        },
+        {
+          "query_index": 6,
+          "phase": "after_restore_replay",
+          "query": "GDPR GET customers 20",
+          "gold_rows": 3,
+          "projected_rows": 3,
+          "full_value_match": true,
+          "missing_from_projected_view": [],
+          "unexpected_in_projected_view": []
+        }
+      ],
+      "case_pass": true
+    },
+    {
+      "family": "delf_medical_retain",
+      "normal_workspace_delete_state": "executed",
+      "signed_backup_binding_required_and_verified": true,
+      "journal_tombstones_applied": 1,
+      "restore_erased_counts": {
+        "records": 3,
+        "projection": 3,
+        "managed_snapshot": 3
+      },
+      "normal_replay_invocations": 1,
+      "normal_replay_rows": 6,
+      "verification_verdict": "COMPLETE_WITHIN_ENVELOPE",
+      "forgotten_subject_after_replay_counts": {
+        "records": 0,
+        "projection": 0,
+        "managed_snapshot": 0
+      },
+      "expected_retained_rows": 6,
+      "observed_rows_per_store": {
+        "records": 6,
+        "projection": 6,
+        "managed_snapshot": 6
+      },
+      "full_owner_key_record_id_and_payload_match": true,
+      "retained_rows_by_owner": {
+        "doctors:1": 1,
+        "doctors:2": 1,
+        "patients:20": 4
+      },
+      "all_three_stores_match_input_derived_owner_retention": true,
+      "upstream_forget_update_count": 3,
+      "erasemap_records_erased_count": 3,
+      "forget_update_count_match": true,
+      "predelete_query_projection_matches_gold": true,
+      "postrestore_query_projection_matches_gold": true,
+      "query_comparisons": [
+        {
+          "query_index": 1,
+          "phase": "before_forget_input_projection",
+          "query": "GDPR GET patients 10",
+          "gold_rows": 3,
+          "projected_rows": 3,
+          "full_value_match": true,
+          "missing_from_projected_view": [],
+          "unexpected_in_projected_view": []
+        },
+        {
+          "query_index": 2,
+          "phase": "before_forget_input_projection",
+          "query": "GDPR GET doctors 2",
+          "gold_rows": 3,
+          "projected_rows": 3,
+          "full_value_match": true,
+          "missing_from_projected_view": [],
+          "unexpected_in_projected_view": []
+        },
+        {
+          "query_index": 4,
+          "phase": "after_restore_replay",
+          "query": "GDPR GET doctors 2",
+          "gold_rows": 2,
+          "projected_rows": 2,
+          "full_value_match": true,
+          "missing_from_projected_view": [],
+          "unexpected_in_projected_view": []
+        }
+      ],
+      "case_pass": true
+    }
+  ],
+  "interpretation": [
+    "The source schemas, input rows, query sequences, test drivers, and expected answers are upstream-authored K9db OSDI 2023 fixtures. The strict parser, row mapping, access-view projection, and comparator are project-authored.",
+    "Both frozen cases ran through the normal EraSeMap managed workspace deletion, signed backup-bound restore, and replay path. A store inventory match does not substitute for the per-query source-answer comparison.",
+    "The comparison is local and bounded to these two fixtures. K9db was not executed; this is not an independent human evaluation, legal/policy certification, timing comparison, or production deployment result."
+  ]
+}

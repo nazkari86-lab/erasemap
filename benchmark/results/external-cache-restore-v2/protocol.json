@@ -1,0 +1,30 @@
+{
+  "runner_sha256": "9546f47b533dc0f44434733ff584f820dda1e162b2a1512fd68fd610b1eaa628",
+  "warmup": 15000,
+  "replay": 15000,
+  "targets": 32,
+  "calibration": {
+    "cluster": "cluster003",
+    "offset": 0
+  },
+  "holdout": {
+    "cluster": "cluster017",
+    "offset": 200000,
+    "input_sha256": "a7f0377b9e35af8ed72fb74df79408cae85700138e289f277d63e9bacc771ae1"
+  },
+  "required": [
+    "live target and derivative absent",
+    "native restore returns targets",
+    "restore sweep excludes all targets at cutover; replay returns exactly the replay-eligible targets",
+    "guarded restore and replay keep all targets absent",
+    "retained oracle fingerprints match",
+    "missing replay coverage stays UNVERIFIED"
+  ],
+  "previous_holdout": {
+    "cluster": "cluster031",
+    "offset": 200000,
+    "known_before_v2": true,
+    "v1_replay_eligible": 11
+  },
+  "target_rule": "Pick replay-eligible snapshot keys first and then fill remaining slots deterministically from other snapshot keys."
+}

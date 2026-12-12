@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import secrets
 from pathlib import Path
 
 from external_temporal_challenge.core import (
@@ -39,7 +40,11 @@ def seal(authored_path: Path, output: Path) -> dict[str, object]:
         )
     public = {"schema_version": PUBLIC_SCHEMA, "author": authored["author"], "cases": public_cases}
     validate_public_suite(public)
-    answer_payload = {"schema_version": ANSWERS_SCHEMA, "answers": answers}
+    answer_payload = {
+        "schema_version": ANSWERS_SCHEMA,
+        "nonce": secrets.token_hex(32),
+        "answers": answers,
+    }
     public_bytes = canonical_bytes(public)
     answer_bytes = canonical_bytes(answer_payload)
     manifest = {

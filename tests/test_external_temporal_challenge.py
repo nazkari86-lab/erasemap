@@ -63,9 +63,7 @@ def _case(case_id: str, *, initial: list[str], expected: str, cost: int | None) 
     }
 
 
-def test_commit_blind_run_reveal_and_score(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_commit_blind_run_reveal_and_score(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "external_temporal_challenge.runner.current_erasemap_commit", lambda: "a" * 40
     )
@@ -137,9 +135,7 @@ def test_command_entrypoints_and_tamper_rejection(
     authored_path = tmp_path / "authored.json"
     authored_path.write_text(json.dumps(authored))
     sealed = tmp_path / "sealed"
-    monkeypatch.setattr(
-        sys, "argv", ["seal", str(authored_path), "--output", str(sealed)]
-    )
+    monkeypatch.setattr(sys, "argv", ["seal", str(authored_path), "--output", str(sealed)])
     assert seal_main() == 0
     capsys.readouterr()
     predictions = tmp_path / "predictions.json"
@@ -249,3 +245,122 @@ def test_commit_resolution_rejects_dirty_worktree(
     )
     with pytest.raises(RuntimeError, match="clean"):
         current_erasemap_commit()
+
+
+@pytest.mark.parametrize("scenario", ["no_cost_labels", "empty_plan", "forbidden_plan"])
+def test_cost_gate_requires_a_measured_feasible_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, scenario: str
+) -> None:
+    monkeypatch.setattr(
+        "external_temporal_challenge.runner.current_erasemap_commit", lambda: "a" * 40
+    )
+    case = _case(
+        "risk",
+        initial=["backup"],
+        expected="REGENERATION_RISK",
+        cost=None if scenario == "no_cost_labels" else 2,
+    )
+    if scenario == "forbidden_plan":
+        case["controls"].append({**case["controls"][0], "id": "disallowed", "permitted": False})
+    authored = tmp_path / "author.json"
+    authored.write_text(
+        json.dumps(
+            {
+                "schema_version": "erasemap-external-temporal-suite-v1",
+                "author": _author(),
+                "cases": [case],
+            }
+        )
+    )
+    sealed = tmp_path / "sealed"
+    seal(authored, sealed)
+    public = sealed / "public-cases.json"
+    predictions = tmp_path / "predictions.json"
+    result = run(public, predictions)
+    if scenario != "no_cost_labels":
+        result["predictions"][0]["control_ids"] = (
+            ["disallowed"] if scenario == "forbidden_plan" else []
+        )
+        predictions.write_text(json.dumps(result))
+    protocol = tmp_path / "protocol.json"
+    protocol.write_text(
+        json.dumps(
+            {
+                "gates": {
+                    "minimum_case_count": 1,
+                    "minimum_family_count": 1,
+                    "minimum_nonverified_case_count": 1,
+                    "minimum_accuracy": 1.0,
+                    "maximum_false_verified_count": 0,
+                    "minimum_cost_accuracy": 0.95,
+                }
+            }
+        )
+    )
+    report = score(
+        public,
+        predictions,
+        sealed / "answers.private.json",
+        sealed / "commitment-manifest.json",
+        protocol,
+    )
+    expected_accuracy = None if scenario == "no_cost_labels" else 0.0
+    assert report["metrics"]["cost_accuracy"] == expected_accuracy
+    assert not report["gates"]["minimum_cost_accuracy"]
+    assert not report["passed"]
+
+
+def test_frozen_prediction_hash_is_required_and_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from external_temporal_challenge.core import digest_bytes
+
+    monkeypatch.setattr(
+        "external_temporal_challenge.runner.current_erasemap_commit", lambda: "a" * 40
+    )
+    authored = tmp_path / "author.json"
+    authored.write_text(
+        json.dumps(
+            {
+                "schema_version": "erasemap-external-temporal-suite-v1",
+                "author": _author(),
+                "cases": [_case("safe", initial=[], expected="RSE_VERIFIED", cost=0)],
+            }
+        )
+    )
+    sealed = tmp_path / "sealed"
+    seal(authored, sealed)
+    predictions = tmp_path / "predictions.json"
+    run(sealed / "public-cases.json", predictions)
+    frozen = digest_bytes(predictions.read_bytes())
+    protocol = tmp_path / "protocol.json"
+    protocol.write_text(
+        json.dumps(
+            {
+                "gates": {
+                    "minimum_case_count": 1,
+                    "minimum_family_count": 1,
+                    "minimum_nonverified_case_count": 0,
+                    "minimum_accuracy": 1.0,
+                    "maximum_false_verified_count": 0,
+                    "minimum_cost_accuracy": 1.0,
+                    "require_prediction_commitment": True,
+                }
+            }
+        )
+    )
+    args = (
+        sealed / "public-cases.json",
+        predictions,
+        sealed / "answers.private.json",
+        sealed / "commitment-manifest.json",
+        protocol,
+    )
+    with pytest.raises(ValueError, match="pre-reveal"):
+        score(*args)
+    assert score(*args, predictions_sha256=frozen)["passed"]
+    with pytest.raises(FileExistsError):
+        run(sealed / "public-cases.json", predictions)
+    predictions.write_bytes(predictions.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="frozen temporal predictions"):
+        score(*args, predictions_sha256=frozen)

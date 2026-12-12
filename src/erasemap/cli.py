@@ -55,7 +55,7 @@ from erasemap.synthetic_bank_control_plane import (
     write_control_plane_demo,
 )
 from erasemap.synthetic_bank_demo import write_synthetic_bank_demo
-from erasemap.temporal_lab import run_temporal_lab_trial
+from erasemap.workspace_cli import add_workspace_command
 
 
 def _json(payload: Any) -> str:
@@ -498,6 +498,15 @@ def _bank_control_plane_serve(args: argparse.Namespace) -> int:
 
 
 def _rse_demo(args: argparse.Namespace) -> int:
+    try:
+        from erasemap.temporal_lab import run_temporal_lab_trial
+    except ModuleNotFoundError as error:
+        if error.name != "numpy":
+            raise
+        raise ValueError(
+            "The recovery demo requires the 'real' extra. Run pip install 'erasemap[real]'."
+        ) from None
+
     with tempfile.TemporaryDirectory(prefix="erasemap-rse-demo-") as root:
         trial = run_temporal_lab_trial(root, seed=args.seed)
     _print(trial.payload())
@@ -585,6 +594,8 @@ def _parser() -> argparse.ArgumentParser:
     bank_control_plane_serve.add_argument("--port", type=int, default=8765)
     bank_control_plane_serve.add_argument("--customers", type=int, default=512)
     bank_control_plane_serve.set_defaults(handler=_bank_control_plane_serve)
+
+    add_workspace_command(commands)
 
     rse = commands.add_parser("rse")
     rse_commands = rse.add_subparsers(dest="rse_command", required=True)

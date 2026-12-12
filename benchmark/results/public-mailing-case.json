@@ -1,0 +1,62 @@
+{
+  "after_replay": {
+    "managed_snapshot": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": false
+    },
+    "projection": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": false
+    },
+    "records": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": false
+    }
+  },
+  "before_restore": {
+    "managed_snapshot": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": false
+    },
+    "projection": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": false
+    },
+    "records": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": false
+    }
+  },
+  "case_reference": "Case study 11, page 30",
+  "case_source": "https://www.dataprotection.ie/sites/default/files/uploads/2018-12/annual_report_1997.pdf",
+  "guarded_restore": {
+    "managed_snapshot": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": false
+    },
+    "projection": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": false
+    },
+    "records": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": false
+    }
+  },
+  "historical_event": "An education provider restored an outdated postal mailing list during maintenance.",
+  "ordinary_restore": {
+    "managed_snapshot": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": true
+    },
+    "projection": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": true
+    },
+    "records": {
+      "other_subscriptions_exact": 2,
+      "outdated_address_present": true
+    }
+  },
+  "study_scope": "Local reconstruction with 3 fictional list entries, one excluded address and one managed replay. No access to the institution, personal data, or delivery system."
+}

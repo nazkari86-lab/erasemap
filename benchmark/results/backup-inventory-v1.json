@@ -1,0 +1,702 @@
+{
+  "study": "chinook-backup-inventory-v1",
+  "protocol_sha256": "436bcb18cb0b2f91e9e19b4ba3e6dd4b2d7bda19093612bfb81fac4c675c3d0c",
+  "source_sha256": "7651ba378ac2fcd0dfc3c66fb101f7a7eed3ba39a612ec642b96e20702061f15",
+  "generations": {
+    "early": {
+      "total": 137,
+      "target": 25,
+      "retained": 112
+    },
+    "middle": {
+      "total": 274,
+      "target": 50,
+      "retained": 224
+    },
+    "late": {
+      "total": 412,
+      "target": 77,
+      "retained": 335
+    }
+  },
+  "target_customers": 11,
+  "conditions": 27,
+  "incomplete_conditions": 26,
+  "summary": {
+    "erasemap": {
+      "matches": 27,
+      "false_pass": 0,
+      "verdict_counts": {
+        "PASS": 1,
+        "UNVERIFIED": 26
+      }
+    },
+    "sql_inventory": {
+      "matches": 27,
+      "false_pass": 0,
+      "verdict_counts": {
+        "PASS": 1,
+        "UNVERIFIED": 26
+      }
+    },
+    "sql_directory": {
+      "matches": 21,
+      "false_pass": 6,
+      "verdict_counts": {
+        "PASS": 7,
+        "UNVERIFIED": 20
+      }
+    }
+  },
+  "complete_inventory_details": {
+    "erasemap": {
+      "verdict": "PASS",
+      "registered_backups": 3,
+      "verified_backups": 3,
+      "mismatched_backups": 0,
+      "unverified_backups": 0,
+      "backups": [
+        {
+          "id": "early",
+          "verdict": "PASS",
+          "reason": "completed",
+          "counts": {
+            "tombstoned_subjects": 11,
+            "unguarded_exposed_subjects": 11,
+            "ledger_mismatches": 0,
+            "stores": {
+              "records": {
+                "unguarded_target_rows": 25,
+                "guarded_target_rows": 0,
+                "retained_expected": 112,
+                "retained_exact": 112,
+                "retained_unexpected": 0
+              },
+              "projection": {
+                "unguarded_target_rows": 25,
+                "guarded_target_rows": 0,
+                "retained_expected": 112,
+                "retained_exact": 112,
+                "retained_unexpected": 0
+              },
+              "managed_snapshot": {
+                "unguarded_target_rows": 25,
+                "guarded_target_rows": 0,
+                "retained_expected": 112,
+                "retained_exact": 112,
+                "retained_unexpected": 0
+              }
+            }
+          }
+        },
+        {
+          "id": "late",
+          "verdict": "PASS",
+          "reason": "completed",
+          "counts": {
+            "tombstoned_subjects": 11,
+            "unguarded_exposed_subjects": 11,
+            "ledger_mismatches": 0,
+            "stores": {
+              "records": {
+                "unguarded_target_rows": 77,
+                "guarded_target_rows": 0,
+                "retained_expected": 335,
+                "retained_exact": 335,
+                "retained_unexpected": 0
+              },
+              "projection": {
+                "unguarded_target_rows": 77,
+                "guarded_target_rows": 0,
+                "retained_expected": 335,
+                "retained_exact": 335,
+                "retained_unexpected": 0
+              },
+              "managed_snapshot": {
+                "unguarded_target_rows": 77,
+                "guarded_target_rows": 0,
+                "retained_expected": 335,
+                "retained_exact": 335,
+                "retained_unexpected": 0
+              }
+            }
+          }
+        },
+        {
+          "id": "middle",
+          "verdict": "PASS",
+          "reason": "completed",
+          "counts": {
+            "tombstoned_subjects": 11,
+            "unguarded_exposed_subjects": 11,
+            "ledger_mismatches": 0,
+            "stores": {
+              "records": {
+                "unguarded_target_rows": 50,
+                "guarded_target_rows": 0,
+                "retained_expected": 224,
+                "retained_exact": 224,
+                "retained_unexpected": 0
+              },
+              "projection": {
+                "unguarded_target_rows": 50,
+                "guarded_target_rows": 0,
+                "retained_expected": 224,
+                "retained_exact": 224,
+                "retained_unexpected": 0
+              },
+              "managed_snapshot": {
+                "unguarded_target_rows": 50,
+                "guarded_target_rows": 0,
+                "retained_expected": 224,
+                "retained_exact": 224,
+                "retained_unexpected": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "erasemap_source_row_check": {
+      "early": {
+        "records": {
+          "targets": 0,
+          "missing_or_changed": 0,
+          "unexpected": 0,
+          "exact": 112
+        },
+        "projection": {
+          "targets": 0,
+          "missing_or_changed": 0,
+          "unexpected": 0,
+          "exact": 112
+        },
+        "managed_snapshot": {
+          "targets": 0,
+          "missing_or_changed": 0,
+          "unexpected": 0,
+          "exact": 112
+        }
+      },
+      "middle": {
+        "records": {
+          "targets": 0,
+          "missing_or_changed": 0,
+          "unexpected": 0,
+          "exact": 224
+        },
+        "projection": {
+          "targets": 0,
+          "missing_or_changed": 0,
+          "unexpected": 0,
+          "exact": 224
+        },
+        "managed_snapshot": {
+          "targets": 0,
+          "missing_or_changed": 0,
+          "unexpected": 0,
+          "exact": 224
+        }
+      },
+      "late": {
+        "records": {
+          "targets": 0,
+          "missing_or_changed": 0,
+          "unexpected": 0,
+          "exact": 335
+        },
+        "projection": {
+          "targets": 0,
+          "missing_or_changed": 0,
+          "unexpected": 0,
+          "exact": 335
+        },
+        "managed_snapshot": {
+          "targets": 0,
+          "missing_or_changed": 0,
+          "unexpected": 0,
+          "exact": 335
+        }
+      }
+    },
+    "sql": {
+      "early": {
+        "verdict": "PASS",
+        "stores": {
+          "records": {
+            "targets": 0,
+            "missing_or_changed": 0,
+            "unexpected": 0,
+            "exact": 112
+          },
+          "projection": {
+            "targets": 0,
+            "missing_or_changed": 0,
+            "unexpected": 0,
+            "exact": 112
+          },
+          "managed_snapshot": {
+            "targets": 0,
+            "missing_or_changed": 0,
+            "unexpected": 0,
+            "exact": 112
+          }
+        }
+      },
+      "middle": {
+        "verdict": "PASS",
+        "stores": {
+          "records": {
+            "targets": 0,
+            "missing_or_changed": 0,
+            "unexpected": 0,
+            "exact": 224
+          },
+          "projection": {
+            "targets": 0,
+            "missing_or_changed": 0,
+            "unexpected": 0,
+            "exact": 224
+          },
+          "managed_snapshot": {
+            "targets": 0,
+            "missing_or_changed": 0,
+            "unexpected": 0,
+            "exact": 224
+          }
+        }
+      },
+      "late": {
+        "verdict": "PASS",
+        "stores": {
+          "records": {
+            "targets": 0,
+            "missing_or_changed": 0,
+            "unexpected": 0,
+            "exact": 335
+          },
+          "projection": {
+            "targets": 0,
+            "missing_or_changed": 0,
+            "unexpected": 0,
+            "exact": 335
+          },
+          "managed_snapshot": {
+            "targets": 0,
+            "missing_or_changed": 0,
+            "unexpected": 0,
+            "exact": 335
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "state": {
+        "early": "intact",
+        "middle": "intact",
+        "late": "intact"
+      },
+      "expected": "PASS",
+      "verdict": {
+        "erasemap": "PASS",
+        "sql_inventory": "PASS",
+        "sql_directory": "PASS"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "intact",
+        "middle": "intact",
+        "late": "missing"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "PASS"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "intact",
+        "middle": "intact",
+        "late": "changed"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "intact",
+        "middle": "missing",
+        "late": "intact"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "PASS"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "intact",
+        "middle": "missing",
+        "late": "missing"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "PASS"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "intact",
+        "middle": "missing",
+        "late": "changed"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "intact",
+        "middle": "changed",
+        "late": "intact"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "intact",
+        "middle": "changed",
+        "late": "missing"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "intact",
+        "middle": "changed",
+        "late": "changed"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "missing",
+        "middle": "intact",
+        "late": "intact"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "PASS"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "missing",
+        "middle": "intact",
+        "late": "missing"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "PASS"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "missing",
+        "middle": "intact",
+        "late": "changed"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "missing",
+        "middle": "missing",
+        "late": "intact"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "PASS"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "missing",
+        "middle": "missing",
+        "late": "missing"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "missing",
+        "middle": "missing",
+        "late": "changed"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "missing",
+        "middle": "changed",
+        "late": "intact"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "missing",
+        "middle": "changed",
+        "late": "missing"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "missing",
+        "middle": "changed",
+        "late": "changed"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "changed",
+        "middle": "intact",
+        "late": "intact"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "changed",
+        "middle": "intact",
+        "late": "missing"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "changed",
+        "middle": "intact",
+        "late": "changed"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "changed",
+        "middle": "missing",
+        "late": "intact"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "changed",
+        "middle": "missing",
+        "late": "missing"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "changed",
+        "middle": "missing",
+        "late": "changed"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "changed",
+        "middle": "changed",
+        "late": "intact"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "changed",
+        "middle": "changed",
+        "late": "missing"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    },
+    {
+      "state": {
+        "early": "changed",
+        "middle": "changed",
+        "late": "changed"
+      },
+      "expected": "UNVERIFIED",
+      "verdict": {
+        "erasemap": "UNVERIFIED",
+        "sql_inventory": "UNVERIFIED",
+        "sql_directory": "UNVERIFIED"
+      },
+      "product_file_disagreements": [],
+      "sql_file_disagreements": []
+    }
+  ],
+  "interpretation": "Report agreement or disagreement. Retain unexpected verdicts. No operator time, economic saving, independent execution, coverage of unknown archives or production performance can be inferred."
+}

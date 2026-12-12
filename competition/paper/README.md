@@ -27,7 +27,10 @@ python competition/paper/build_papers.py
 ```
 
 Convert the DOCX files to PDF with LibreOffice or use the document rendering tool described by the
-repository environment. The committed PDFs were rendered from the committed DOCX files and visually
+repository environment. The contents are generated from the manuscript headings. LibreOffice resolves
+their page references on export. To prefill the same numbers in a DOCX for distribution, call
+`build_from_markdown` with `toc_pages` in the order of the main headings in the rendered PDF, excluding
+the contents heading. The committed PDFs were rendered from the committed DOCX files and visually
 checked page by page.
 
 ## Claim boundary
@@ -35,9 +38,10 @@ checked page by page.
 The paper reports project-authored mechanism evidence, formal Lean results, local real-process
 measurements, preregistered sequential-release and temporal results, bounded hidden-path discovery,
 and the preregistered 60-case transfer study on digest-pinned stock Keycloak, MLflow, and Qdrant
-services as separate evidence layers. It also retains both real Qwen–TOFU negative results:
-the semantically audited v1 under-forgetting/utility failure and the corrected author-disjoint v2
-overscrubbing transfer failure. The transfer layer uses public Olivetti vectors but
+services as separate evidence layers. The transfer results distinguish confirmed incomplete cases,
+insufficient coverage, and confirmed completion. The recovery experiments on published Twitter
+trace metadata and a GDPRbench workload subset use project-authored adapters and local runs. The
+transfer layer uses public Olivetti vectors but
 project-authored identities, mappings, faults, and execution. It does not claim certified privacy,
 arbitrary unknown-topology coverage, a completed independently authored hidden challenge, or a production
 FaceID/eGov/government deployment.

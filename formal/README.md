@@ -47,6 +47,29 @@ experiment gates, with exact retraining as fallback.
 
 These theorems do not establish that an external organization registered every future transition.
 
+## PROVE: backup recovery
+
+[`EraseMapFormal/Recovery.lean`](../EraseMapFormal/Recovery.lean) models a recovered state as the
+observed record set filtered by the supplied subject tombstones.
+
+- `EraSeMap.Recovery.recovery_preserves_exact_retained_subset` assumes the observed set agrees
+  record by record with the authenticated archive. Every recovered record then belongs to the
+  archive and has no supplied tombstone, and every archived record with no supplied tombstone
+  survives recovery.
+- `EraSeMap.Recovery.replay_no_resurrection` uses RSE reachability to show that a safe initial
+  state stays safe across any number of modeled replays under the same ledger. Each replay may
+  use a different observed backup.
+- `EraSeMap.Recovery.extended_ledger_monotone_safety` proves that adding tombstones can only
+  shrink the recovered subset of the same backup.
+- `EraSeMap.Recovery.omitted_tombstone_allows_resurrection` shows a record returning on replay
+  when its subject was deleted but the supplied ledger omits that deletion.
+
+The recovery guarantees are about membership of abstract records under the given subject mapping
+and replay semantics. Applying them to a restored SQLite workspace requires evidence of archive
+authentication and exact observation, a ledger current for the claimed deletions, correct record
+ownership, and correspondence between this model and the Python/SQLite recovery and replay steps.
+Cryptography, file I/O, and transaction behavior require separate evidence.
+
 ## Build and executable conformance
 
 ```bash

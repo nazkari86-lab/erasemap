@@ -34,38 +34,31 @@ from build_papers import (  # noqa: E402
 TITLE = "EraSeMap: проверяемое удаление персональных данных из распределённых систем и моделей машинного обучения"
 
 ABSTRACT_RU = (
-    "Удаление основной записи не гарантирует, что персональные данные перестали использоваться. "
-    "Копии могут сохраняться в кэше, индексе, реплике, экспорте или резервной копии; производные — "
-    "в биометрическом шаблоне и векторе; влияние — в обученной модели. Я разработал EraSeMap — один "
-    "алгоритм из трёх стадий. FIND находит известные и ограниченно неочевидные пути. ERASE выбирает "
-    "минимальный достаточный набор физических действий и удаление влияния из модели (machine unlearning). "
-    "PROVE повторяет будущие операции и разрешает сертификат только после прохождения всех обязательных "
-    "проверок. В заранее зафиксированной проверке переноса на 60 случаях EraSeMap дал 0 ложных COMPLETE "
-    "против 5 у полного аудита узлов и 45 у обычного статуса сервиса. Активный поиск ограниченного "
-    "графа восстановления потребовал 7 проб против 13 у случайной стратегии и 49 у полного перебора. "
-    "В 20 парных опытах с реальными локальными процессами выбранный план был в 17,64 раза быстрее полной "
-    "пересборки и записал на 94,62% меньше байтов. Временная проверка обнаружила 30 из 30 скрытых рисков "
-    "и после контрольных действий дала 0 из 30 возвратов. Быстрые методы удаления влияния из Qwen2.5-1.5B "
-    "не прошли все заранее заданные пороги, поэтому полное переобучение оставлено безопасным запасным "
-    "вариантом. Результаты ограничены зарегистрированными топологиями и переходами; промышленное внедрение "
-    "и независимая скрытая проверка не заявляются."
+    "После восстановления базы удалённая запись может снова появиться. EraSeMap находит зарегистрированные пути "
+    "возврата, выбирает действия и проверяет результат повторной загрузкой данных. Если обязательный архив "
+    "недоступен, программа сообщает, что сведений недостаточно. В учебной базе Chinook сравнили EraSeMap "
+    "с администраторским SQL-скриптом. В 12 парах запусков оба способа исключили все 77 целевых счетов "
+    "и точно сохранили остальные 335. Для трёх поколений архива проверили 27 сочетаний доступности и "
+    "целостности. Среди 26 неполных конфигураций EraSeMap и SQL с заранее заданным списком дали ноль "
+    "ложных подтверждений. Проверка только обнаруженных файлов ошиблась шесть раз. Для магазина и "
+    "медицинского чата ответы после удаления совпали с четырьмя опубликованными ответами K9db. "
+    "В отдельной серии из 60 авторских лабораторных случаев программа воздержалась от подтверждения "
+    "во всех 15 случаях с неполными сведениями. Испытания выполнены локально. Рабочее время "
+    "стороннего администратора и эффект внедрения в организации предстоит измерить."
 )
 
 ABSTRACT_EN = (
-    "Deleting a primary record does not prove that personal data can no longer be used. Copies may remain "
-    "in caches, indexes, replicas, exports, or backups; derivatives may remain as biometric templates and "
-    "vectors; learned influence may remain in a trained model. I developed EraSeMap as one algorithm "
-    "with three stages. FIND locates known and bounded, non-obvious paths. ERASE selects a minimum sufficient "
-    "set of physical actions and removes learned influence from the model (machine unlearning). PROVE repeats "
-    "future operations and permits a certificate only after every required check passes. In a pre-registered "
-    "60-case transfer, EraSeMap produced 0 false COMPLETE decisions versus 5 for a full node audit and 45 "
-    "for the service's ordinary status. Active recovery-graph search used 7 probes versus 13 for random testing "
-    "and 49 for exhaustive testing. In 20 paired real-process trials, the selected plan was 17.64 times faster "
-    "and wrote 94.62% fewer bytes than rebuilding everything. Temporal "
-    "verification detected 30 of 30 latent risks and produced 0 of 30 post-control recurrences. Fast unlearning "
-    "candidates on Qwen2.5-1.5B failed all required thresholds together, so full retraining from scratch remains "
-    "the safe fallback. Results are limited to registered topology and listed transitions; production deployment "
-    "and an independent hidden result are not claimed."
+    "A database restore can make a deleted record accessible again. EraSeMap identifies registered recovery paths, "
+    "selects actions and verifies the result by replaying data. If a required archive is unavailable, "
+    "the program reports insufficient evidence. In 12 paired runs on the public Chinook sample, both "
+    "EraSeMap and an administrator's SQL procedure removed all 77 target invoices and preserved all "
+    "335 other invoices exactly. Three archive generations yielded 27 combinations of availability and "
+    "integrity. On the 26 incomplete configurations, both inventory-aware procedures withheld approval "
+    "every time. Checking only existing files gave six false approvals. In two published K9db fixtures, "
+    "an online shop and a medical chat, all four post-deletion query results matched the upstream answers. "
+    "In a separate 60-case project-designed study the method withheld approval in all 15 cases with "
+    "incomplete evidence. These were local experiments. Independent operator time and the effect of "
+    "organizational deployment remain unmeasured."
 )
 
 
@@ -147,13 +140,12 @@ def build_theses(path: Path) -> None:
     add_section(
         doc,
         "Основные результаты",
-        "На 60 заранее зафиксированных случаях EraSeMap получил 0 ложных COMPLETE против 5 у полного аудита "
-        "узлов и 45 у обычного статуса сервиса. Активный поиск использовал 7 проб против 13 у случайной "
-        "стратегии и 49 у полного перебора. В 20 парных опытах с реальными локальными процессами выбранный "
-        "план был в 17,64 раза быстрее полной пересборки и записал на 94,62% меньше байтов. PROVE обнаружил 30 из 30 скрытых рисков и после контрольных действий дал "
-        "0 из 30 возвратов. Exact solvers совпали с exhaustive oracle в 3072 из 3072 и 16 384 из 16 384 "
-        "конфигураций. Быстрые методы удаления влияния из Qwen не прошли все пороги; отрицательный результат "
-        "сохранён, а полное переобучение оставлено безопасным запасным вариантом.",
+        "На 60 авторских лабораторных случаях EraSeMap оставил все 15 случаев неполного охвата без подтверждения. "
+        "В Chinook SQL и EraSeMap сохранили 335 счетов из 335 и исключили 77 удалённых. "
+        "На трёх поколениях архива у обоих способов со списком ожидаемых файлов было 0 ложных подтверждений "
+        "в 26 неполных конфигурациях. При проверке только найденных файлов таких подтверждений было 6. "
+        "В двух примерах K9db все четыре запроса после удаления совпали с опубликованным эталоном. "
+        "Минимакс и жадная стратегия потребовали по 7 проб, случайная стратегия — 13, полный перебор — 49.",
     )
     add_section(
         doc,
@@ -225,9 +217,8 @@ def build_supervisor_review(path: Path) -> None:
         "Личный вклад автора",
         "Дулат самостоятельно сформулировал исследовательский вопрос и разработал алгоритм FIND–ERASE–PROVE. "
         "Он реализовал программный прототип, подготовил сценарии проверок, провёл эксперименты, сравнил результаты "
-        "с базовыми стратегиями и оформил воспроизводимый набор материалов. Отдельно отмечу, что автор не скрыл "
-        "отрицательный результат быстрых методов machine unlearning: это показывает ответственное отношение к эксперименту. "
-        "В работе ясно отделены результаты, ограничения и задачи дальнейшего исследования.",
+        "с базовыми стратегиями и оформил воспроизводимый набор материалов. В работе ясно отделены результаты, "
+        "ограничения и задачи дальнейшего исследования.",
     )
     add_section(
         doc,
@@ -243,8 +234,8 @@ def build_supervisor_review(path: Path) -> None:
         "Работа пока проверена на зарегистрированных сценариях, поэтому её нельзя считать доказательством готовности "
         "к промышленному внедрению. Независимый скрытый эксперимент и пилот на инфраструктуре организации ещё не завершены. "
         "В дальнейшем рекомендую провести такую проверку на заранее скрытых топологиях и, только при наличии разрешения, "
-        "на обезличенной тестовой инфраструктуре. Отрицательный результат быстрых методов удаления влияния также следует "
-        "сохранить как важную границу применимости, а не заменять его более удобной формулировкой.",
+        "на обезличенной тестовой инфраструктуре. Границы уже выполненных проверок следует сохранить и не переносить "
+        "их выводы на непроверенные условия.",
     )
     add_section(
         doc,

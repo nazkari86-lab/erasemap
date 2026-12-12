@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
-from erasemap.cdc import exact_cdc
+from erasemap.cdc import evaluate_actions, exact_cdc
 from erasemap.ghostgraph import DiscoveryReport, DiscoveryVerdict, GraphHypothesis
 from erasemap.ghostgraph_bridge import build_controls, build_topology_envelope
 from erasemap.pcug_domain import (
@@ -13,6 +13,7 @@ from erasemap.pcug_domain import (
     CDCProtocol,
     PCUGGraph,
     PCUGVerdict,
+    SolverStatus,
 )
 from erasemap.temporal import StabilizationControl, StabilizationStatus
 from erasemap.temporal_robust import (
@@ -88,13 +89,35 @@ def run_erasemap(
 
     stages: list[EraSeMapStageResult] = []
 
-    deletion_plan = exact_cdc(graph, protocol, actions)
+    action_limit_reason: str | None = None
+    permitted_action_count = sum(1 for action in actions if action.permitted)
+    if permitted_action_count > protocol.max_exact_actions:
+        action_limit_reason = (
+            f"exact CDC action limit exceeded ({permitted_action_count} permitted actions "
+            f"with a limit of {protocol.max_exact_actions})"
+        )
+        # Keep the baseline evidence without treating it as a result of the search.
+        deletion_plan = CDCPlan(
+            action_ids=(),
+            total_cost=0,
+            verdict=PCUGVerdict.UNVERIFIED,
+            solver_status=SolverStatus.UNVERIFIED,
+            report=evaluate_actions(graph, protocol, ()),
+            lower_cost_bound=0,
+            upper_cost_bound=None,
+        )
+    else:
+        deletion_plan = exact_cdc(graph, protocol, actions)
     minimize_status = (
         StageStatus.COMPLETE
         if deletion_plan.complete
         else StageStatus.UNVERIFIED
         if deletion_plan.verdict is PCUGVerdict.UNVERIFIED
         else StageStatus.INCOMPLETE
+    )
+    erase_evaluation = (
+        action_limit_reason
+        or "the least-cost registered physical and model-erasure actions were evaluated"
     )
 
     if discovery.verdict not in _ACTIONABLE_DISCOVERY or not discovery.evidence.valid:
@@ -109,7 +132,7 @@ def run_erasemap(
                 EraSeMapStageResult(
                     EraSeMapStage.ERASE,
                     minimize_status,
-                    "the least-cost registered physical and model-erasure actions were evaluated",
+                    erase_evaluation,
                 ),
                 EraSeMapStageResult(
                     EraSeMapStage.PROVE,
@@ -142,7 +165,7 @@ def run_erasemap(
                 EraSeMapStageResult(
                     EraSeMapStage.ERASE,
                     minimize_status,
-                    "the least-cost registered physical and model-erasure actions were evaluated",
+                    erase_evaluation,
                 ),
                 EraSeMapStageResult(
                     EraSeMapStage.PROVE,
@@ -170,9 +193,22 @@ def run_erasemap(
         EraSeMapStageResult(
             EraSeMapStage.ERASE,
             minimize_status,
-            "the least-cost sufficient physical and model-erasure actions were selected",
+            action_limit_reason
+            or "the least-cost sufficient physical and model-erasure actions were selected",
         )
     )
+
+    if action_limit_reason is not None:
+        stages.append(
+            EraSeMapStageResult(
+                EraSeMapStage.PROVE,
+                StageStatus.UNVERIFIED,
+                "recovery replay was skipped because exact deletion planning exceeded its limit",
+            )
+        )
+        return EraSeMapResult(
+            EraSeMapVerdict.UNVERIFIED, tuple(stages), deletion_plan, envelope, None
+        )
 
     controls = build_controls(envelope) if temporal_controls is None else temporal_controls
     try:

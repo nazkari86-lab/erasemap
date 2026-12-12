@@ -1,27 +1,112 @@
 name: external-evidence
 
 on:
-  pull_request:
-    paths:
-      - "external_results/*/manifest.json"
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Open evidence pull request number
+        required: true
+        type: string
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   verify-external-submissions:
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: |
-            pyproject.toml
-            constraints/ci-py311.txt
-      - run: python -m pip install --constraint constraints/ci-py311.txt -e .
-      - run: python scripts/verify_external_registry.py --root external_results
+      - name: Resolve the open pull request on GitHub
+        id: resolve
+        env:
+          PR_NUMBER: ${{ inputs.pull_request }}
+          PR_READ_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from urllib.request import Request, urlopen
+
+          number = os.environ["PR_NUMBER"]
+          if not re.fullmatch(r"[1-9][0-9]{0,11}", number):
+              raise SystemExit("enter a positive pull request number")
+          repository = os.environ["GITHUB_REPOSITORY"]
+          request = Request(
+              f"{os.environ['GITHUB_API_URL']}/repos/{repository}/pulls/{number}",
+              headers={"Authorization": f"Bearer {os.environ['PR_READ_TOKEN']}"},
+          )
+          with urlopen(request, timeout=30) as response:
+              pull_request = json.load(response)
+          base = pull_request["base"]
+          if (
+              pull_request["state"] != "open"
+              or base["repo"]["full_name"] != repository
+              or base["ref"] != os.environ["DEFAULT_BRANCH"]
+          ):
+              raise SystemExit("pull request must be open against this repository's default branch")
+          head_sha, base_sha = pull_request["head"]["sha"], base["sha"]
+          if not all(re.fullmatch(r"(?:[a-f0-9]{40}|[a-f0-9]{64})", sha)
+                     for sha in (base_sha, head_sha)):
+              raise SystemExit("GitHub did not return full commit IDs")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as outputs:
+              outputs.write(f"number={number}\nbase={base_sha}\nhead={head_sha}\n")
+          print(f"Scoring PR #{number} at {head_sha} against base {base_sha}")
+          PY
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.resolve.outputs.base }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stage protocol files from the GitHub pull request ref
+        env:
+          PR_NUMBER: ${{ steps.resolve.outputs.number }}
+          PR_BASE: ${{ steps.resolve.outputs.base }}
+          PR_HEAD: ${{ steps.resolve.outputs.head }}
+          PR_READ_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import base64
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          number, base, head = (os.environ[key] for key in ("PR_NUMBER", "PR_BASE", "PR_HEAD"))
+          if subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != base:
+              raise SystemExit("scorer checkout does not match the resolved base")
+
+          token = os.environ.pop("PR_READ_TOKEN")
+          credential = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+          fetch_env = {
+              **os.environ,
+              "GIT_CONFIG_COUNT": "1",
+              "GIT_CONFIG_KEY_0": f"http.{os.environ['GITHUB_SERVER_URL']}/.extraheader",
+              "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {credential}",
+              "GIT_TERMINAL_PROMPT": "0",
+          }
+          subprocess.run(
+              ["git", "fetch", "--no-tags", "--no-recurse-submodules",
+               "origin", f"refs/pull/{number}/head"],
+              check=True,
+              env=fetch_env,
+          )
+          fetched = subprocess.check_output(["git", "rev-parse", "FETCH_HEAD"], text=True).strip()
+          if fetched != head:
+              raise SystemExit("pull request head changed since this run was queued")
+
+          destination = Path(os.environ["RUNNER_TEMP"]) / "external-evidence"
+          subprocess.run(
+              [sys.executable, "scripts/stage_external_evidence.py", "--base", base,
+               "--head", head, "--output", str(destination)],
+              check=True,
+          )
+          PY
+      - run: python -m pip install --no-cache-dir --constraint constraints/ci-py311.txt -e .
+      - run: python -m scripts.verify_external_registry --root "$RUNNER_TEMP/external-evidence"

@@ -8,13 +8,14 @@ from typing import Any
 
 from erasemap.temporal import (
     RSEProtocol,
+    RSEVerdict,
     StabilizationControl,
     TemporalTransition,
     TransitionCoverage,
     TransitionObservation,
     evaluate_rse,
-    exact_stabilization_cut,
 )
+from erasemap.witness_cut import witness_stabilization_cut
 
 SUITE_SCHEMA = "erasemap-external-temporal-suite-v1"
 PUBLIC_SCHEMA = "erasemap-external-temporal-public-v1"
@@ -56,6 +57,18 @@ def _strings(value: Any, label: str) -> frozenset[str]:
     return frozenset(value)
 
 
+def _text(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} must be a non-empty string")
+    return value
+
+
+def _boolean(value: Any, label: str) -> bool:
+    if not isinstance(value, bool):
+        raise ValueError(f"{label} must be boolean")
+    return value
+
+
 def validate_public_case(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise ValueError("each temporal case must be an object")
@@ -95,7 +108,7 @@ def validate_public_case(raw: Any) -> dict[str, Any]:
         }:
             raise ValueError("invalid temporal transition fields")
         transition = TemporalTransition(
-            str(item["id"]),
+            _text(item["id"], "transition id"),
             _strings(item["requires"], "transition requires"),
             _strings(item["adds"], "transition adds"),
             _strings(item["removes"], "transition removes"),
@@ -118,10 +131,10 @@ def validate_public_case(raw: Any) -> dict[str, Any]:
         _strings(coverage["required_sensor_ids"], "required sensor ids"),
         tuple(
             TransitionObservation(
-                str(item["id"]),
-                str(item["sensor_id"]),
-                str(item["transition_id"]),
-                bool(item["verified"]),
+                _text(item["id"], "observation id"),
+                _text(item["sensor_id"], "observation sensor id"),
+                _text(item["transition_id"], "observed transition id"),
+                _boolean(item["verified"], "observation verified"),
             )
             for item in observations
             if isinstance(item, dict)
@@ -129,8 +142,7 @@ def validate_public_case(raw: Any) -> dict[str, Any]:
         ),
     )
     if len(observations) != sum(
-        isinstance(item, dict)
-        and set(item) == {"id", "sensor_id", "transition_id", "verified"}
+        isinstance(item, dict) and set(item) == {"id", "sensor_id", "transition_id", "verified"}
         for item in observations
     ):
         raise ValueError("invalid transition observation fields")
@@ -147,11 +159,13 @@ def validate_public_case(raw: Any) -> dict[str, Any]:
             "permitted",
         }:
             raise ValueError("invalid stabilization control fields")
+        if not valid_cost(item["cost"]):
+            raise ValueError("control cost must be a nonnegative integer")
         control = StabilizationControl(
-            str(item["id"]),
-            int(item["cost"]),
+            _text(item["id"], "control id"),
+            item["cost"],
             _strings(item["guarded_transition_ids"], "guarded transition ids"),
-            bool(item["permitted"]),
+            _boolean(item["permitted"], "control permitted"),
         )
         if control.id in control_ids:
             raise ValueError("duplicate stabilization control id")
@@ -186,7 +200,15 @@ def validate_public_suite(payload: dict[str, Any]) -> tuple[dict[str, Any], ...]
     return validated
 
 
-def predict_case(raw: dict[str, Any]) -> dict[str, Any]:
+def _case_inputs(
+    raw: dict[str, Any],
+) -> tuple[
+    frozenset[str],
+    tuple[TemporalTransition, ...],
+    TransitionCoverage,
+    RSEProtocol,
+    tuple[StabilizationControl, ...],
+]:
     transitions = tuple(
         TemporalTransition(
             item["id"],
@@ -209,9 +231,7 @@ def predict_case(raw: dict[str, Any]) -> dict[str, Any]:
             for item in raw["coverage"]["observations"]
         ),
     )
-    protocol = RSEProtocol(
-        f"external:{raw['case_id']}", frozenset(raw["residual_facts"])
-    )
+    protocol = RSEProtocol(f"external:{raw['case_id']}", frozenset(raw["residual_facts"]))
     controls = tuple(
         StabilizationControl(
             item["id"],
@@ -222,8 +242,41 @@ def predict_case(raw: dict[str, Any]) -> dict[str, Any]:
         for item in raw["controls"]
     )
     initial = frozenset(raw["initial_facts"])
+    return initial, transitions, coverage, protocol, controls
+
+
+def valid_cost(value: Any) -> bool:
+    return type(value) is int and value >= 0
+
+
+def plan_matches_cost(raw: dict[str, Any], ids: Any, cost: int) -> bool:
+    if not isinstance(ids, list) or any(not isinstance(item, str) for item in ids):
+        return False
+    if len(set(ids)) != len(ids):
+        return False
+    initial, transitions, coverage, protocol, controls = _case_inputs(raw)
+    allowed = {control.id: control for control in controls if control.permitted}
+    if any(item not in allowed for item in ids):
+        return False
+    selected = [allowed[item] for item in ids]
+    if sum(control.cost for control in selected) != cost:
+        return False
+    guards = frozenset(t for control in selected for t in control.guarded_transition_ids)
+    try:
+        result = evaluate_rse(
+            initial, transitions, coverage, protocol, guarded_transition_ids=guards
+        )
+    except ValueError as exc:
+        if str(exc) != "reachable-state limit exceeded":
+            raise
+        return False
+    return result.verdict is RSEVerdict.RSE_VERIFIED
+
+
+def predict_case(raw: dict[str, Any]) -> dict[str, Any]:
+    initial, transitions, coverage, protocol, controls = _case_inputs(raw)
     report = evaluate_rse(initial, transitions, coverage, protocol)
-    plan = exact_stabilization_cut(initial, transitions, coverage, protocol, controls)
+    plan, _ = witness_stabilization_cut(initial, transitions, coverage, protocol, controls)
     return {
         "case_id": raw["case_id"],
         "verdict": report.verdict.value,

@@ -54,9 +54,17 @@ def seal(authored_path: Path, output: Path) -> dict[str, object]:
         "case_count": len(public_cases),
     }
     output.mkdir(parents=True, exist_ok=True)
-    (output / "public-cases.json").write_bytes(public_bytes)
-    (output / "answers.private.json").write_bytes(answer_bytes)
-    (output / "commitment-manifest.json").write_bytes(canonical_bytes(manifest))
+    artifacts = {
+        "public-cases.json": public_bytes,
+        "answers.private.json": answer_bytes,
+        "commitment-manifest.json": canonical_bytes(manifest),
+    }
+    for name in artifacts:
+        if (output / name).exists():
+            raise FileExistsError(output / name)
+    for name, data in artifacts.items():
+        with (output / name).open("xb") as stream:
+            stream.write(data)
     return manifest
 
 

@@ -12,6 +12,7 @@ from external_temporal_challenge.core import (
     PREDICTIONS_SCHEMA,
     canonical_bytes,
     digest_bytes,
+    parse_object,
     plan_matches_cost,
     read_object,
     valid_cost,
@@ -34,12 +35,12 @@ def score(
     observed_predictions_sha256 = digest_bytes(prediction_bytes)
     if predictions_sha256 is not None and predictions_sha256 != observed_predictions_sha256:
         raise ValueError("frozen temporal predictions commitment mismatch")
-    public = read_object(public_path)
-    cases = validate_public_suite(public)
-    answers = read_object(answers_path)
-    predictions = read_object(predictions_path)
+    cases = validate_public_suite(public := parse_object(public_bytes, public_path))
+    answers = parse_object(answer_bytes, answers_path)
+    predictions = parse_object(prediction_bytes, predictions_path)
     manifest = read_object(manifest_path)
-    protocol = read_object(protocol_path)
+    protocol_bytes = protocol_path.read_bytes()
+    protocol = parse_object(protocol_bytes, protocol_path)
     if protocol.get("gates", {}).get("require_prediction_commitment") and not predictions_sha256:
         raise ValueError("a pre-reveal predictions commitment is required by the protocol")
     if manifest.get("schema_version") != MANIFEST_SCHEMA:
@@ -95,8 +96,9 @@ def score(
     if [item.get("case_id") for item in prediction_items] != expected_ids:
         raise ValueError("temporal prediction case set or order mismatch")
 
+    verdict_values = {item.value for item in RSEVerdict}
     for item in (*answer_items, *prediction_items):
-        if not isinstance(item["verdict"], str) or item["verdict"] not in RSEVerdict:
+        if not isinstance(item["verdict"], str) or item["verdict"] not in verdict_values:
             raise ValueError("unknown temporal verdict")
         if item["minimum_cost"] is not None and not valid_cost(item["minimum_cost"]):
             raise ValueError("minimum_cost must be null or a nonnegative integer")
@@ -156,7 +158,7 @@ def score(
     return {
         "schema_version": "erasemap-external-temporal-score-v1",
         "predictions_sha256": observed_predictions_sha256,
-        "protocol_sha256": digest_bytes(protocol_path.read_bytes()),
+        "protocol_sha256": digest_bytes(protocol_bytes),
         "independence_status": "PENDING_EXTERNAL_REVIEW",
         "metrics": metrics,
         "gates": gate_results,

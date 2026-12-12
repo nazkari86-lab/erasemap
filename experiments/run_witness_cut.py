@@ -120,6 +120,42 @@ def fixture(seed, family, index):
     return initial, tuple(transitions), coverage, tuple(controls), covered
 
 
+def sparse_scale_check():
+    initial, transitions, coverage, controls, _ = fixture(2026121300, "sync", 4)
+    noise = tuple(
+        TemporalTransition(f"disconnected-{i}", frozenset({"absent"}), frozenset({f"n{i}"}))
+        for i in range(1000 - len(transitions))
+    )
+    extended = (*transitions, *noise)
+    extended_coverage = TransitionCoverage(
+        coverage.required_sensor_ids,
+        (
+            *coverage.observations,
+            *(TransitionObservation(f"obs-{edge.id}", "sensor", edge.id, True) for edge in noise),
+        ),
+    )
+    all_controls = (
+        *controls,
+        *(StabilizationControl(edge.id, 1, frozenset({edge.id})) for edge in noise),
+    )
+    protocol = RSEProtocol("sparse-control-scale-v1", frozenset({"residual"}))
+    reference, _ = oracle(initial, transitions, controls, True)
+    plan, checks = witness_stabilization_cut(
+        initial, extended, extended_coverage, protocol, all_controls, max_checks=50
+    )
+    observed = (plan.total_cost, len(plan.control_ids), plan.control_ids) if plan.complete else None
+    assert observed == reference
+    return {
+        "transitions": len(extended),
+        "controls": len(all_controls),
+        "max_replays": 50,
+        "observed_replays": checks,
+        "optimum_matches_small_core": True,
+        "minimum_cost": plan.total_cost,
+        "controls_selected": plan.control_ids,
+    }
+
+
 def run():
     rows = []
     protocol = RSEProtocol("witness-cut-v1", frozenset({"residual"}))
@@ -175,7 +211,8 @@ def run():
                 }
             )
     return {
-        "source": "Project-authored synthetic cases with deterministic seeds",
+        "source": "Local synthetic development cases with deterministic seeds",
+        "sparse_scale_check": sparse_scale_check(),
         "cases": len(rows),
         "families": dict(Counter(row["family"] for row in rows)),
         "matches_exhaustive_and_previous": len(rows),

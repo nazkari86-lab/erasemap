@@ -11,8 +11,8 @@ from external_temporal_challenge.core import (
     PREDICTIONS_SCHEMA,
     canonical_bytes,
     digest_bytes,
+    parse_object,
     predict_case,
-    read_object,
     validate_public_suite,
 )
 
@@ -43,7 +43,7 @@ def current_erasemap_commit() -> str:
 
 def run(public_path: Path, output: Path) -> dict[str, Any]:
     public_bytes = public_path.read_bytes()
-    public = read_object(public_path)
+    public = parse_object(public_bytes, public_path)
     cases = validate_public_suite(public)
     result: dict[str, Any] = {
         "schema_version": PREDICTIONS_SCHEMA,

@@ -44,11 +44,15 @@ def digest_bytes(payload: bytes) -> str:
     return "sha256:" + hashlib.sha256(payload).hexdigest()
 
 
-def read_object(path: str | Path) -> dict[str, Any]:
-    payload = json.loads(Path(path).read_text())
+def parse_object(data: bytes, label: str | Path) -> dict[str, Any]:
+    payload = json.loads(data)
     if not isinstance(payload, dict):
-        raise ValueError(f"{path} must contain a JSON object")
+        raise ValueError(f"{label} must contain a JSON object")
     return payload
+
+
+def read_object(path: str | Path) -> dict[str, Any]:
+    return parse_object(Path(path).read_bytes(), path)
 
 
 def _strings(value: Any, label: str) -> frozenset[str]:
@@ -275,7 +279,19 @@ def plan_matches_cost(raw: dict[str, Any], ids: Any, cost: int) -> bool:
 
 def predict_case(raw: dict[str, Any]) -> dict[str, Any]:
     initial, transitions, coverage, protocol, controls = _case_inputs(raw)
-    report = evaluate_rse(initial, transitions, coverage, protocol)
+    try:
+        report = evaluate_rse(initial, transitions, coverage, protocol)
+    except ValueError as exc:
+        if str(exc) != "reachable-state limit exceeded":
+            raise
+        return {
+            "case_id": raw["case_id"],
+            "verdict": RSEVerdict.INCOMPLETE_COVERAGE.value,
+            "coverage_complete": False,
+            "shortest_witness": [],
+            "control_ids": [],
+            "minimum_cost": None,
+        }
     plan, _ = witness_stabilization_cut(initial, transitions, coverage, protocol, controls)
     return {
         "case_id": raw["case_id"],

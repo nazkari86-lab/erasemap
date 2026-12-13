@@ -1,0 +1,142 @@
+"""Check a portable reproduction report against the released kit."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+SCHEMA = "erasemap-recovery-receipt-v1"
+BASELINE = "Результаты_12_испытаний.json"
+KIT_MANIFEST = "Манифест_проверки_хранилищ.json"
+VERSION = "Версия_проверки.txt"
+REQUIRED = {
+    BASELINE,
+    VERSION,
+    "images/manifest.json",
+    "run.py",
+    "experiments/run_recovery_comparators.py",
+    "scripts/verify_qdrant_recovery.py",
+    "scripts/verify_recovery_offline.py",
+    "scripts/verify_recovery_receipt.py",
+}
+
+
+def package_files(root: Path) -> set[str]:
+    wheels = sorted((root / "wheelhouse").glob("erasemap-*.whl"))
+    if len(wheels) != 1:
+        raise ValueError("Ожидался один пакет EraSeMap.")
+    return REQUIRED | {wheels[0].relative_to(root).as_posix()}
+
+
+def digest(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def read_object(path: Path) -> dict[str, Any]:
+    result = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(result, dict):
+        raise ValueError(f"Ожидался объект JSON в {path.name}.")
+    return result
+
+
+def kit_manifest(root: Path) -> dict[str, Any]:
+    manifest = read_object(root / KIT_MANIFEST)
+    files = manifest.get("files")
+    package = package_files(root)
+    if (
+        manifest.keys() != {"files", "commit", "version"}
+        or not isinstance(files, dict)
+        or files.keys() != package
+        or manifest["commit"] != (root / VERSION).read_text(encoding="utf-8").strip()
+        or not isinstance(manifest["commit"], str)
+        or re.fullmatch(r"[0-9a-f]{40}", manifest["commit"]) is None
+        or f"wheelhouse/erasemap-{manifest['version']}-py3-none-any.whl" not in package
+    ):
+        raise ValueError("Некорректный манифест комплекта.")
+    for name, expected in files.items():
+        if digest(root / name) != expected:
+            raise ValueError(f"Контрольная сумма файла комплекта изменилась. {name}")
+    return manifest
+
+
+def expected_fields(root: Path, result: Path, arch: str) -> dict[str, Any]:
+    manifest = kit_manifest(root)
+    report = read_object(result)
+    baseline = read_object(root / BASELINE)
+    images = read_object(root / "images" / "manifest.json")
+    if arch not in {"arm64", "amd64"}:
+        raise ValueError("Неизвестная архитектура прогона.")
+    images = images[arch]
+    if report.get("qdrant_image") not in (
+        images["qdrant_manifest"],
+        images["qdrant_config"],
+    ) or report.get("redis_image") not in (images["redis_manifest"], images["redis_config"]):
+        raise ValueError("Образы в отчёте отличаются от образов в комплекте.")
+    if report.get("era_semap_version") != manifest["version"]:
+        raise ValueError("Версия EraSeMap в отчёте отличается от версии комплекта.")
+    for field in ("schema_version", "scope", "trials", "totals"):
+        # Canonical bytes distinguish JSON false from the number 0.
+        if json.dumps(report[field], sort_keys=True) != json.dumps(baseline[field], sort_keys=True):
+            raise ValueError(f"Отчёт отличается от эталона в поле {field}.")
+    return {
+        "schema_version": SCHEMA,
+        "kit_manifest_sha256": digest(root / KIT_MANIFEST),
+        "source_commit": manifest["commit"],
+        "erasemap_version": manifest["version"],
+        "platform": f"linux/{arch}",
+        "images_archive_sha256": images["archive_sha256"],
+        "baseline_sha256": manifest["files"][BASELINE],
+        "report_sha256": digest(result),
+        "case_count": len(report["trials"]),
+    }
+
+
+def verify_receipt(
+    root: Path, result: Path, receipt: Path, *, received_sha256: str | None = None
+) -> dict[str, Any]:
+    if received_sha256 is not None and digest(receipt) != received_sha256:
+        raise ValueError("Квитанция отличается от ранее полученной контрольной суммы.")
+    received = read_object(receipt)
+    platform = received.get("platform")
+    if not isinstance(platform, str) or not platform.startswith("linux/"):
+        raise ValueError("Некорректная платформа в квитанции.")
+    expected = expected_fields(root, result, platform.split("/", 1)[1])
+    if json.dumps(received, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        changed = sorted(
+            key
+            for key in set(received) | set(expected)
+            if json.dumps(received.get(key)) != json.dumps(expected.get(key))
+        )
+        raise ValueError(
+            f"Квитанция отличается от прогона или комплекта. Поля {', '.join(changed)}."
+        )
+    return expected
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("report", type=Path)
+    parser.add_argument("receipt", type=Path)
+    parser.add_argument("--received-sha256")
+    args = parser.parse_args()
+    try:
+        root = Path(__file__).resolve().parents[1]
+        verified = verify_receipt(
+            root, args.report, args.receipt, received_sha256=args.received_sha256
+        )
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Сверка не пройдена. {error}", file=sys.stderr)
+        return 1
+    print(f"Квитанция совпала. Сверено {verified['case_count']} случаев.")
+    print(f"Версия коммита {verified['source_commit']}.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

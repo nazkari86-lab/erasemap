@@ -13,6 +13,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from scripts.verify_qdrant_recovery import verify as verify_qdrant
+from scripts.verify_recovery_receipt import BASELINE, digest, expected_fields, kit_manifest
 
 ARCHITECTURES = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}
 
@@ -84,6 +85,7 @@ def main() -> int:
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     try:
+        frozen_manifest = None if args.qdrant_only else kit_manifest(root)
         arch = docker_architecture()
         qdrant_image, redis_image = load_local_images(root / "images", arch)
         if args.qdrant_only:
@@ -97,7 +99,8 @@ def main() -> int:
             result = results_dir / f"Восстановление_{timestamp}_{uuid4().hex[:8]}.json"
         else:
             result = result.resolve()
-        if result.exists() or not result.parent.is_dir():
+        receipt = result.with_name(f"{result.stem}.receipt.json")
+        if result.exists() or receipt.exists() or not result.parent.is_dir():
             raise ValueError("Укажите новый JSON-файл в существующей папке.")
         print(f"Отчёт прогона будет записан в {result}", flush=True)
         completed = subprocess.run(
@@ -113,14 +116,24 @@ def main() -> int:
                 "--platform",
                 f"linux/{arch}",
                 "--expected",
-                str(root / "Результаты_12_испытаний.json"),
+                str(root / BASELINE),
                 "--output",
                 str(result),
             ],
             cwd=root,
             check=False,
         )
-        return completed.returncode
+        if completed.returncode:
+            return completed.returncode
+        if kit_manifest(root) != frozen_manifest:
+            raise ValueError("Манифест изменился во время проверки.")
+        fields = expected_fields(root, result, arch)
+        with receipt.open("x", encoding="utf-8") as stream:
+            json.dump(fields, stream, ensure_ascii=False, indent=2, sort_keys=True)
+            stream.write("\n")
+        print(f"Квитанция {receipt}")
+        print(f"SHA-256 квитанции {digest(receipt)}")
+        return 0
     except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as error:
         print(f"Проверку не удалось завершить. {error}", file=sys.stderr)
         return 1

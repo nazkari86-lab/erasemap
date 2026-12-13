@@ -143,6 +143,10 @@ The [scientific claim matrix](docs/SCIENTIFIC_CLAIM_MATRIX.md) documents evidenc
 each claim. [Lean and executable conformance](formal/README.md) cover represented paths and finite
 action selection under explicit coverage and verifier-soundness assumptions.
 
+On [256 generated stabilization cases](docs/WITNESS_CUT_STRESS_RU.md), reusing previously observed
+recovery paths reduced reachability checks from 589 to 555, with the same selected plans and
+outcomes. A cost-ordered exhaustive comparator used 3,209 checks. Timing was outside this study.
+
 On three PostgreSQL recovery runs driven by [the published Twitter cache trace](docs/EXTERNAL_CACHE_RESTORE_REPORT.md),
 native restore returned all 32 requested records in each run. A one-time cleanup after restore still
 allowed 32, 11, and 32 records to return during replay. Applying the deletion journal at both restore

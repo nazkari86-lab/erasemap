@@ -172,3 +172,35 @@ def test_witness_solver_withholds_result_when_state_budget_runs_out(limit: int) 
     assert plan.report.coverage.complete
     assert plan.control_ids == () and not plan.complete
     assert checks == limit
+
+
+def test_saved_counterexample_skips_replay_without_changing_optimum() -> None:
+    from erasemap.witness_cut import witness_stabilization_cut
+
+    transitions = (
+        TemporalTransition("a", frozenset({"start"}), frozenset({"left"})),
+        TemporalTransition("b", frozenset({"left"}), frozenset({"residual"})),
+        TemporalTransition("c", frozenset({"start"}), frozenset({"right"})),
+        TemporalTransition("d", frozenset({"right"}), frozenset({"residual"})),
+    )
+    coverage = TransitionCoverage(
+        frozenset({"sensor"}),
+        tuple(TransitionObservation(t.id, "sensor", t.id, True) for t in transitions),
+    )
+    controls = tuple(StabilizationControl(t.id, 1, frozenset({t.id})) for t in transitions)
+    args = (
+        frozenset({"start"}),
+        transitions,
+        coverage,
+        RSEProtocol("reuse-path", frozenset({"residual"})),
+        controls,
+    )
+    previous, previous_checks = witness_stabilization_cut(*args, reuse_witnesses=False)
+    plan, checks = witness_stabilization_cut(*args)
+    assert plan == previous
+    assert plan.control_ids == ("a", "c")
+    assert checks == previous_checks - 1 == 3
+    budgeted, count = witness_stabilization_cut(*args, max_checks=3)
+    assert budgeted == plan and count == 3
+    exhausted, count = witness_stabilization_cut(*args, max_checks=2)
+    assert exhausted.status is StabilizationStatus.UNVERIFIED and count == 2

@@ -8,7 +8,6 @@ from typing import TypeAlias
 from erasemap.temporal import (
     ReachableStateLimitError,
     RSEProtocol,
-    RSEReport,
     RSEVerdict,
     StabilizationControl,
     StabilizationPlan,
@@ -19,6 +18,7 @@ from erasemap.temporal import (
 )
 
 PlanKey: TypeAlias = tuple[int, int, tuple[str, ...]]
+_WITNESS_CACHE_LIMIT = 64
 
 
 def witness_stabilization_cut(
@@ -29,6 +29,7 @@ def witness_stabilization_cut(
     controls: tuple[StabilizationControl, ...],
     *,
     max_checks: int = 65_536,
+    reuse_witnesses: bool = True,
 ) -> tuple[StabilizationPlan, int]:
     """Return a minimum verified plan and the number of distinct guard sets replayed."""
     if max_checks < 1:
@@ -56,31 +57,40 @@ def witness_stabilization_cut(
     # The first verified entry removed from the heap also minimizes control count and IDs.
     queue: list[tuple[PlanKey, int, frozenset[str]]] = [((0, 0, ()), 0, empty)]
     best: dict[frozenset[str], PlanKey] = {empty: (0, 0, ())}
-    reports: dict[frozenset[str], RSEReport] = {empty: baseline}
+    witnesses: dict[frozenset[str], None] = {}
+    checks = 1
     sequence = 0
     while queue:
         key, _, guards = heappop(queue)
         if best[guards] != key:
             continue
         cost, count, ids = key
-        if guards not in reports:
-            if len(reports) == max_checks:
-                return StabilizationPlan((), 0, StabilizationStatus.UNVERIFIED, baseline), len(
-                    reports
-                )
+        # Disabling other transitions cannot invalidate a concrete executable path.
+        witness = next((path for path in witnesses if guards.isdisjoint(path)), None)
+        if witness is None:
+            if guards and checks == max_checks:
+                return StabilizationPlan((), 0, StabilizationStatus.UNVERIFIED, baseline), checks
             try:
-                reports[guards] = evaluate_rse(
-                    initial, transitions, coverage, protocol, guarded_transition_ids=guards
+                report = (
+                    evaluate_rse(
+                        initial, transitions, coverage, protocol, guarded_transition_ids=guards
+                    )
+                    if guards
+                    else baseline
                 )
             except ReachableStateLimitError as exc:
                 # An unexamined lower-cost entry prevents claiming an optimum.
-                return StabilizationPlan((), 0, StabilizationStatus.UNVERIFIED, exc.report), len(
-                    reports
-                ) + 1
-        report = reports[guards]
-        if report.verdict is RSEVerdict.RSE_VERIFIED:
-            return StabilizationPlan(ids, cost, StabilizationStatus.OPTIMAL, report), len(reports)
-        witness = frozenset(report.shortest_witness or ())
+                return StabilizationPlan(
+                    (), 0, StabilizationStatus.UNVERIFIED, exc.report
+                ), checks + 1
+            checks += bool(guards)
+            if report.verdict is RSEVerdict.RSE_VERIFIED:
+                return StabilizationPlan(ids, cost, StabilizationStatus.OPTIMAL, report), checks
+            witness = frozenset(report.shortest_witness or ())
+            if reuse_witnesses and witness not in witnesses:
+                if len(witnesses) == _WITNESS_CACHE_LIMIT:
+                    del witnesses[next(iter(witnesses))]
+                witnesses[witness] = None
         for control in permitted:
             if not control.guarded_transition_ids & witness:
                 continue
@@ -92,4 +102,4 @@ def witness_stabilization_cut(
                 sequence += 1
                 heappush(queue, (next_key, sequence, more_guards))
 
-    return StabilizationPlan((), 0, StabilizationStatus.INFEASIBLE, baseline), len(reports)
+    return StabilizationPlan((), 0, StabilizationStatus.INFEASIBLE, baseline), checks

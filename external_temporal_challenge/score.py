@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,96 @@ from external_temporal_challenge.core import (
     valid_cost,
     validate_public_suite,
 )
+
+
+def _compare_cases(
+    cases: tuple[dict[str, Any], ...],
+    answers: list[dict[str, Any]],
+    predictions: list[dict[str, Any]],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    verdicts = [verdict.value for verdict in RSEVerdict]
+    matrix = {expected: dict.fromkeys(verdicts, 0) for expected in verdicts}
+    by_family: dict[str, Counter[str]] = {
+        family: Counter() for family in sorted({case["family"] for case in cases})
+    }
+    mismatches = []
+
+    for case, answer, prediction in zip(cases, answers, predictions, strict=True):
+        expected_verdict = answer["verdict"]
+        predicted_verdict = prediction["verdict"]
+        expected_cost = answer["minimum_cost"]
+        predicted_cost = prediction["minimum_cost"]
+        matrix[expected_verdict][predicted_verdict] += 1
+
+        counts = by_family[case["family"]]
+        counts["case_count"] += 1
+        reasons = []
+        if expected_verdict == predicted_verdict:
+            counts["correct_verdict_count"] += 1
+        else:
+            reasons.append("verdict_mismatch")
+            if predicted_verdict == RSEVerdict.RSE_VERIFIED:
+                reasons.append("false_verified")
+                counts["false_verified_count"] += 1
+
+        if expected_cost is not None:
+            counts["labeled_cost_count"] += 1
+            counts["positive_cost_case_count"] += int(expected_cost > 0)
+            if predicted_cost is None:
+                reasons.append("cost_missing")
+            elif predicted_cost != expected_cost:
+                reasons.append("cost_mismatch")
+            elif not plan_matches_cost(case, prediction["control_ids"], expected_cost):
+                reasons.append("plan_replay_failed")
+            else:
+                counts["correct_cost_count"] += 1
+
+        if reasons:
+            mismatches.append(
+                {
+                    "case_id": case["case_id"],
+                    "family": case["family"],
+                    "reasons": reasons,
+                    "expected_verdict": expected_verdict,
+                    "predicted_verdict": predicted_verdict,
+                    "expected_cost": expected_cost,
+                    "predicted_cost": predicted_cost,
+                }
+            )
+
+    totals: Counter[str] = Counter()
+    for counts in by_family.values():
+        totals.update(counts)
+    labeled_cost_count = totals["labeled_cost_count"]
+    metrics = {
+        "case_count": len(cases),
+        "family_count": len(by_family),
+        "nonverified_case_count": len(cases) - sum(matrix[RSEVerdict.RSE_VERIFIED].values()),
+        "accuracy": totals["correct_verdict_count"] / len(cases),
+        "false_verified_count": totals["false_verified_count"],
+        "cost_case_count": labeled_cost_count,
+        "positive_cost_case_count": totals["positive_cost_case_count"],
+        "cost_accuracy": totals["correct_cost_count"] / labeled_cost_count
+        if labeled_cost_count
+        else None,
+    }
+    family_fields = (
+        "case_count",
+        "correct_verdict_count",
+        "false_verified_count",
+        "labeled_cost_count",
+        "correct_cost_count",
+    )
+    diagnostics = {
+        "schema_version": "erasemap-external-temporal-diagnostics-v1",
+        "verdict_matrix": matrix,
+        "by_family": {
+            family: {field: counts[field] for field in family_fields}
+            for family, counts in by_family.items()
+        },
+        "mismatches": mismatches,
+    }
+    return metrics, diagnostics
 
 
 def score(
@@ -105,34 +196,7 @@ def score(
     if manifest.get("case_count") != len(cases):
         raise ValueError("temporal suite case count mismatch")
 
-    paired = list(zip(cases, answer_items, prediction_items, strict=True))
-    correct = sum(answer["verdict"] == prediction["verdict"] for _, answer, prediction in paired)
-    false_verified = sum(
-        answer["verdict"] != "RSE_VERIFIED" and prediction["verdict"] == "RSE_VERIFIED"
-        for _, answer, prediction in paired
-    )
-    cost_pairs = [
-        (case, answer, prediction)
-        for case, answer, prediction in paired
-        if answer["minimum_cost"] is not None
-    ]
-    cost_matches = sum(
-        answer["minimum_cost"] == prediction["minimum_cost"]
-        and plan_matches_cost(case, prediction["control_ids"], answer["minimum_cost"])
-        for case, answer, prediction in cost_pairs
-    )
-    families = {case["family"] for case in cases}
-    nonverified = sum(answer["verdict"] != "RSE_VERIFIED" for answer in answer_items)
-    metrics = {
-        "case_count": len(cases),
-        "family_count": len(families),
-        "nonverified_case_count": nonverified,
-        "accuracy": correct / len(cases),
-        "false_verified_count": false_verified,
-        "cost_case_count": len(cost_pairs),
-        "positive_cost_case_count": sum(answer["minimum_cost"] > 0 for _, answer, _ in cost_pairs),
-        "cost_accuracy": cost_matches / len(cost_pairs) if cost_pairs else None,
-    }
+    metrics, diagnostics = _compare_cases(cases, answer_items, prediction_items)
     gates = protocol["gates"]
     gate_results = {
         "minimum_case_count": metrics["case_count"] >= int(gates["minimum_case_count"]),
@@ -142,7 +206,8 @@ def score(
         "minimum_accuracy": metrics["accuracy"] >= float(gates["minimum_accuracy"]),
         "maximum_false_verified_count": metrics["false_verified_count"]
         <= int(gates["maximum_false_verified_count"]),
-        "minimum_cost_case_count": len(cost_pairs) >= int(gates.get("minimum_cost_case_count", 1)),
+        "minimum_cost_case_count": metrics["cost_case_count"]
+        >= int(gates.get("minimum_cost_case_count", 1)),
         "minimum_positive_cost_case_count": metrics["positive_cost_case_count"]
         >= int(gates.get("minimum_positive_cost_case_count", 0)),
         "minimum_cost_accuracy": metrics["cost_accuracy"] is not None
@@ -161,6 +226,7 @@ def score(
         "protocol_sha256": digest_bytes(protocol_bytes),
         "independence_status": "PENDING_EXTERNAL_REVIEW",
         "metrics": metrics,
+        "diagnostics": diagnostics,
         "gates": gate_results,
         "passed": all(gate_results.values()),
         "author": public["author"],

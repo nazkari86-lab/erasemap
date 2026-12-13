@@ -156,6 +156,7 @@ external result. The local experiments above used project-authored mappings and 
 validation on Face ID, eGov, banking, or other organizational infrastructure remains unestablished.
 
 - [Blind evaluator instructions](external_ghostgraph_challenge/README.md)
+- [Blind temporal evaluation and score diagnostics](external_temporal_challenge/README.md)
 - [External evaluation registry](external_results/README.md)
 - [Independent SQLite check](handoff/Независимая_проверка.md) and
   [operator timing protocol](handoff/Замер_оператора.md) for the portable dashboard

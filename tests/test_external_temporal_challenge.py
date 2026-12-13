@@ -108,6 +108,8 @@ def test_commit_blind_run_reveal_and_score(tmp_path: Path, monkeypatch: pytest.M
 
     assert result["passed"]
     assert result["metrics"]["accuracy"] == 1.0
+    assert result["diagnostics"]["mismatches"] == []
+    assert result["diagnostics"]["by_family"]["family-safe"]["correct_cost_count"] == 1
 
     strict_protocol = json.loads(protocol.read_text())
     strict_protocol["gates"]["require_independently_authored"] = True
@@ -307,6 +309,92 @@ def test_cost_gate_requires_a_measured_feasible_plan(
     expected_accuracy = None if scenario == "no_cost_labels" else 0.0
     assert report["metrics"]["cost_accuracy"] == expected_accuracy
     assert not report["gates"]["minimum_cost_accuracy"]
+    assert not report["passed"]
+    assert report["diagnostics"]["by_family"]["family-risk"]["labeled_cost_count"] == int(
+        scenario != "no_cost_labels"
+    )
+    assert [item["reasons"] for item in report["diagnostics"]["mismatches"]] == (
+        [] if scenario == "no_cost_labels" else [["plan_replay_failed"]]
+    )
+
+
+def test_score_explains_false_verification_and_cost_disagreements(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "external_temporal_challenge.runner.current_erasemap_commit", lambda: "a" * 40
+    )
+    expected = "REGENERATION_RISK"
+    cases = [
+        _case(case_id, initial=["backup"], expected=expected, cost=2)
+        for case_id in ("false-verified", "wrong-cost", "missing-cost", "correct")
+    ]
+    for case in cases:
+        case["family"] = "restore"
+    authored = tmp_path / "author.json"
+    authored.write_text(
+        json.dumps(
+            {
+                "schema_version": "erasemap-external-temporal-suite-v1",
+                "author": _author(),
+                "cases": cases,
+            }
+        )
+    )
+    sealed = tmp_path / "sealed"
+    seal(authored, sealed)
+    public = sealed / "public-cases.json"
+    predictions = tmp_path / "predictions.json"
+    result = run(public, predictions)
+    by_id = {item["case_id"]: item for item in result["predictions"]}
+    by_id["false-verified"].update(verdict="RSE_VERIFIED", control_ids=[])
+    by_id["wrong-cost"]["minimum_cost"] = 1
+    by_id["missing-cost"]["minimum_cost"] = None
+    predictions.write_text(json.dumps(result))
+    protocol = tmp_path / "protocol.json"
+    protocol.write_text(
+        json.dumps(
+            {
+                "gates": {
+                    "minimum_case_count": 4,
+                    "minimum_family_count": 1,
+                    "minimum_nonverified_case_count": 4,
+                    "minimum_accuracy": 0.75,
+                    "maximum_false_verified_count": 0,
+                    "minimum_cost_accuracy": 0.25,
+                }
+            }
+        )
+    )
+
+    report = score(
+        public,
+        predictions,
+        sealed / "answers.private.json",
+        sealed / "commitment-manifest.json",
+        protocol,
+    )
+
+    diagnostics = report["diagnostics"]
+    assert diagnostics["verdict_matrix"][expected]["RSE_VERIFIED"] == 1
+    assert diagnostics["verdict_matrix"][expected][expected] == 3
+    assert diagnostics["by_family"] == {
+        "restore": {
+            "case_count": 4,
+            "correct_verdict_count": 3,
+            "false_verified_count": 1,
+            "labeled_cost_count": 4,
+            "correct_cost_count": 1,
+        }
+    }
+    assert {item["case_id"]: item["reasons"] for item in diagnostics["mismatches"]} == {
+        "false-verified": ["verdict_mismatch", "false_verified", "plan_replay_failed"],
+        "wrong-cost": ["cost_mismatch"],
+        "missing-cost": ["cost_missing"],
+    }
+    assert report["metrics"]["accuracy"] == 0.75
+    assert report["metrics"]["cost_accuracy"] == 0.25
+    assert report["metrics"]["false_verified_count"] == 1
     assert not report["passed"]
 
 

@@ -46,6 +46,14 @@ The kit is executable readiness, not independent evidence. Independence remains 
 identifiable external author actually freezes, reveals, and submits a result against an unchanged
 EraSeMap commit.
 
+The post-reveal score includes `diagnostics`. Its verdict matrix uses expected verdicts as rows
+and predictions as columns. Each family reports case counts, correct verdicts, false verification,
+and correct plans among cases with labeled cost. The mismatch list names each case and separates
+verdict errors, false verification, missing and incorrect cost, and plans that failed replay
+despite a matching reported cost. Multiple reasons may apply to one case. Cases without a cost
+label are excluded from cost scoring. Keep this report with the revealed answers because it
+contains case-level labels for disagreements.
+
 ## Transferable packet
 
 The `handoff` module packages the same protocol as a three-command handoff. Keep all exchange

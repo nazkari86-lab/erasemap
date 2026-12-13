@@ -28,6 +28,8 @@
 PYTHONPATH=src:. python3 -m experiments.run_recovery_comparators --output /tmp/erasemap-recovery-comparators.json
 ```
 
+В переносимом комплекте команда `python3 run.py --verify-comparators` проверяет контрольную сумму локального архива Docker, при необходимости импортирует образы Redis и Qdrant и повторяет сравнение. Перед запуском нужен Docker с Linux-контейнерами. Проверяются все наблюдения и вердикты по случаям. Версии среды заносятся в новый JSON и могут отличаться от версий исходного прогона.
+
 Документация операций [SQLite Backup API](https://www.sqlite.org/backup.html), [Redis DUMP и RESTORE](https://redis.io/docs/latest/commands/dump/) и [восстановление снимка Qdrant](https://api.qdrant.tech/api-reference/snapshots/recover-from-uploaded-snapshot).
 
 Наблюдения, вердикты и версии сервисов сохранены в [JSON прогона](../benchmark/results/recovery-comparators-v1.json).

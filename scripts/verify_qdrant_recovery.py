@@ -67,14 +67,38 @@ def call(
 
 
 @contextmanager
-def qdrant_container() -> Iterator[str]:
+def loopback_container(
+    image: str, internal_port: int, *command: str, platform: str | None = None
+) -> Iterator[int]:
     name = f"erasemap-verify-{uuid4().hex}"
-    _docker("run", "--pull", "never", "--rm", "-d", "--name", name, "-p", "127.0.0.1::6333", IMAGE)
+    platform_options = ("--platform", platform) if platform is not None else ()
+    _docker(
+        "run",
+        "--pull",
+        "never",
+        "--rm",
+        "-d",
+        "--name",
+        name,
+        *platform_options,
+        "-p",
+        f"127.0.0.1::{internal_port}",
+        image,
+        *command,
+    )
     try:
-        published = _docker("port", name, "6333/tcp")
+        published = _docker("port", name, f"{internal_port}/tcp")
         host, _, port = published.rpartition(":")
         if host != "127.0.0.1" or not port.isdecimal():
             raise RuntimeError("Expected one loopback port for the test container.")
+        yield int(port)
+    finally:
+        _docker("stop", name)
+
+
+@contextmanager
+def qdrant_container(image: str = IMAGE, *, platform: str | None = None) -> Iterator[str]:
+    with loopback_container(image, 6333, platform=platform) as port:
         address = f"http://127.0.0.1:{port}"
         deadline = monotonic() + 20
         while monotonic() < deadline:
@@ -86,8 +110,6 @@ def qdrant_container() -> Iterator[str]:
         else:
             raise RuntimeError("Qdrant did not become ready.")
         yield address
-    finally:
-        _docker("stop", name)
 
 
 @contextmanager
@@ -229,9 +251,9 @@ def verify_paginated(qdrant: str, panel: str, headers: dict[str, str]) -> dict[s
     }
 
 
-def verify() -> dict[str, Any]:
+def verify(image: str = IMAGE, *, platform: str | None = None) -> dict[str, Any]:
     cases = []
-    with qdrant_container() as qdrant, dashboard() as (panel, headers):
+    with qdrant_container(image, platform=platform) as qdrant, dashboard() as (panel, headers):
         snapshot = seed(qdrant)
         baseline = search(qdrant, COLLECTION)
         version = call(qdrant, "/")["version"]
@@ -331,7 +353,7 @@ def verify() -> dict[str, Any]:
     return {
         "erasemap_version": __version__,
         "qdrant_version": version,
-        "image": IMAGE,
+        "image": image,
         "scope": "local native service with synthetic vectors",
         "status": "PASS",
         "snapshot_sha256": snapshot_sha,

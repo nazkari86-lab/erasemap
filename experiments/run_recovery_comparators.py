@@ -18,7 +18,13 @@ import redis
 
 from erasemap import __version__
 from erasemap.open_transfer import ControlCandidate, PhysicalOutcome, decide_physical_outcome
-from scripts.verify_qdrant_recovery import IMAGE, call, dashboard, qdrant_container
+from scripts.verify_qdrant_recovery import (
+    IMAGE,
+    call,
+    dashboard,
+    loopback_container,
+    qdrant_container,
+)
 
 SCENARIOS = {
     "clean_copy": "COMPLETE",
@@ -28,6 +34,7 @@ SCENARIOS = {
 }
 SUBJECT = "experiment-1"
 CONTROL = "preserved-value"
+REDIS_IMAGE = "redis@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005"
 CONTROLS = (
     ControlCandidate("clear-working-derivative", 1, frozenset({"derivative"})),
     ControlCandidate("filter-during-restore", 1, frozenset({"recovery"})),
@@ -76,6 +83,25 @@ def sqlite_case(root: Path, scenario: str) -> Observed:
                 SUBJECT in restored.values(),
                 retained and restored.get("control") == CONTROL,
             )
+
+
+@contextmanager
+def redis_container(image: str, platform: str | None) -> Iterator[redis.Redis]:
+    with (
+        loopback_container(
+            image, 6379, "redis-server", "--save", "", "--appendonly", "no", platform=platform
+        ) as port,
+        redis.Redis(host="127.0.0.1", port=port, socket_timeout=2) as client,
+    ):
+        for _ in range(100):
+            try:
+                client.ping()
+                break
+            except redis.ConnectionError:
+                sleep(0.05)
+        else:
+            raise RuntimeError("Redis did not start")
+        yield client
 
 
 @contextmanager
@@ -295,13 +321,23 @@ def outcome(family: str, scenario: str, observed: Observed) -> dict[str, Any]:
     }
 
 
-def run() -> dict[str, Any]:
+def run(
+    *,
+    qdrant_image: str = IMAGE,
+    redis_image: str | None = None,
+    platform: str | None = None,
+) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
-    with tempfile.TemporaryDirectory(prefix="erasemap-comp-", dir="/tmp") as tmp:
+    with tempfile.TemporaryDirectory(
+        prefix="erasemap-comp-", dir="/tmp" if redis_image is None else None
+    ) as tmp:
         root = Path(tmp)
+        redis_service = (
+            redis_server(root) if redis_image is None else redis_container(redis_image, platform)
+        )
         with (
-            redis_server(root) as client,
-            qdrant_container() as qdrant,
+            redis_service as client,
+            qdrant_container(qdrant_image, platform=platform) as qdrant,
             dashboard() as (panel, headers),
         ):
             redis_version = cast(dict[str, Any], client.info("server"))["redis_version"]
@@ -341,7 +377,8 @@ def run() -> dict[str, Any]:
             "redis": redis_version,
             "sqlite": sqlite3.sqlite_version,
         },
-        "qdrant_image": IMAGE,
+        "qdrant_image": qdrant_image,
+        **({"redis_image": redis_image} if redis_image is not None else {}),
         "totals": totals,
         "trials": rows,
     }
@@ -350,12 +387,28 @@ def run() -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--docker-redis", action="store_true", help="Use the bundled Redis image")
+    parser.add_argument("--qdrant-image", default=IMAGE, help="Local image reference")
+    parser.add_argument("--redis-image", default=REDIS_IMAGE, help="Local image reference")
+    parser.add_argument("--platform", choices=("linux/arm64", "linux/amd64"))
+    parser.add_argument("--expected", type=Path, help="Compare observations and verdicts")
     args = parser.parse_args()
-    report = run()
+    report = run(
+        qdrant_image=args.qdrant_image,
+        redis_image=args.redis_image if args.docker_redis else None,
+        platform=args.platform,
+    )
     with args.output.open("x", encoding="utf-8") as stream:
         json.dump(report, stream, indent=2)
         stream.write("\n")
     print(json.dumps(report["totals"], indent=2))
+    if args.expected is not None:
+        expected = json.loads(args.expected.read_text(encoding="utf-8"))
+        observed = json.loads(json.dumps(report))
+        for field in ("schema_version", "scope", "trials", "totals"):
+            if observed[field] != expected[field]:
+                parser.exit(1, f"Новый результат отличается от сохранённого в поле {field}.\n")
+        print("Совпали наблюдения и решения во всех 12 испытаниях.")
 
 
 if __name__ == "__main__":

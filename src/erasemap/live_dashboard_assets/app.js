@@ -115,7 +115,7 @@ async function request(action, body) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(errors[data.error] ??
-    ((action.startsWith('audit-') || action === 'full-recovery-comparison') &&
+    ((action.startsWith('audit-') || ['discovery', 'full-recovery-comparison'].includes(action)) &&
       response.status === 409 ? data.error : null) ??
     'Операция не завершилась. Повторите проверку.');
   return data;
@@ -342,6 +342,8 @@ get('restart').addEventListener('click', () => {
     signed = null;
     clearDerived();
     clearSqliteCopy();
+    clearDiscovery();
+    get('discovery-form').reset();
     get('model-outcome').textContent = '';
     get('signed-outcome').textContent = '';
     render();
@@ -661,7 +663,42 @@ function clearAudit() {
   renderCase();
 }
 
+get('quick-checks').hidden = !storesEnabled;
+get('go-discovery').hidden = !recoveryEnabled;
+get('go-discovery').addEventListener('click', () => get('discovery').focus());
+for (const kind of ['qdrant', 'model']) {
+  get('go-' + kind).addEventListener('click', () => {
+    const settings = get(kind + '-settings');
+    settings.open = true;
+    settings.querySelector('input').focus({preventScroll: true});
+    settings.scrollIntoView({block: 'start'});
+  });
+}
+
+function showChanges(report) {
+  const {kind, live, restored, assessment, model_test_changes: changes} = report;
+  const box = get('audit-change-' + kind);
+  box.replaceChildren();
+  box.hidden = !['RETURN_DETECTED', 'PARTIAL_RETURN_DETECTED'].includes(assessment.status);
+  if (box.hidden) return;
+  if (kind === 'qdrant') {
+    const ids = report.reappeared_sample_ids;
+    const scope = ids.length < report.returned_count ? 'Первые 20 ID только в копии' : 'ID только в копии';
+    box.append(element('strong', scope), element('p', ids.join(', ')));
+    return;
+  }
+  box.append(element('strong', 'Ответ рабочей модели → ответ из копии'));
+  for (const name of changes.restored_only) {
+    const before = live.probes.find(test => test.name === name);
+    const after = restored.probes.find(test => test.name === name);
+    const item = element('p', name);
+    item.append(element('span', formatPrediction(before.prediction) + ' → ' + formatPrediction(after.prediction)));
+    box.append(item);
+  }
+}
+
 function renderAudit(report) {
+  showChanges(report);
   const {kind, live, restored, subject} = report;
   const stages = [live, restored];
   const notice = get(`audit-note-${kind}`);
@@ -728,6 +765,8 @@ async function auditRun(message, operation) {
   auditForm.dataset.running = 'true';
   get('external-audit').setAttribute('aria-busy', 'true');
   auditSubject.readOnly = true;
+  const editable = get('external-audit').querySelectorAll('input:not(#audit-subject), select, textarea');
+  for (const field of editable) field.disabled = true;
   auditProgress.hidden = false;
   auditProgress.textContent = message;
   try {
@@ -738,6 +777,7 @@ async function auditRun(message, operation) {
     delete auditForm.dataset.running;
     get('external-audit').removeAttribute('aria-busy');
     auditSubject.readOnly = false;
+    for (const field of editable) field.disabled = false;
     renderCase();
   }
 }
@@ -778,15 +818,19 @@ for (const kind of ['qdrant', 'model']) {
       applyAuditOptions(await request(`audit-connect-${kind}`, fields));
       for (const secret of settingsForm.querySelectorAll('input[type=password]')) secret.value = '';
       clearAuditKind(kind);
+      get(kind === 'model' ? 'audit-checkpoint' : 'audit-snapshot').value = '';
       get(`${kind}-settings`).open = false;
       auditProgress.textContent = kind === 'qdrant' ? 'Рабочая коллекция подключена.' :
         'Настройки сохранены. Введите ID и сохраните тесты модели.';
       auditSubject.focus();
+      auditSubject.select();
     });
   });
 }
 
 auditSubject.addEventListener('input', clearAudit);
+get('audit-snapshot').addEventListener('change', () => clearAuditKind('qdrant'));
+get('audit-checkpoint').addEventListener('input', () => clearAuditKind('model'));
 const auditTestList = get('audit-test-list');
 const addTestButtons = {subject: get('audit-add-subject'), control: get('audit-add-control')};
 let nextAuditTest = 3;
@@ -888,8 +932,8 @@ get('audit-restore-qdrant').addEventListener('click', () => {
     });
     const report = await response.json();
     if (!response.ok) throw new Error(response.status === 409 ? report.error : 'Загрузка снимка не завершилась.');
-    applyAuditOptions(await request('audit-options', {}));
     showAuditResult(report);
+    applyAuditOptions(await request('audit-options', {}));
   });
 });
 
@@ -905,8 +949,8 @@ get('audit-restore-model').addEventListener('click', () => {
   auditRun('Восстанавливаем модель и запускаем тесты…', async () => {
     clearAuditKind('model');
     const report = await request('audit-restore-model', {subject: auditSubject.value.trim(), checkpoint});
-    applyAuditOptions(await request('audit-options', {}));
     showAuditResult(report);
+    applyAuditOptions(await request('audit-options', {}));
   });
 });
 
@@ -985,3 +1029,135 @@ get('case-print').addEventListener('click', () => {
   window.print();
 });
 window.addEventListener('afterprint', () => document.body.classList.remove('case-print'));
+
+const discoveryForm = get('discovery-form');
+const discoveryNames = {
+  optimal: 'Точный план EraSeMap', minimax: 'Минимакс',
+  greedy: 'Жадный выбор', pairs_per_cost: 'Жадный выбор с учётом цены',
+};
+const discoveryNodes = {
+  archive: 'архив', records: 'записи', sql: 'база SQL', export: 'выгрузка', source: 'источник',
+  replica: 'реплика', mirror: 'зеркало', worker: 'обработчик', embedding: 'векторизация',
+  vector: 'индекс', queue: 'очередь', retry: 'повтор',
+};
+const discoveryExamples = {
+  present: 'Путь возврата есть', absent: 'Пути возврата нет',
+  unique: 'Осталась одна схема', equivalent: 'Несколько схем дают одинаковые ответы',
+  ambiguous: 'Одинаковые ответы, разный риск', unresolved: 'Бюджета не хватило',
+};
+let discoveryReport = null;
+let discoveryRevision = 0;
+function clearDiscovery() {
+  discoveryRevision++;
+  discoveryReport = null;
+  get('discovery-result').hidden = true;
+  get('discovery-progress').textContent = '';
+}
+
+function discoveryExample(category, item) {
+  const section = document.createElement('details');
+  const family = discoveryForm.elements.family.querySelector('[value="' + item.family + '"]').textContent;
+  section.append(element('summary', discoveryExamples[category] + ' · ' + family));
+  if (item.steps.length) {
+    const list = document.createElement('ol');
+    for (const step of item.steps) {
+      const points = step.checkpoints.map((key, index) => {
+        const seen = step.trace.findIndex((bit, i) => bit && i % step.checkpoints.length === index);
+        const tick = Math.floor(seen / step.checkpoints.length) + 1;
+        return discoveryNodes[key] + (seen < 0 ? ' — нет следа' : ' — шаг ' + tick);
+      }).join(', ');
+      list.append(element('li', `За ${step.cost} ед. проверили, где появился след. Наблюдения — ${points}. Схем осталось ${step.before} → ${step.after}.`));
+    }
+    section.append(list);
+  } else {
+    section.append(element('p', 'План остановился до первой проверки.'));
+  }
+  const routes = new Set();
+  for (const paths of Object.values(item.paths)) {
+    if (!paths.length) routes.add('Пути нет');
+    for (const path of paths) routes.add(path.map(key => discoveryNodes[key]).join(' → '));
+  }
+  section.append(element('strong', 'Варианты среди оставшихся схем'));
+  for (const route of routes) section.append(element('p', route));
+  return section;
+}
+
+function renderDiscovery(report) {
+  const {totals, budget, hypotheses: n, catalogues, objective} = report;
+  const best = totals.optimal;
+  const path = objective === 'return';
+  const selected = field => discoveryForm.elements[field].selectedOptions[0].textContent;
+  get('discovery-scope').textContent =
+    `${selected('objective')} · ${selected('family')} · Каталогов ${catalogues} · Бюджет ${budget}`;
+  get('discovery-outcome').textContent = path
+    ? `EraSeMap определил, есть ли путь возврата, в ${n - best.unresolved} из ${n} случаев`
+    : `EraSeMap определил группу неразличимых схем в ${n - best.unresolved} из ${n} случаев`;
+  const parts = path ? [['Путь есть', best.present], ['Пути нет', best.absent]]
+    : [['Одна схема', best.unique], ['Несколько схем', best.equivalent]];
+  parts.push(['Нет вывода', best.unresolved]);
+  get('discovery-counts').replaceChildren(...parts.map(([label, value]) => {
+    const group = document.createElement('div');
+    group.append(element('dt', label), element('dd', value));
+    return group;
+  }));
+  const mixed = best.ambiguous_return;
+  get('discovery-limit').textContent = path
+    ? `В ${mixed} случаях даже все проверки вместе не различают схемы с путём возврата и без него. Ещё ${best.unresolved - mixed} остались без ответа при выбранном бюджете.`
+    : `В ${mixed} случаях группа определена, но схемы в ней расходятся в том, возможен ли возврат. В режиме «Есть ли путь возврата» такие случаи остаются без вывода.`;
+  const chart = get('discovery-chart');
+  chart.replaceChildren();
+  const scores = Object.keys(discoveryNames).map(key => [key, n - totals[key].unresolved]);
+  scores.sort((a, b) => b[1] - a[1]);
+  for (const [method, value] of scores) {
+    const row = document.createElement('div');
+    const bar = document.createElement('progress');
+    bar.max = n;
+    bar.value = value;
+    bar.setAttribute('aria-label', discoveryNames[method]);
+    bar.setAttribute('aria-valuetext', `${value} из ${n}`);
+    row.append(element('span', discoveryNames[method]), bar, element('strong', value));
+    chart.append(row);
+  }
+  const difference = scores[0][1] - scores[1][1];
+  get('discovery-note').textContent =
+    (difference ? `Разница с лучшим из остальных методов — ${difference}.` : 'Лучшие результаты совпали.') +
+    ' Все методы учитывают остаток бюджета перед каждым шагом.' +
+    (budget === 0 && path ? ' Если все схемы изначально согласны, ответ известен без проверок.' : '');
+  get('discovery-examples').replaceChildren(...Object.entries(report.examples)
+    .map(([category, item]) => discoveryExample(category, item)));
+  const panel = get('discovery-result');
+  panel.hidden = false;
+  panel.focus();
+}
+
+discoveryForm.addEventListener('input', clearDiscovery);
+discoveryForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (busy) return;
+  clearDiscovery();
+  const revision = discoveryRevision;
+  const params = Object.fromEntries(new FormData(discoveryForm));
+  params.budget = String(Number(params.budget));
+  const progress = get('discovery-progress');
+  progress.textContent = 'Строим планы и проверяем все ветви…';
+  run(progress.textContent, async () => {
+    try {
+      const report = await request('discovery', params);
+      if (revision !== discoveryRevision) return;
+      progress.textContent = '';
+      discoveryReport = report;
+      renderDiscovery(report);
+    } catch (error) {
+      if (revision === discoveryRevision) progress.textContent = error.message;
+    }
+  });
+});
+get('discovery-download').addEventListener('click', () => {
+  if (discoveryReport) downloadReport(discoveryReport, 'erasemap-discovery.json');
+});
+get('discovery-print').addEventListener('click', () => {
+  if (!discoveryReport) return;
+  document.body.classList.add('discovery-print');
+  window.print();
+});
+window.addEventListener('afterprint', () => document.body.classList.remove('discovery-print'));

@@ -39,7 +39,10 @@ store, including unavailable connections. A separate terminal workflow applies a
 enabled plan and checks the observed result again.
 
 The same dashboard can compare exact subject matches in two Qdrant collections and run
-identical prediction tests against current and restored model deployments.
+identical prediction tests against current and restored model deployments. Open
+`erasemap live dashboard --open` to enter connection settings directly. A Qdrant snapshot
+is restored into a new collection. A model restore uses the operator's HTTP API and a separate
+slot. The dashboard highlights copy-only point IDs and newly matching test outputs.
 [Connection and recovery audit guide](docs/LIVE_QDRANT_MODEL_RU.md)
 For a configured SQLite table, upload a standalone backup to compare subject row keys against
 the live table and see which rows the copy would bring back. Configured preview fields are also
@@ -161,6 +164,14 @@ catalogues, it lowered the sum of worst-case costs from 3,121 to 2,948 compared 
 greedy separated pairs. At a budget of ten units per run, the policy optimized for that
 budget resolved 2,496 of 4,224 in-catalogue graphs to their full observable class.
 Exhaustive enumeration checked both objectives on 64 small catalogues.
+
+The [budget-aware comparison](benchmark/results/discovery-budget-v2.json) gives every
+method the remaining budget at each step. For a separate goal, deciding whether a return
+path exists, the exact tree resolves 2,648 of 4,224 cases at budget 10. Greedy separation
+of opposite-label pairs resolves 2,544. In 1,006 cases even complete observations cannot
+decide reachability. These are simulations on a fixed catalogue. Run
+`python3 -m experiments.run_discovery_budget --check benchmark/results/discovery-budget-v2.json`
+after installation, or select «Выбор проверок» in the population dashboard.
 
 On three PostgreSQL recovery runs driven by [the published Twitter cache trace](docs/EXTERNAL_CACHE_RESTORE_REPORT.md),
 native restore returned all 32 requested records in each run. A one-time cleanup after restore still

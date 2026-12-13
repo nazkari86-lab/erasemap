@@ -8,7 +8,6 @@ from pathlib import Path
 
 from erasemap.workspace import LocalErasureWorkspace
 
-
 SOURCE = "https://www.dataprotection.ie/sites/default/files/uploads/2018-12/annual_report_1997.pdf"
 STORES = ("records", "projection", "managed_snapshot")
 OLD = ("former-member", "postal-list", "fictional-address-A")
@@ -55,8 +54,13 @@ def run(directory):
     LocalErasureWorkspace(guarded).replay()
     return {
         "case_source": SOURCE, "case_reference": "Case study 11, page 30",
-        "historical_event": "An education provider restored an outdated postal mailing list during maintenance.",
-        "study_scope": "Local reconstruction with 3 fictional list entries, one excluded address and one managed replay. No access to the institution, personal data, or delivery system.",
+        "historical_event": (
+            "An education provider restored an outdated postal mailing list during maintenance."
+        ),
+        "study_scope": (
+            "Local reconstruction with 3 fictional list entries, one excluded address and one "
+            "managed replay. No access to the institution, personal data, or delivery system."
+        ),
         "before_restore": before_restore,
         "ordinary_restore": ordinary_result,
         "guarded_restore": journal_result,

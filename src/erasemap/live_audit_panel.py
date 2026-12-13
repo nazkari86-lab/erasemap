@@ -291,7 +291,10 @@ class AuditPanel:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,119}", checkpoint):
             raise StoreError("Укажите ID сохранённой версии модели.")
         live = self.audit.observe(subject, "model", "live")
-        if live["status"] == "UNVERIFIED":
+        if (
+            live["status"] == "UNVERIFIED"
+            or live.get("controls_passed") != live.get("controls_total")
+        ):
             raise StoreError("Рабочая модель не прошла проверку. Проверьте API и контрольный тест.")
         slot = f"erasemap-restore-{token_hex(16)}"
         response = _service_json(

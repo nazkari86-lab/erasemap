@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cache
 
-from erasemap.ghostgraph import DiscoveryExperiment, GraphHypothesis
+from erasemap.ghostgraph import DiscoveryExperiment, GraphHypothesis, relevant_signature
 from erasemap.ghostgraph_planner import PlannerCandidate, select_next_experiment
 
 DEFAULT_STATE_LIMIT = 20_000
@@ -57,17 +57,22 @@ def plan_discovery_tree(
     used_ids: tuple[str, ...] = (),
     state_limit: int = DEFAULT_STATE_LIMIT,
     budget: int | None = None,
+    objective: str = "class",
 ) -> DiscoveryPlan:
-    """Plan observation of full trace-equivalence classes.
+    """Plan identification of full trace classes or agreement on return-path existence.
 
     Hypotheses must already be filtered to observations from used_ids. Predictions must be
     deterministic under isolated experiments. An absent observed branch falls outside the
     represented catalogue and must be handled by the observation layer.
 
-    With no budget, find the least worst-case cost of resolving every hypothesis.
+    For "return", a leaf resolves only if all survivors agree on reachability.
+    Even unlimited probes may leave opposite answers observationally identical.
+    With no budget, resolve as many hypotheses as possible at least worst-case cost.
     With a budget, maximize the number resolved under that per-path spending limit.
     A leaf with unresolved hypotheses calls for abstention.
     """
+    if objective not in ("class", "return"):
+        raise ValueError("Unknown discovery objective")
     if type(state_limit) is not int or state_limit < 1:
         raise ValueError("state_limit must be a positive integer")
     if budget is not None and (type(budget) is not int or budget < 0):
@@ -75,6 +80,13 @@ def plan_discovery_tree(
     certificate = select_next_experiment(hypotheses, experiments, used_ids=used_ids)
     graph_ids = certificate.surviving_graph_ids
     partitions = _mask_partitions(certificate.candidates, graph_ids)
+    reachable = None
+    if objective == "return":
+        by_id = {graph.graph_id: graph for graph in hypotheses}
+        reachable = sum(
+            1 << index for index, name in enumerate(graph_ids)
+            if relevant_signature(by_id[name]).edge_paths
+        )
     states = 0
     choices: dict[tuple[int, int | None], tuple[int, str, tuple[_Branch, ...]]] = {}
 
@@ -84,6 +96,8 @@ def plan_discovery_tree(
         if states >= state_limit:
             raise DiscoveryPlanningLimit(f"Optimal cost not certified within {state_limit} states")
         states += 1
+        if reachable is not None and (mask & reachable) in (0, mask):
+            return mask.bit_count(), 0
         best = (0, 0, "")
         separates = False
         for cost, experiment_id, outcome_masks in partitions:
@@ -105,7 +119,7 @@ def plan_discovery_tree(
             if option < best:
                 best = option
                 choices[mask, remaining] = cost, experiment_id, branches
-        return (-best[0] if separates else mask.bit_count()), best[1]
+        return (-best[0] if separates or reachable is not None else mask.bit_count()), best[1]
 
     def build(mask: int, remaining: int | None) -> DiscoveryTree:
         ids = tuple(graph_id for index, graph_id in enumerate(graph_ids) if mask >> index & 1)

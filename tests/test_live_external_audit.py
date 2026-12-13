@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 
 from erasemap import live_external_audit as audit
+from erasemap.live_stores import StoreError
 
 
 def test_qdrant_missing_mapping_is_unverified(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -244,7 +245,7 @@ def test_qdrant_reads_pages_and_finds_missing_id_after_preview(
 
     def service(url: str, _header: str, _key: str, data: Any = None) -> dict[str, Any]:
         if "/points/" not in url:
-            result = {"payload_schema": {"owner": {"data_type": "keyword"}}}
+            result: dict[str, Any] = {"payload_schema": {"owner": {"data_type": "keyword"}}}
         else:
             values = [n for n in numbers if "/copy/" in url or n != 24]
             if "/count" in url:
@@ -324,3 +325,32 @@ def test_qdrant_caps_internal_pages_and_marks_restore_comparison_incomplete(
         "status": "UNVERIFIED",
         "reason": "working_inventory_partial",
     }
+
+
+def test_scalar_input_preserves_integer_for_checkpoint_and_accepts_decimal() -> None:
+    def convert(text: str) -> Any:
+        return audit.panel_model_probe(
+            "demo", "subject", "at_least", "1", text, "scalar"
+        )["input"]
+
+    assert type(convert("2024")) is int and convert("2024") == 2024
+    assert convert("1,25") == 1.25
+    for invalid in ("NaN", "Inf", "1e999", "1,2,3", " "):
+        with pytest.raises(ValueError):
+            convert(invalid)
+
+
+def test_bad_control_prevents_restore_even_when_live_has_matches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from erasemap.live_audit_panel import AuditPanel
+
+    panel = AuditPanel(None)
+    panel.restore_target = audit.ModelTarget("http://127.0.0.1:8002/restore", "")
+    monkeypatch.setattr(
+        audit.ExternalAudit,
+        "observe",
+        lambda *_: {"status": "PRESENT", "controls_passed": 0, "controls_total": 1},
+    )
+    with pytest.raises(StoreError, match="контрольный тест"):
+        panel.restore_model("test", "old")

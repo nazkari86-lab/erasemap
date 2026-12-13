@@ -161,3 +161,48 @@ dialog input {
   .case-check dl { display: grid; grid-template-columns: 2fr 3fr; gap: .1rem .35rem; }
   .case-check dt { margin: 0; font-size: 9pt; }
 }
+
+#quick-checks { display: flex; flex-wrap: wrap; gap: .5rem; margin: -.25rem 0 1rem; }
+#external-audit :is(th, td), .audit-change { overflow-wrap: anywhere; hyphens: auto; }
+.audit-change { margin: .8rem 0; background: var(--warm); color: var(--warm-ink); padding: .8rem 1rem; border-radius: .55rem; }
+.audit-change p { display: flex; flex-wrap: wrap; gap: .4rem 1rem; justify-content: space-between; }
+.audit-change span { font-weight: 670; }
+.audit-settings { scroll-margin-top: 2rem; }
+#discovery-form { margin: 1rem 0; }
+#discovery h4 { margin: .8rem 0; font-size: 1.18rem; line-height: 1.35; }
+#discovery-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin: .85rem 0; }
+#discovery-counts div { background: var(--soft); padding: .55rem .8rem; border-radius: .45rem; }
+#discovery-counts div:first-child { background: var(--paper); }
+#discovery-counts div:last-child { color: var(--warm-ink); background: var(--warm); }
+#discovery-counts dt { font-size: .875rem; }
+#discovery-counts dd { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+#discovery-limit, #discovery-examples { font-size: .92rem; }
+#discovery-chart > div { display: grid; align-items: center; grid-template-columns: 16rem 1fr 3rem; gap: .75rem; margin: .42rem 0; font-size: .93rem; }
+#discovery-chart strong { text-align: right; font-variant-numeric: tabular-nums; }
+#discovery-chart progress { width: 100%; height: .88rem; accent-color: var(--control); }
+#discovery-chart > div:first-child { font-weight: 680; color: var(--accent); }
+#discovery-chart > div:first-child progress { accent-color: var(--accent); }
+#discovery-examples { margin: 1rem 0; }
+#discovery-examples details { border-top: 1px solid var(--line); padding: .3rem 0; margin: 0; }
+#discovery-examples ol { padding: .4rem 0 .4rem 1.25rem; }
+#discovery .report-actions { margin-top: .7rem; }
+@media screen and (min-width: 890px) {
+  #discovery-form { grid-template-columns: 1fr 1fr 9rem auto; }
+}
+@media screen and (max-width: 700px) {
+  #external-audit .ledger :is(th, td) { font-size: .76rem; padding-inline: .12rem; }
+  #discovery-chart > div { grid-template-columns: 1fr auto; gap: .12rem .3rem; margin: .8rem 0; }
+  #discovery-chart progress { grid-row: 2; grid-column: 1 / -1; }
+  #discovery-counts div { display: flex; flex-direction: column; justify-content: space-between; padding: .5rem .36rem; }
+  #discovery-counts dt { font-size: .79rem; line-height: 1.3; overflow-wrap: anywhere; }
+}
+@media print {
+  #quick-checks, body.discovery-print main > :not(#research),
+  body.discovery-print #research > :not(#discovery),
+  body.discovery-print :is(#discovery-form, #discovery-examples, #discovery-progress) { display: none !important; }
+  body.live-panel.discovery-print #research { display: block !important; border: none; padding: 0; }
+  body.discovery-print #discovery { print-color-adjust: exact; padding: 0; border: 0; font-size: 11pt; }
+  body.discovery-print #discovery h3 { font-size: 19pt; margin-bottom: .6rem; }
+  body.discovery-print #discovery h3::before { content: 'EraSeMap  /  '; color: var(--accent); }
+  body.discovery-print #discovery-result { outline: none; }
+}

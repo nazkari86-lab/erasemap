@@ -14,6 +14,8 @@ from threading import Lock
 from typing import BinaryIO
 from urllib.parse import urlencode
 
+from erasemap.discovery_comparison import MAX_BUDGET, compare_discovery
+from erasemap.discovery_study import FAMILIES
 from erasemap.live_audit_panel import MODEL_FIELDS, PROBE_FIELDS, QDRANT_FIELDS, AuditPanel
 from erasemap.live_derived_demo import model_comparison, vector_comparison
 from erasemap.live_external_audit import ExternalAudit, load_external_audit
@@ -155,13 +157,14 @@ def _serve(
                 "/api/recover": ("subject", "scenario"),
                 "/api/model": ("scenario",),
                 "/api/recovery-comparison": (),
+                "/api/discovery": ("budget", "family", "objective"),
                 "/api/signed": ("scenario",),
                 "/api/vector": ("subject",),
                 "/api/learning": ("subject",),
                 "/api/model-checkpoint-demo": ("subject",),
             }
         )
-        guarded_routes.update(("/api/reset", "/api/recovery-comparison"))
+        guarded_routes.update(("/api/reset", "/api/recovery-comparison", "/api/discovery"))
     if comparison_kit is not None:
         routes["/api/full-recovery-comparison"] = ()
         guarded_routes.add("/api/full-recovery-comparison")
@@ -188,6 +191,22 @@ def _serve(
             return dispatch(target, arguments, stores)
         if target == "/api/recovery-comparison":
             return sqlite_comparison()
+        if target == "/api/discovery":
+            budget = arguments["budget"]
+            family = arguments["family"]
+            objective = arguments["objective"]
+            if (
+                budget not in {str(i) for i in range(MAX_BUDGET + 1)}
+                or (family != "all" and family not in FAMILIES)
+                or objective not in ("return", "class")
+            ):
+                raise StoreError("Выберите сценарий и целый бюджет от 0 до 30.")
+            if not comparison_lock.acquire(blocking=False):
+                raise StoreError("Сравнение уже выполняется. Дождитесь результата.")
+            try:
+                return compare_discovery(int(budget), family, objective)
+            finally:
+                comparison_lock.release()
         if target == "/api/full-recovery-comparison":
             assert comparison_kit is not None
             if not comparison_lock.acquire(blocking=False):

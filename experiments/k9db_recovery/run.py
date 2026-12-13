@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 REPO = Path(__file__).resolve().parents[2]
 WORKSPACE_ROOT = REPO.parents[2]
 UPSTREAM = Path(__file__).resolve().parent / "upstream"
@@ -21,11 +23,6 @@ RESULT = REPO / "benchmark/results/k9db-recovery.json"
 SOURCE_COMMIT = "df2bcdffa05f70f508fad95a11e2a6de8a7efe14"
 
 sys.path.insert(0, str(REPO / "src"))
-
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
-from erasemap.recovery_journal import journal_sha256
-from erasemap.workspace import LocalErasureWorkspace
 
 
 @dataclass(frozen=True)
@@ -172,12 +169,16 @@ def _parse_inserts(spec: FixtureSpec) -> list[dict[str, Any]]:
         if required not in schema:
             raise FixtureError(f"Schema annotation mismatch in {spec.name}: {required}")
     rows: list[dict[str, Any]] = []
-    for line_number, line in enumerate((directory / "inserts.sql").read_text(encoding="utf-8").splitlines(), 1):
+    for line_number, line in enumerate(
+        (directory / "inserts.sql").read_text(encoding="utf-8").splitlines(), 1
+    ):
         if not line.strip():
             continue
         match = INSERT_RE.fullmatch(line.strip())
         if match is None:
-            raise FixtureError(f"Non-allow-listed input syntax at {spec.name}/inserts.sql:{line_number}")
+            raise FixtureError(
+                f"Non-allow-listed input syntax at {spec.name}/inserts.sql:{line_number}"
+            )
         table, explicit_columns, value_source = match.groups()
         table = table.lower()
         if table not in spec.columns:
@@ -216,12 +217,16 @@ QUERY_RE = re.compile(r"^GDPR\s+(GET|FORGET)\s+([A-Za-z_][A-Za-z0-9_]*)\s+([0-9]
 
 def _parse_queries(spec: FixtureSpec) -> list[dict[str, Any]]:
     queries: list[dict[str, Any]] = []
-    for line_number, line in enumerate((UPSTREAM / spec.name / "queries.sql").read_text(encoding="utf-8").splitlines(), 1):
+    for line_number, line in enumerate(
+        (UPSTREAM / spec.name / "queries.sql").read_text(encoding="utf-8").splitlines(), 1
+    ):
         if not line.strip():
             continue
         match = QUERY_RE.fullmatch(line.strip())
         if match is None:
-            raise FixtureError(f"Non-allow-listed query syntax at {spec.name}/queries.sql:{line_number}")
+            raise FixtureError(
+                f"Non-allow-listed query syntax at {spec.name}/queries.sql:{line_number}"
+            )
         action, table, subject_key = match.groups()
         queries.append({"action": action.upper(), "table": table.lower(), "key": int(subject_key)})
     return queries
@@ -245,13 +250,20 @@ def _parse_expected(spec: FixtureSpec) -> list[list[tuple[str, ...]]]:
 
 
 def _tuple_for_row(row: dict[str, Any]) -> tuple[str, ...]:
-    return tuple("NULL" if row["values"][column] is None else str(row["values"][column]) for column in row["columns"])
+    return tuple(
+        "NULL" if row["values"][column] is None else str(row["values"][column])
+        for column in row["columns"]
+    )
 
 
-def _visible_rows(spec: FixtureSpec, rows: list[dict[str, Any]], subject_id: str) -> list[dict[str, Any]]:
+def _visible_rows(
+    spec: FixtureSpec, rows: list[dict[str, Any]], subject_id: str
+) -> list[dict[str, Any]]:
     """Project one GDPR GET from declared owner/accessor fields (no mutation)."""
     root_table = subject_id.split(":", 1)[0]
-    root_exists = any(row["table"] == root_table and row["owner_subject"] == subject_id for row in rows)
+    root_exists = any(
+        row["table"] == root_table and row["owner_subject"] == subject_id for row in rows
+    )
     if not root_exists:
         return []
     visible = []
@@ -282,7 +294,8 @@ def _map_gold_rows(
             candidates = by_tuple.get(value_tuple, [])
             if len(candidates) != 1:
                 raise FixtureError(
-                    f"Expected row in {spec.name} maps to {len(candidates)} source rows: {value_tuple!r}"
+                    f"Expected row in {spec.name} maps to {len(candidates)} source rows: "
+                    f"{value_tuple!r}"
                 )
             result_rows.append(candidates[0])
         mapped.append(result_rows)
@@ -297,7 +310,9 @@ def _case_analysis(spec: FixtureSpec) -> tuple[dict[str, Any], list[dict[str, An
         raise FixtureError(f"Query/expected group counts differ for {spec.name}.")
     forgets = [i for i, query in enumerate(queries) if query["action"] == "FORGET"]
     if len(forgets) != 1:
-        raise FixtureError(f"Expected one source deletion case in {spec.name}, found {len(forgets)}.")
+        raise FixtureError(
+            f"Expected one source deletion case in {spec.name}, found {len(forgets)}."
+        )
     forget_index = forgets[0]
     forgotten_table = queries[forget_index]["table"]
     subject_id = f"{forgotten_table}:{queries[forget_index]['key']}"
@@ -320,11 +335,15 @@ def _case_analysis(spec: FixtureSpec) -> tuple[dict[str, Any], list[dict[str, An
         for row in output_rows
     }
     post_target_rows = [
-        row for _, output_rows in post_rows_by_query for row in output_rows if row["owner_subject"] == subject_id
+        row
+        for _, output_rows in post_rows_by_query
+        for row in output_rows
+        if row["owner_subject"] == subject_id
     ]
-    reasons = []
     forget_response = expected[forget_index]
-    expected_update = f"update # = {len([row for row in rows if row['owner_subject'] == subject_id])}"
+    expected_update = (
+        f"update # = {len([row for row in rows if row['owner_subject'] == subject_id])}"
+    )
     gold_update_matches_owner_rows = forget_response == [(expected_update,)]
     disposition = "ELIGIBLE"
     summary = {
@@ -345,24 +364,45 @@ def _case_analysis(spec: FixtureSpec) -> tuple[dict[str, Any], list[dict[str, An
             for index in range(len(queries))
         ],
         "source_all_queries_cover_input": all_gold_keys == source_keys,
-        "source_input_rows_not_observed_by_any_get": sorted([list(key) for key in source_keys - all_gold_keys]),
+        "source_input_rows_not_observed_by_any_get": sorted(
+            [list(key) for key in source_keys - all_gold_keys]
+        ),
         "source_post_forget_gold_union_unique_rows": len(post_keys),
         "input_derived_retained_rows": len(survivor_keys),
         "source_post_forget_gold_union_equals_full_retained_inventory": post_keys == survivor_keys,
-        "input_derived_retained_rows_not_observed_in_post_forget_gold_union": sorted([list(key) for key in survivor_keys - post_keys]),
-        "source_post_forget_gold_rows_outside_input_derived_retention": sorted([list(key) for key in post_keys - survivor_keys]),
-        "source_post_forget_target_owned_rows": sorted(row["record_id"] for row in post_target_rows),
-        "source_forget_update_count_matches_input_derived_owned_rows": gold_update_matches_owner_rows,
+        "input_derived_retained_rows_not_observed_in_post_forget_gold_union": sorted(
+            [list(key) for key in survivor_keys - post_keys]
+        ),
+        "source_post_forget_gold_rows_outside_input_derived_retention": sorted(
+            [list(key) for key in post_keys - survivor_keys]
+        ),
+        "source_post_forget_target_owned_rows": sorted(
+            row["record_id"] for row in post_target_rows
+        ),
+        "source_forget_update_count_matches_input_derived_owned_rows": (
+            gold_update_matches_owner_rows
+        ),
         "source_forget_update_gold": [list(row) for row in forget_response],
         "input_derived_forgotten_rows": len(rows) - len(survivor_rows),
         "disposition": disposition,
         "unsupported_reasons": [],
     }
-    return {"summary": summary, "rows": rows, "retained_rows": survivor_rows, "queries": queries, "expected": expected, "mapped": mapped, "post_rows_by_query": post_rows_by_query, "spec": spec, "forget_index": forget_index}, rows
+    return {
+        "summary": summary,
+        "rows": rows,
+        "retained_rows": survivor_rows,
+        "queries": queries,
+        "expected": expected,
+        "mapped": mapped,
+        "post_rows_by_query": post_rows_by_query,
+        "spec": spec,
+        "forget_index": forget_index,
+    }, rows
 
 
 def _run_erasemap(case: dict[str, Any]) -> dict[str, Any]:
     from erasemap.recovery_journal import journal_sha256
+    from erasemap.workspace import LocalErasureWorkspace
 
     with tempfile.TemporaryDirectory(prefix="erasemap-k9db-recovery-") as temporary:
         directory = Path(temporary)
@@ -375,7 +415,9 @@ def _run_erasemap(case: dict[str, Any]) -> dict[str, Any]:
             workspace.put(row["owner_subject"], row["record_id"], row["payload"])
         snapshot_count = workspace.snapshot()
         if snapshot_count != len(rows):
-            raise AssertionError(f"Managed snapshot count {snapshot_count} != input rows {len(rows)}")
+            raise AssertionError(
+                f"Managed snapshot count {snapshot_count} != input rows {len(rows)}"
+            )
         workspace.backup(backup_path)
 
         target = case["summary"]["forgotten_subject"]
@@ -385,7 +427,9 @@ def _run_erasemap(case: dict[str, Any]) -> dict[str, Any]:
         workspace.approve(plan_id, plan_digest)
         executed = workspace.execute(plan_id)
         if executed.get("state") != "executed" or executed.get("tombstone_present") is not True:
-            raise AssertionError("The normal EraSeMap workspace delete did not commit its tombstone.")
+            raise AssertionError(
+                "The normal EraSeMap workspace delete did not commit its tombstone."
+            )
 
         key = Ed25519PrivateKey.generate()
         signed_journal = workspace.export_recovery_journal(key, backup_path=backup_path)
@@ -410,7 +454,8 @@ def _run_erasemap(case: dict[str, Any]) -> dict[str, Any]:
         with sqlite3.connect(recovered_path) as db:
             for store in ("records", "projection", "managed_snapshot"):
                 actual = db.execute(
-                    f"SELECT subject_id, record_id, payload FROM {store} ORDER BY subject_id, record_id"
+                    f"SELECT subject_id, record_id, payload FROM {store} "
+                    "ORDER BY subject_id, record_id"
                 ).fetchall()
                 actual_by_store[store] = actual
                 actual_set = set(actual)
@@ -420,11 +465,17 @@ def _run_erasemap(case: dict[str, Any]) -> dict[str, Any]:
                         "unexpected_actual": [list(row) for row in sorted(actual_set - expected)],
                     }
         if differences:
-            raise AssertionError(f"Recovered row values differ from the K9db source-gold union: {differences}")
+            raise AssertionError(
+                f"Recovered row values differ from the K9db source-gold union: {differences}"
+            )
         if replay_count != len(expected):
-            raise AssertionError(f"Replay count {replay_count} != retained source rows {len(expected)}")
+            raise AssertionError(
+                f"Replay count {replay_count} != retained source rows {len(expected)}"
+            )
         if verification.get("verdict") != "COMPLETE_WITHIN_ENVELOPE":
-            raise AssertionError(f"Recovered target verification was {verification.get('verdict')!r}")
+            raise AssertionError(
+                f"Recovered target verification was {verification.get('verdict')!r}"
+            )
         target_counts = recovered.inspect(target)["counts"]
         if target_counts != {"records": 0, "projection": 0, "managed_snapshot": 0}:
             raise AssertionError(f"Target rows returned after restore/replay: {target_counts}")
@@ -457,28 +508,47 @@ def _run_erasemap(case: dict[str, Any]) -> dict[str, Any]:
             actual_tuples = Counter(_tuple_for_row(row) for row in projected)
             missing = expected_tuples - actual_tuples
             extra = actual_tuples - expected_tuples
-            query_comparisons.append({
-                "query_index": index + 1,
-                "phase": phase,
-                "query": f"GDPR GET {query['table']} {query['key']}",
-                "gold_rows": sum(expected_tuples.values()),
-                "projected_rows": sum(actual_tuples.values()),
-                "full_value_match": not missing and not extra,
-                "missing_from_projected_view": [list(row) for row, count in sorted(missing.items()) for _ in range(count)],
-                "unexpected_in_projected_view": [list(row) for row, count in sorted(extra.items()) for _ in range(count)],
-            })
+            query_comparisons.append(
+                {
+                    "query_index": index + 1,
+                    "phase": phase,
+                    "query": f"GDPR GET {query['table']} {query['key']}",
+                    "gold_rows": sum(expected_tuples.values()),
+                    "projected_rows": sum(actual_tuples.values()),
+                    "full_value_match": not missing and not extra,
+                    "missing_from_projected_view": [
+                        list(row) for row, count in sorted(missing.items()) for _ in range(count)
+                    ],
+                    "unexpected_in_projected_view": [
+                        list(row) for row, count in sorted(extra.items()) for _ in range(count)
+                    ],
+                }
+            )
 
         forget_index = case["forget_index"]
         expected_forget = case["expected"][forget_index]
         expected_update = int(expected_forget[0][0].split("=", 1)[1].strip())
         observed_update = executed["erased_counts"]["records"]
-        store_invariant = all(set(rows_in_store) == expected and len(rows_in_store) == len(expected) for rows_in_store in actual_by_store.values())
-        preflight_ok = all(item["full_value_match"] for item in query_comparisons if item["phase"] == "before_forget_input_projection")
-        postquery_ok = all(item["full_value_match"] for item in query_comparisons if item["phase"] == "after_restore_replay")
+        store_invariant = all(
+            set(rows_in_store) == expected and len(rows_in_store) == len(expected)
+            for rows_in_store in actual_by_store.values()
+        )
+        preflight_ok = all(
+            item["full_value_match"]
+            for item in query_comparisons
+            if item["phase"] == "before_forget_input_projection"
+        )
+        postquery_ok = all(
+            item["full_value_match"]
+            for item in query_comparisons
+            if item["phase"] == "after_restore_replay"
+        )
         update_count_match = observed_update == expected_update
         return {
             "normal_workspace_delete_state": executed["state"],
-            "signed_backup_binding_required_and_verified": bool(bound_restore.get("verified_backup_sha256")),
+            "signed_backup_binding_required_and_verified": bool(
+                bound_restore.get("verified_backup_sha256")
+            ),
             "journal_tombstones_applied": bound_restore["tombstones_applied"],
             "restore_erased_counts": bound_restore["erased_counts"],
             "normal_replay_invocations": 1,
@@ -486,7 +556,9 @@ def _run_erasemap(case: dict[str, Any]) -> dict[str, Any]:
             "verification_verdict": verification["verdict"],
             "forgotten_subject_after_replay_counts": target_counts,
             "expected_retained_rows": len(expected),
-            "observed_rows_per_store": {store: len(rows) for store, rows in actual_by_store.items()},
+            "observed_rows_per_store": {
+                store: len(rows) for store, rows in actual_by_store.items()
+            },
             "full_owner_key_record_id_and_payload_match": True,
             "retained_rows_by_owner": dict(sorted(owner_counts.items())),
             "all_three_stores_match_input_derived_owner_retention": store_invariant,
@@ -504,8 +576,12 @@ def main() -> int:
     source_pin = _verify_sources()
     analyses = [_case_analysis(ECOMMERCE), _case_analysis(MEDICAL)]
     summaries = [analysis[0]["summary"] for analysis in analyses]
-    if len(analyses) != 2 or any(analysis[0]["summary"]["disposition"] != "ELIGIBLE" for analysis in analyses):
-        raise AssertionError("Pinned source rows cannot be parsed/mapped under the fixed v2 structural rule.")
+    if len(analyses) != 2 or any(
+        analysis[0]["summary"]["disposition"] != "ELIGIBLE" for analysis in analyses
+    ):
+        raise AssertionError(
+            "Pinned source rows cannot be parsed/mapped under the fixed v2 structural rule."
+        )
     comparisons = []
     for analysis in analyses:
         result_for_case = _run_erasemap(analysis[0])
@@ -515,7 +591,11 @@ def main() -> int:
         "protocol": {
             "id": "k9db-osdi23-two-delf-forget-cases-v2",
             "source": source_pin,
-            "method": "all source cases included; source-owned rows map from fixed schema annotations; source GETs are compared query-by-query through a schema-derived read-side projection",
+            "method": (
+                "all source cases included; source-owned rows map from fixed schema annotations; "
+                "source GETs are compared query-by-query through a schema-derived read-side "
+                "projection"
+            ),
             "held_out": ["tests/data/varown"],
             "no_network": True,
             "no_third_party_binary_or_sql_executed": True,
@@ -530,9 +610,21 @@ def main() -> int:
         "cases": summaries,
         "erasemap_comparison": comparisons,
         "interpretation": [
-            "The source schemas, input rows, query sequences, test drivers, and expected answers are upstream-authored K9db OSDI 2023 fixtures. The strict parser, row mapping, access-view projection, and comparator are project-authored.",
-            "Both frozen cases ran through the normal EraSeMap managed workspace deletion, signed backup-bound restore, and replay path. A store inventory match does not substitute for the per-query source-answer comparison.",
-            "The comparison is local and bounded to these two fixtures. K9db was not executed; this is not an independent human evaluation, legal/policy certification, timing comparison, or production deployment result.",
+            (
+                "The source schemas, input rows, query sequences, test drivers, and expected "
+                "answers are upstream-authored K9db OSDI 2023 fixtures. The strict parser, row "
+                "mapping, access-view projection, and comparator are project-authored."
+            ),
+            (
+                "Both frozen cases ran through the normal EraSeMap managed workspace deletion, "
+                "signed backup-bound restore, and replay path. A store inventory match does not "
+                "substitute for the per-query source-answer comparison."
+            ),
+            (
+                "The comparison is local and bounded to these two fixtures. K9db was not executed; "
+                "this is not an independent human evaluation, legal/policy certification, timing "
+                "comparison, or production deployment result."
+            ),
         ],
     }
     RESULT.parent.mkdir(parents=True, exist_ok=True)

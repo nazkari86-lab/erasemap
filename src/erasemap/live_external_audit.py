@@ -420,7 +420,12 @@ def panel_model_probe(
         if not 1 <= len(value) <= 500:
             raise ValueError
     if kind == "text":
-        model_input: str | list[float] = text
+        model_input: str | int | float | list[float] = text
+    elif kind == "scalar":
+        raw = text.strip().replace(",", ".")
+        model_input = int(raw) if re.fullmatch(r"[+-]?[0-9]+", raw) else float(raw)
+        if not _number(model_input):
+            raise ValueError
     elif kind == "numbers":
         model_input = [float(item.strip()) for item in text.split(",")]
         if not all(_number(item) for item in model_input):

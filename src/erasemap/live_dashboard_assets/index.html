@@ -22,6 +22,11 @@
       <h1>Подключённые хранилища</h1>
       <p id="intro-text">Найдите записи в подключённых таблицах и ключах.</p>
     </div>
+    <nav id="quick-checks" aria-label="Перейти к проверке" hidden>
+      <button type="button" class="button button--quiet" id="go-qdrant" aria-controls="qdrant-settings">Qdrant</button>
+      <button type="button" class="button button--quiet" id="go-model" aria-controls="model-settings">Своя модель</button>
+      <button type="button" class="button button--quiet" id="go-discovery" aria-controls="discovery" hidden>Выбор проверок</button>
+    </nav>
     <form id="lookup" class="lookup">
       <label id="subject-label" for="subject">ID пользователя</label>
       <div class="field-group">
@@ -180,6 +185,45 @@
           <p id="signed-outcome" class="field-help" role="status"></p>
         </div>
       </div>
+      <section class="derived-check" id="discovery" aria-labelledby="discovery-title" tabindex="-1">
+        <h3 id="discovery-title">Выбор проверок при ограниченном бюджете</h3>
+        <p class="discovery-intro">Каждая проверка стоит от 1 до 12 условных единиц. Сравните, как четыре метода расходуют один и тот же бюджет на синтетических схемах.</p>
+        <form id="discovery-form" class="audit-grid">
+          <label>Что выяснить
+            <select name="objective">
+              <option value="return">Есть ли путь возврата</option>
+              <option value="class">Какие схемы неразличимы</option>
+            </select>
+          </label>
+          <label>Сценарий
+            <select name="family">
+              <option value="all">Все четыре сценария</option>
+              <option value="archive">Восстановление архива</option>
+              <option value="sync">Синхронизация копий</option>
+              <option value="reindex">Перестроение индекса</option>
+              <option value="retry">Повтор задачи</option>
+            </select>
+          </label>
+          <label>Бюджет от 0 до 30<input name="budget" type="number" required min="0" max="30" step="1" value="10"></label>
+          <button type="submit" class="button button--primary" aria-controls="discovery-result">Сравнить планы</button>
+        </form>
+        <p id="discovery-progress" class="field-help" role="status"></p>
+        <section id="discovery-result" tabindex="-1" aria-labelledby="discovery-outcome" hidden>
+          <p id="discovery-scope" class="field-help"></p>
+          <h4 id="discovery-outcome"></h4>
+          <dl id="discovery-counts"></dl>
+          <p id="discovery-limit"></p>
+          <h4>Сколько раз удалось дать ответ</h4>
+          <div id="discovery-chart"></div>
+          <p id="discovery-note" class="field-help"></p>
+          <div id="discovery-examples"></div>
+          <p class="field-help">Вывод относится только к заданным схемам и проверкам. Для подключённой системы запустите восстановление отдельно.</p>
+          <div class="report-actions">
+            <button id="discovery-print" type="button" class="button button--quiet">Печать сравнения / PDF</button>
+            <button id="discovery-download" type="button" class="button button--text">Скачать результаты и примеры JSON</button>
+          </div>
+        </section>
+      </section>
       <div class="derived-check comparison-check">
         <h3>Сравнение методов восстановления</h3>
         <p>Проверить четыре сценария на временных копиях SQLite.</p>
@@ -204,9 +248,11 @@
     </section>
     <section id="external-audit" class="rehearsal" aria-labelledby="audit-title">
       <h2 id="audit-title">Проверка Qdrant и своей модели</h2>
+      <p>Подключите сервис, укажите ID и восстановите копию отдельно. Рабочие данные остаются на месте.</p>
       <p id="audit-config-note" role="status">Подключите рабочую коллекцию или модель.</p>
       <details class="audit-settings" id="qdrant-settings">
         <summary>Подключить Qdrant</summary>
+        <p class="field-help">Для поля владельца нужен индекс типа keyword или integer. Чтобы восстановить снимок, нужен доступ на создание коллекции.</p>
         <form id="qdrant-connect" class="audit-grid">
           <label>Адрес Qdrant<input name="url" required placeholder="http://127.0.0.1:6333" maxlength="500"></label>
           <label>API-ключ, если нужен<input name="key" type="password" autocomplete="off" maxlength="1024"></label>
@@ -219,6 +265,7 @@
       </details>
       <details class="audit-settings" id="model-settings">
         <summary>Подключить свою модель</summary>
+        <p class="field-help">Добавьте адрес предсказаний рабочей модели и адрес API восстановления или уже запущенной копии. Затем задайте тест для записи и отдельный контрольный пример.</p>
         <form id="model-connect" class="audit-grid">
           <label>URL предсказаний рабочей модели<input name="live_url" required placeholder="http://127.0.0.1:8001/predict" maxlength="500"></label>
           <label>Токен рабочей модели, если нужен<input name="live_key" type="password" autocomplete="off" maxlength="1024"></label>
@@ -241,8 +288,9 @@
       <details id="audit-model-tests" class="audit-settings" hidden>
         <summary>Задать тесты модели</summary>
         <form id="audit-probe-form">
+          <p class="field-help">Для года или другого одиночного значения выберите «Одно число». Для вектора укажите список, например 0.8, 0.2.</p>
           <label>Тип входа модели
-            <select name="input_type"><option value="text">Текст</option><option value="numbers">Числа через запятую</option></select>
+            <select name="input_type"><option value="text">Текст</option><option value="scalar">Одно число</option><option value="numbers">Список чисел через запятую</option></select>
           </label>
           <div class="audit-grid" id="audit-test-list">
             <fieldset data-role="subject" data-name="Проверяемая запись">
@@ -284,6 +332,7 @@
       <section id="audit-results-qdrant" class="derived-check" tabindex="-1" aria-labelledby="audit-qdrant-title" hidden>
         <h3 id="audit-qdrant-title">Точки Qdrant</h3>
         <p id="audit-note-qdrant" class="proof__result"></p>
+        <div id="audit-change-qdrant" class="audit-change" hidden></div>
         <table class="ledger rehearsal__table">
           <thead><tr><th scope="col">Показатель</th><th scope="col">Рабочая после удаления</th><th scope="col">После восстановления</th></tr></thead>
           <tbody id="audit-rows-qdrant"></tbody>
@@ -293,6 +342,7 @@
       <section id="audit-results-model" class="derived-check" tabindex="-1" aria-labelledby="audit-model-title" hidden>
         <h3 id="audit-model-title">Ответы модели</h3>
         <p id="audit-note-model" class="proof__result"></p>
+        <div id="audit-change-model" class="audit-change" hidden></div>
         <table class="ledger rehearsal__table">
           <thead><tr><th scope="col">Показатель</th><th scope="col">Рабочая после удаления</th><th scope="col">После восстановления</th></tr></thead>
           <tbody id="audit-rows-model"></tbody>

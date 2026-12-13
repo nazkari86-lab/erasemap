@@ -110,8 +110,8 @@ def dashboard() -> Iterator[tuple[str, dict[str, str]]]:
                 proc.wait(timeout=8)
 
 
-def seed(address: str) -> bytes:
-    collection = f"/collections/{COLLECTION}"
+def seed(address: str, *, collection_name: str = COLLECTION, target_count: int = 2) -> bytes:
+    collection = f"/collections/{collection_name}"
     call(address, collection, method="PUT", payload={"vectors": {"size": 2, "distance": "Cosine"}})
     call(
         address,
@@ -128,6 +128,10 @@ def seed(address: str) -> bytes:
                 {"id": 1, "vector": [1, 0], "payload": {"subject_id": SUBJECT}},
                 {"id": 2, "vector": [0.9, 0.1], "payload": {"subject_id": SUBJECT}},
                 {"id": 3, "vector": [0, 1], "payload": {"subject_id": CONTROL}},
+                *[
+                    {"id": point, "vector": [0.1, 0.9], "payload": {"subject_id": SUBJECT}}
+                    for point in range(4, target_count + 2)
+                ],
             ]
         },
     )
@@ -148,6 +152,77 @@ def search(address: str, collection: str) -> list[int]:
         payload={"query": [1, 0], "limit": 3, "params": {"exact": True}},
     )
     return [point["id"] for point in result["result"]["points"]]
+
+
+def verify_paginated(qdrant: str, panel: str, headers: dict[str, str]) -> dict[str, Any]:
+    collection = "erasemap_verification_paged"
+    count, missing = 520, 500
+    snapshot = seed(qdrant, collection_name=collection, target_count=count)
+    call(
+        qdrant,
+        f"/collections/{collection}/points/delete?wait=true",
+        method="POST",
+        payload={"points": [missing]},
+    )
+    call(
+        panel,
+        "/api/audit-connect-qdrant",
+        method="POST",
+        headers=headers,
+        payload={
+            "url": qdrant,
+            "key": "",
+            "collection": collection,
+            "field": "subject_id",
+            "subject_type": "keyword",
+            "restored": "",
+        },
+    )
+    report = call(
+        panel,
+        "/api/audit-restore-qdrant",
+        method="POST",
+        payload=snapshot,
+        headers={
+            **headers,
+            "X-EraSeMap-Subject": SUBJECT,
+            "Content-Type": "application/octet-stream",
+        },
+    )
+    copy = report["recovery"]["collection"]
+    requested_ids = list(range(1, count + 2))
+    exact = []
+    for name in (collection, copy):
+        response = call(
+            qdrant,
+            f"/collections/{name}/points",
+            method="POST",
+            payload={
+                "ids": requested_ids,
+                "with_payload": False,
+                "with_vector": False,
+            },
+        )
+        exact.append({point["id"] for point in response["result"]})
+    if (
+        exact != [set(requested_ids) - {missing}, set(requested_ids)]
+        or not report["live_stable"]
+        or not report["comparison_complete"]
+        or report["live"]["ids_checked"] != count - 1
+        or report["restored"]["ids_checked"] != count
+        or report["returned_count"] != 1
+        or report["reappeared_sample_ids"] != [str(missing)]
+        or str(missing) in report["restored"]["ids"]
+        or report["recovery"]["snapshot_sha256"] != sha256(snapshot).hexdigest()
+    ):
+        raise RuntimeError("Paginated recovery or direct retrieval did not match the evidence.")
+    return {
+        "live_checked": report["live"]["ids_checked"],
+        "restored_checked": report["restored"]["ids_checked"],
+        "returned_ids": report["reappeared_sample_ids"],
+        "snapshot_sha256": report["recovery"]["snapshot_sha256"],
+        "comparison_complete": True,
+    }
 
 
 def verify() -> dict[str, Any]:
@@ -244,14 +319,16 @@ def verify() -> dict[str, Any]:
                 "The invalid snapshot case changed the live state or was not rejected."
             )
         snapshot_sha = sha256(snapshot).hexdigest()
+        paginated = verify_paginated(qdrant, panel, headers)
     return {
         "erasemap_version": __version__,
         "qdrant_version": version,
         "image": IMAGE,
-        "scope": "local native service with three synthetic vectors and exact search",
+        "scope": "local native service with synthetic vectors",
         "status": "PASS",
         "snapshot_sha256": snapshot_sha,
         "cases": cases,
+        "paginated": paginated,
         "invalid_snapshot_rejected": True,
         "foreign_origin_rejected": True,
     }

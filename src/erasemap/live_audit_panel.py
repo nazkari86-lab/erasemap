@@ -155,15 +155,28 @@ class AuditPanel:
         report = self.audit.compare(subject, kind, expected_version=version)
         live = report["live"]
         assert isinstance(live, dict)
-        fields = ("status", "count", "ids") if kind == "qdrant" else ("status", "version", "probes")
-        stable = live["status"] != "UNVERIFIED" and all(
+        fields = (
+            ("status", "count", "ids_sha256")
+            if kind == "qdrant"
+            else ("status", "version", "probes")
+        )
+        sightings_match = live["status"] != "UNVERIFIED" and all(
             before.get(field) == live.get(field) for field in fields
         )
+        stable = (
+            None
+            if kind == "qdrant" and sightings_match and not live.get("ids_complete")
+            else sightings_match
+        )
+        before.pop("_point_ids", None)
         report["live_before_restore"] = before
         report["live_stable"] = stable
         if not stable:
             report["returned"] = False
             report.pop("reappeared_sample_ids", None)
+            report.pop("returned_count", None)
+            if kind == "qdrant":
+                report["comparison_complete"] = False
         return report
 
     def restore_qdrant(self, subject: str, file: BinaryIO, length: int) -> dict[str, object]:

@@ -491,21 +491,25 @@ function renderAudit(report) {
   if (kind === 'qdrant' && report.returned && live.count > 0) {
     notice.textContent = `${subject}: в рабочей коллекции остались точки. В копии найдены дополнительные точки этого ID.`;
   }
-  if (kind === 'qdrant' && live.count > 20 && restored.status === 'PRESENT') {
-    notice.textContent = `${subject}: в рабочей коллекции больше 20 точек. По этой выборке нельзя определить, какие точки вернулись.`;
+  if (report.comparison_issue === 'live_inventory_truncated') {
+    notice.textContent = `${subject}: проверена часть ID рабочей коллекции. Какие точки вернулись, пока не установлено.`;
+  } else if (kind === 'qdrant' && report.comparison_complete === false) {
+    notice.textContent += ' Список ID сверен частично.';
   }
   if (report.comparison_issue === 'control_failed') {
     notice.textContent = `${subject}: контрольный тест не пройден. Вывод о возврате отложен.`;
   }
   if (report.live_stable === false) {
     notice.textContent = `${subject}: рабочая версия изменилась или стала недоступна. Вывод о возврате отложен.`;
+  } else if (report.live_stable === null) {
+    notice.textContent = `${subject}: сверена часть рабочей коллекции. Вывод о возврате отложен.`;
   }
   if (report.recovery) {
     const restoredName = report.recovery.collection ?? report.recovery.checkpoint;
     notice.textContent += kind === 'qdrant' ? ` Коллекция копии: ${restoredName}.` :
       ` Запрошенная версия: ${restoredName}.`;
   }
-  notice.dataset.tone = report.live_stable !== false &&
+  notice.dataset.tone = report.live_stable !== false && report.comparison_complete !== false &&
     stages.every(stage => stage.status === 'NOT_DETECTED') ? 'success' : 'warning';
   const base = [
     ['Результат', ...stages.map(stage => stage.reason ?? auditStatus[stage.status])],
@@ -516,9 +520,14 @@ function renderAudit(report) {
       ...base,
       ['Коллекция', ...stages.map(stage => stage.collection ?? '—')],
       ['Найдено точек', ...stages.map(stage => stage.count ?? '—')],
+      ['Сверено ID', ...stages.map(stage =>
+        stage.ids_checked === undefined ? '—' : `${stage.ids_checked} из ${stage.count}`)],
       ['ID точек (до 20)', ...stages.map(stage => stage.ids?.join(', ') || '—')],
-      ...(report.reappeared_sample_ids?.length
-        ? [['ID, появившиеся в выборке', '—', report.reappeared_sample_ids.join(', ')]] : []),
+      ...(report.returned_count === undefined ? [] : [
+        ['Вернулось в проверенных ID', '—', report.returned_count],
+        ...(report.reappeared_sample_ids.length
+          ? [['ID вернувшихся точек (до 20)', '—', report.reappeared_sample_ids.join(', ')]] : []),
+      ]),
     ]);
     return;
   }

@@ -8,6 +8,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from hashlib import sha256
 from math import isfinite
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,9 @@ from erasemap.live_stores import StoreError, _load_unique, valid_subject
 
 _STAGES = ("live", "restored")
 _MAX_BYTES = 1024 * 1024
+_QDRANT_PAGE_SIZE = 250
+_QDRANT_READ_LIMIT = 2_000
+_QDRANT_PREVIEW = 20
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -160,12 +164,13 @@ class ExternalAudit:
         *,
         expected_version: str = "",
     ) -> dict[str, object]:
-        return self._report(
-            subject,
-            kind,
-            self.observe(subject, kind, "live"),
-            self.observe(subject, kind, "restored", expected_version),
-        )
+        live = self.observe(subject, kind, "live")
+        restored = self.observe(subject, kind, "restored", expected_version)
+        report = self._report(subject, kind, live, restored)
+        if kind == "qdrant":
+            for stage in (live, restored):
+                stage.pop("_point_ids", None)
+        return report
 
     def observe(
         self,
@@ -224,13 +229,20 @@ class ExternalAudit:
             kind == "qdrant"
             and live["status"] != "UNVERIFIED"
             and restored["status"] != "UNVERIFIED"
-            and live.get("count", 21) <= 20
-            and "ids" in restored
         ):
-            seen = set(live["ids"])
-            reappeared = [point for point in restored["ids"] if point not in seen]
-            report["reappeared_sample_ids"] = reappeared
-            report["returned"] = bool(reappeared)
+            live_ids = live.get("_point_ids", live.get("ids", []))
+            restored_ids = restored.get("_point_ids", restored.get("ids", []))
+            live_complete = len(live_ids) == live["count"]
+            restored_complete = len(restored_ids) == restored["count"]
+            report["comparison_complete"] = live_complete and restored_complete
+            if live_complete:
+                seen = set(live_ids)
+                reappeared = [point for point in restored_ids if point not in seen]
+                report["reappeared_sample_ids"] = reappeared[:_QDRANT_PREVIEW]
+                report["returned_count"] = len(reappeared)
+                report["returned"] = bool(reappeared)
+            else:
+                report["comparison_issue"] = "live_inventory_truncated"
         return report
 
     def check_qdrant_schema(self, target: QdrantTarget) -> None:
@@ -245,32 +257,58 @@ class ExternalAudit:
         found = target.query("/points/count?timeout=5", exact=True, filter=filter_value).get(
             "count"
         )
-        page = target.query(
-            "/points/scroll?timeout=5&consistency=all",
-            limit=20,
-            filter=filter_value,
-            with_payload=False,
-            with_vector=False,
-        ).get("points")
-        if (
-            type(found) is not int
-            or found < 0
-            or not isinstance(page, list)
-            or len(page) != min(found, 20)
-            or any(
-                not isinstance(point, dict) or type(point.get("id")) not in {int, str}
-                for point in page
-            )
-        ):
+        if type(found) is not int or found < 0:
             raise StoreError("Число точек и выборка расходятся. Повторите проверку.")
+        ids = _qdrant_point_ids(target, filter_value, found)
         return {
             "status": "PRESENT" if found else "NOT_DETECTED",
             "count": found,
-            "ids": [str(point["id"]) for point in page],
+            "ids": ids[:_QDRANT_PREVIEW],
+            "ids_checked": len(ids),
+            "ids_complete": len(ids) == found,
+            "ids_sha256": sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest(),
+            "_point_ids": ids,
             "collection": target.collection,
             "payload_field": self.payload_field,
             "subject_type": self.subject_type,
         }
+
+
+def _qdrant_point_ids(target: QdrantTarget, filter_value: dict[str, Any], count: int) -> list[str]:
+    query: dict[str, Any] = {
+        "filter": filter_value,
+        "with_payload": False,
+        "with_vector": False,
+    }
+    ids: list[str] = []
+    seen: set[str] = set()
+    offsets: set[str | int] = set()
+    limit = min(_QDRANT_READ_LIMIT, count)
+    while True:
+        page_size = max(1, min(_QDRANT_PAGE_SIZE, limit - len(ids)))
+        data = target.query("/points/scroll?timeout=5&consistency=all", limit=page_size, **query)
+        points, offset = data.get("points"), data.get("next_page_offset")
+        if not isinstance(points, list) or len(points) != min(page_size, limit - len(ids)):
+            break
+        if any(
+            not isinstance(point, dict) or type(point.get("id")) not in {int, str}
+            for point in points
+        ):
+            break
+        new_ids = [str(point["id"]) for point in points]
+        if len(set(new_ids)) != len(new_ids) or seen.intersection(new_ids):
+            break
+        ids.extend(new_ids)
+        seen.update(new_ids)
+        if (offset is None) != (len(ids) == count):
+            break
+        if len(ids) == limit:
+            return ids
+        if not isinstance(offset, (int, str)) or type(offset) is bool or offset in offsets:
+            break
+        offsets.add(offset)
+        query["offset"] = offset
+    raise StoreError("Число точек и страницы Qdrant расходятся. Повторите проверку.")
 
 
 def _number(value: Any) -> bool:

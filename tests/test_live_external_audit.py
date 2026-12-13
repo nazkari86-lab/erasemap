@@ -150,3 +150,89 @@ def test_qdrant_does_not_infer_return_from_truncated_live_sample() -> None:
     report = audit.ExternalAudit._report("example", "qdrant", live, copy)
     assert report["returned"] is False
     assert "reappeared_sample_ids" not in report
+
+
+def test_qdrant_reads_pages_and_finds_missing_id_after_preview(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(audit, "_QDRANT_PAGE_SIZE", 10)
+    numbers = list(range(1, 28))
+
+    def service(url: str, _header: str, _key: str, data: Any = None) -> dict[str, Any]:
+        if "/points/" not in url:
+            result = {"payload_schema": {"owner": {"data_type": "keyword"}}}
+        else:
+            values = [n for n in numbers if "/copy/" in url or n != 24]
+            if "/count" in url:
+                result = {"count": len(values)}
+            else:
+                start = values.index(data["offset"]) if "offset" in data else 0
+                end = start + data["limit"]
+                result = {
+                    "points": [{"id": n} for n in values[start:end]],
+                    "next_page_offset": values[end] if end < len(values) else None,
+                }
+        return {"status": "ok", "result": result}
+
+    monkeypatch.setattr(audit, "_service_json", service)
+    origin = "http://127.0.0.1:6333"
+    check = audit.ExternalAudit(
+        {
+            stage: audit.QdrantTarget(origin, name, "")
+            for stage, name in [("live", "working"), ("restored", "copy")]
+        },
+        "owner",
+        "keyword",
+        {},
+        None,
+    )
+    report = check.compare("subject", "qdrant")
+    assert report["returned_count"] == 1
+    assert report["reappeared_sample_ids"] == ["24"]
+    live = report["live"]
+    assert isinstance(live, dict)
+    assert len(live["ids"]) == 20 and live["ids_checked"] == 26
+    assert "_point_ids" not in live
+
+
+def test_qdrant_rejects_duplicate_points_across_pages(monkeypatch: pytest.MonkeyPatch) -> None:
+    from erasemap.live_stores import StoreError
+
+    monkeypatch.setattr(audit, "_QDRANT_PAGE_SIZE", 1)
+    monkeypatch.setattr(
+        audit.QdrantTarget,
+        "query",
+        lambda *args, **kwargs: {
+            "points": [{"id": 1}],
+            "next_page_offset": 2,
+        },
+    )
+    target = audit.QdrantTarget("http://127.0.0.1:6333", "working", "")
+    with pytest.raises(StoreError, match="страницы Qdrant"):
+        audit._qdrant_point_ids(target, {}, 2)
+
+
+def test_qdrant_caps_internal_pages_and_marks_restore_comparison_incomplete(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(audit, "_QDRANT_PAGE_SIZE", 2)
+    monkeypatch.setattr(audit, "_QDRANT_READ_LIMIT", 3)
+    seen = []
+
+    def page(_target: audit.QdrantTarget, operation: str, **body: Any) -> dict[str, Any]:
+        seen.append(body["limit"])
+        start = body.get("offset", 1)
+        stop = start + body["limit"]
+        return {"points": [{"id": n} for n in range(start, stop)], "next_page_offset": stop}
+
+    monkeypatch.setattr(audit.QdrantTarget, "query", page)
+    target = audit.QdrantTarget("http://127.0.0.1:6333", "working", "")
+    ids = audit._qdrant_point_ids(target, {}, 9)
+    assert ids == ["1", "2", "3"] and seen == [2, 1]
+    live = {"status": "PRESENT", "count": 9, "_point_ids": ids}
+    restored = {"status": "PRESENT", "count": 1, "_point_ids": ["9"]}
+    report = audit.ExternalAudit._report("subject", "qdrant", live, restored)
+    assert report["comparison_complete"] is False
+    assert report["comparison_issue"] == "live_inventory_truncated"
+    assert report["returned"] is False
+    assert "returned_count" not in report

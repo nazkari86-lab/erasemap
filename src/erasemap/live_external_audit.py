@@ -140,6 +140,31 @@ class ModelTarget:
     key: str
 
 
+def recovery_assessment(
+    report: dict[str, object], live: dict[str, Any], restored: dict[str, Any]
+) -> dict[str, str]:
+    if report.get("live_stable") is False:
+        reason = "working_unverified" if live["status"] == "UNVERIFIED" else "working_changed"
+    elif report.get("comparison_issue") == "control_failed":
+        reason = "control_failed"
+    elif live["status"] == "UNVERIFIED":
+        reason = "working_unverified"
+    elif restored["status"] == "UNVERIFIED":
+        reason = "copy_unverified"
+    elif report.get("live_stable") is None and "live_stable" in report:
+        reason = "working_inventory_partial"
+    elif report.get("comparison_issue") == "live_inventory_truncated":
+        reason = "working_inventory_partial"
+    elif report.get("comparison_complete") is False:
+        reason = "copy_inventory_partial"
+    else:
+        return {"status": "RETURN_DETECTED" if report["returned"] else "RETURN_NOT_DETECTED"}
+    return {
+        "status": "PARTIAL_RETURN_DETECTED" if report["returned"] else "UNVERIFIED",
+        "reason": reason,
+    }
+
+
 @dataclass(frozen=True)
 class ExternalAudit:
     qdrant: dict[str, QdrantTarget]
@@ -266,6 +291,7 @@ class ExternalAudit:
                     report["live_only_sample_ids"] = live_only[:_QDRANT_PREVIEW]
             else:
                 report["comparison_issue"] = "live_inventory_truncated"
+        report["assessment"] = recovery_assessment(report, live, restored)
         return report
 
     def check_qdrant_schema(self, target: QdrantTarget) -> None:

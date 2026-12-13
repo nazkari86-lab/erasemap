@@ -2,6 +2,36 @@
 
 const LIVE_REPORT_SCHEMA = 'erasemap.live-report.v1';
 
+function recoveryConclusion(audit) {
+  const {kind, live, restored, assessment} = audit;
+  const reasons = {
+    control_failed: 'Один из контрольных тестов модели не пройден.',
+    working_changed: 'Рабочая версия изменилась во время проверки.',
+    working_unverified: live.reason ?? 'Рабочую версию не удалось проверить.',
+    copy_unverified: restored.reason ?? 'Восстановленную версию не удалось проверить.',
+    working_inventory_partial: 'Сверена только часть ID рабочей коллекции.',
+    copy_inventory_partial: 'Сверена только часть ID восстановленной коллекции.',
+  };
+  const reason = reasons[assessment.reason];
+  const hasResidue = live.status === 'PRESENT' || restored.status === 'PRESENT';
+  if (assessment.status === 'UNVERIFIED') {
+    return {state: 'incomplete', text: 'Возврат не установлен.', reason};
+  }
+  if (assessment.status === 'RETURN_NOT_DETECTED') {
+    const text = kind === 'qdrant' ? 'Дополнительные точки в копии не обнаружены.' :
+      'Тестов, сработавших только после восстановления, нет.';
+    const remaining = kind === 'qdrant'
+      ? ` В рабочей коллекции остались точки: ${live.count}.`
+      : ` В рабочей версии совпали тесты: ${live.hits}.`;
+    return {state: hasResidue ? 'finding' : 'checked', text: text + (hasResidue ? remaining : '')};
+  }
+  const partial = assessment.status === 'PARTIAL_RETURN_DETECTED';
+  const text = kind === 'qdrant'
+    ? `${partial ? 'Точек только среди проверенных ID копии' : 'Точек только в копии'}: ${audit.returned_count}.`
+    : `Тестов, сработавших только после восстановления: ${audit.model_test_changes.restored_only.length}.`;
+  return {state: partial ? 'partial_finding' : 'finding', text, reason};
+}
+
 function liveReport(subject, results, configured, generatedAt) {
   const checks = [];
   function add(id, title, state, facts, observedAt) {
@@ -70,11 +100,7 @@ function liveReport(subject, results, configured, generatedAt) {
       continue;
     }
     const {live, restored} = audit;
-    const incomplete = live.status === 'UNVERIFIED' || restored.status === 'UNVERIFIED' ||
-      audit.live_stable === false || audit.live_stable === null || audit.comparison_issue ||
-      audit.comparison_complete === false;
-    const finding = audit.returned || live.status === 'PRESENT' || restored.status === 'PRESENT';
-    const state = finding ? 'finding' : incomplete ? 'incomplete' : 'checked';
+    const conclusion = recoveryConclusion(audit);
     const facts = kind === 'qdrant' ? [
       ['Точки после удаления и в копии', `${live.count ?? '—'} → ${restored.count ?? '—'}`],
       ['Сверено в рабочей коллекции', `${live.ids_checked ?? '—'} из ${live.count ?? '—'}`],
@@ -89,8 +115,15 @@ function liveReport(subject, results, configured, generatedAt) {
       ['Сработало только в рабочей версии', String(audit.model_test_changes?.live_only.length ?? 'не установлено')],
       ['Сработало только после восстановления', String(audit.model_test_changes?.restored_only.length ?? 'не установлено')],
     ];
-    if (incomplete) facts.push(['Охват', 'вывод ограничен, проверка неполная']);
-    add(kind, title, state, facts, restored.observed_at ?? live.observed_at);
+    if (conclusion.reason) facts.unshift(['Ограничение проверки', conclusion.reason]);
+    facts.unshift(['Вывод о возврате', conclusion.text]);
+    const before = audit.live_before_restore;
+    if (before) {
+      const stable = audit.live_stable === true ? 'Совпало при повторной проверке' :
+        audit.live_stable === false ? 'Совпадение не подтверждено' : 'Сверено частично';
+      facts.push(['Рабочая версия до и после загрузки', stable]);
+    }
+    add(kind, title, conclusion.state, facts, restored.observed_at ?? live.observed_at);
   }
 
   return {schema: LIVE_REPORT_SCHEMA, subject, generated_at: generatedAt,

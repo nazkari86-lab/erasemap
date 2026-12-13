@@ -131,7 +131,8 @@ dialog input {
 }
 .case-check h3 { margin: 0 0 .25rem; }
 .case-state { margin: 0; color: var(--muted); font-size: .875rem; }
-.case-state[data-state="finding"], .case-state[data-state="incomplete"] {
+.case-state[data-state="finding"], .case-state[data-state="partial_finding"],
+.case-state[data-state="incomplete"] {
   color: #784b00;
   font-weight: 650;
 }

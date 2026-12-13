@@ -20,6 +20,7 @@ from erasemap.live_external_audit import (
     _service_json,
     _service_request,
     panel_model_probe,
+    recovery_assessment,
 )
 from erasemap.live_stores import StoreError, _load_unique, valid_subject
 
@@ -196,7 +197,8 @@ class AuditPanel:
     ) -> dict[str, object]:
         report = self.audit.compare(subject, kind, expected_version=version)
         live = report["live"]
-        assert isinstance(live, dict)
+        restored = report["restored"]
+        assert isinstance(live, dict) and isinstance(restored, dict)
         fields = (
             ("status", "count", "ids_sha256")
             if kind == "qdrant"
@@ -226,6 +228,7 @@ class AuditPanel:
                 report.pop(field, None)
             if kind == "qdrant":
                 report["comparison_complete"] = False
+        report["assessment"] = recovery_assessment(report, live, restored)
         return report
 
     def restore_qdrant(self, subject: str, file: BinaryIO, length: int) -> dict[str, object]:

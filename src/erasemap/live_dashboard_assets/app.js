@@ -502,38 +502,18 @@ function renderAudit(report) {
   const stages = [live, restored];
   const notice = get(`audit-note-${kind}`);
   const changes = report.model_test_changes;
-  notice.textContent = `${subject}. Рабочая: ${auditStatus[live.status].toLowerCase()}. После восстановления: ${auditStatus[restored.status].toLowerCase()}.`;
-  if (kind === 'qdrant' && report.returned) {
-    const scope = report.comparison_complete ? 'Точек только в копии' : 'Точек только среди проверенных ID копии';
-    notice.textContent = `${subject}. ${scope}: ${report.returned_count}. Точек в обеих коллекциях среди проверенных: ${report.shared_count}.`;
-  }
-  if (kind === 'model' && report.returned && changes) {
-    notice.textContent = `${subject}. Тестов, сработавших только после восстановления: ${changes.restored_only.length}.`;
-  }
-  if (report.comparison_issue === 'live_inventory_truncated') {
-    notice.textContent = `${subject}: проверена часть ID рабочей коллекции. Какие точки вернулись, пока не установлено.`;
-  } else if (kind === 'qdrant' && report.comparison_complete === false) {
-    notice.textContent += ' Список ID сверен частично.';
-  }
-  if (report.comparison_issue === 'control_failed') {
-    notice.textContent = `${subject}: контрольный тест не пройден. Вывод о возврате отложен.`;
-  }
-  if (report.live_stable === false) {
-    notice.textContent = `${subject}: рабочая версия изменилась или стала недоступна. Вывод о возврате отложен.`;
-  } else if (report.live_stable === null) {
-    notice.textContent = `${subject}: сверена часть рабочей коллекции. Вывод о возврате отложен.`;
-  }
-  if (report.recovery) {
-    const restoredName = report.recovery.collection ?? report.recovery.checkpoint;
-    notice.textContent += kind === 'qdrant' ? ` Коллекция копии: ${restoredName}.` :
-      ` Запрошенная версия: ${restoredName}.`;
-  }
-  notice.dataset.tone = report.live_stable !== false && report.comparison_complete !== false &&
-    stages.every(stage => stage.status === 'NOT_DETECTED') ? 'success' : 'warning';
+  const conclusion = recoveryConclusion(report);
+  notice.textContent = [`ID ${subject}.`, conclusion.text, conclusion.reason].filter(Boolean).join(' ');
+  notice.dataset.tone = conclusion.state === 'checked' ? 'success' : 'warning';
   const base = [
     ['Результат', ...stages.map(stage => stage.reason ?? auditStatus[stage.status])],
     ['Проверено', ...stages.map(stage => new Date(stage.observed_at).toLocaleTimeString('ru-RU'))],
   ];
+  if (report.live_before_restore) {
+    const stable = report.live_stable === true ? 'Совпало' :
+      report.live_stable === false ? 'Совпадение не подтверждено' : 'Сверено частично';
+    base.push(['Рабочая версия до и после загрузки', stable, '—']);
+  }
   if (kind === 'qdrant') {
     fillLedger('audit-rows-qdrant', [
       ...base,
@@ -783,6 +763,7 @@ if (auditEnabled && token) {
 const reportStates = {
   checked: 'Проверено',
   finding: 'Найден остаток или расхождение',
+  partial_finding: 'Найден возврат при неполной проверке',
   incomplete: 'Неполная проверка',
   pending: 'Не запускалось',
   demo: 'Демонстрация',

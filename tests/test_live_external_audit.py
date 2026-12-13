@@ -25,6 +25,7 @@ def test_qdrant_missing_mapping_is_unverified(monkeypatch: pytest.MonkeyPatch) -
         entry = report[stage]
         assert isinstance(entry, dict) and entry["status"] == "UNVERIFIED"
         assert "count" not in entry
+    assert report["assessment"] == {"status": "UNVERIFIED", "reason": "working_unverified"}
     assert len(requests) == 2
     assert all("/points/" not in url for url in requests)
 
@@ -115,6 +116,11 @@ def test_restore_rechecks_live_model_and_withholds_return_when_live_changes(
     stable = second_live == 0.1
     assert report["live_stable"] is stable
     assert report["returned"] is stable
+    assert report["assessment"] == (
+        {"status": "RETURN_DETECTED"}
+        if stable
+        else {"status": "UNVERIFIED", "reason": "working_changed"}
+    )
     assert report["live_before_restore"] != report["restored"]
     assert ("model_test_changes" in report) is stable
 
@@ -126,6 +132,7 @@ def test_failed_restored_control_withholds_return_even_when_probe_matches() -> N
     assert report["restored"] == restored
     assert report["returned"] is False
     assert report["comparison_issue"] == "control_failed"
+    assert report["assessment"] == {"status": "UNVERIFIED", "reason": "control_failed"}
 
 
 @pytest.mark.parametrize("controls_pass", [True, False])
@@ -204,6 +211,21 @@ def test_qdrant_detects_points_returned_after_partial_deletion(
     assert report["live_only_sample_ids"] == [
         point for point in working_ids if point not in restored_ids
     ]
+    assert report["assessment"] == {
+        "status": "RETURN_DETECTED" if expected else "RETURN_NOT_DETECTED"
+    }
+
+
+@pytest.mark.parametrize("prefix", ["1", "2"])
+def test_incomplete_qdrant_copy_preserves_proven_return_only(prefix: str) -> None:
+    live = {"status": "PRESENT", "count": 1, "ids": ["1"]}
+    copy = {"status": "PRESENT", "count": 3, "ids": [prefix]}
+    report = audit.ExternalAudit._report("example", "qdrant", live, copy)
+    assert report["returned_count"] == int(prefix == "2")
+    assert report["assessment"] == {
+        "status": "UNVERIFIED" if prefix == "1" else "PARTIAL_RETURN_DETECTED",
+        "reason": "copy_inventory_partial",
+    }
 
 
 def test_qdrant_does_not_infer_return_from_truncated_live_sample() -> None:
@@ -298,3 +320,7 @@ def test_qdrant_caps_internal_pages_and_marks_restore_comparison_incomplete(
     assert report["comparison_issue"] == "live_inventory_truncated"
     assert report["returned"] is False
     assert "returned_count" not in report
+    assert report["assessment"] == {
+        "status": "UNVERIFIED",
+        "reason": "working_inventory_partial",
+    }

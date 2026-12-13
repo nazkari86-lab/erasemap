@@ -43,6 +43,8 @@ def call(
     expected: int = 200,
 ) -> Any:
     parts = urlsplit(address)
+    if parts.hostname is None:
+        raise ValueError("Expected a Qdrant or dashboard URL with a host.")
     connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=35)
     try:
         wire_headers = dict(headers or {})

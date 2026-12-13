@@ -49,7 +49,8 @@ primary gate and are not production performance claims.
 | Observed-process failures | 0 | at most 0 | PASS |
 
 The native-success comparator produced 45 false-complete decisions: 15 in each family. The
-typed-node comparator produced 5 false-complete decisions. EraSeMap produced none in this finite
+typed-node comparator produced 5 false-complete decisions, all on Qdrant snapshot recovery.
+EraSeMap produced none in this finite
 registered matrix and preserved safe-case specificity at 1.0.
 
 ## Reproducibility and integrity
@@ -67,6 +68,7 @@ Verification command:
 
 ```bash
 PYTHONPATH=src:. .venv/bin/python scripts/verify_open_transfer_v1.py \
+  --core-revision b99c672ea9743599b18b45114447d8454097069f \
   --result outputs/open-transfer-v1/result.json
 ```
 

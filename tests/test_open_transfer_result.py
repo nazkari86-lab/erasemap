@@ -23,6 +23,14 @@ def test_offline_verifier_recomputes_core_without_runner_import() -> None:
     assert verifier_core_sha256(protocol) == core_sha256(protocol)
 
 
+def test_historical_archive_uses_recorded_core_revision() -> None:
+    result = Path("outputs/open-transfer-v1/result.json")
+    revision = "b99c672ea9743599b18b45114447d8454097069f"
+    assert verify_result(result, core_revision=revision)["case_count"] == 60
+    with pytest.raises(ValueError, match="does not match the result provenance"):
+        verify_result(result, core_revision="0" * 40)
+
+
 PROTOCOL = json.loads(PROTOCOL_PATH.read_text())
 
 

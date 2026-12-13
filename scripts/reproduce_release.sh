@@ -60,7 +60,8 @@ esac
 "$python_bin" scripts/verify_source_locked_holdout.py
 "$python_bin" scripts/verify_external_freeze.py
 "$python_bin" scripts/verify_sequential_deletion_privacy_v1.py
-"$python_bin" scripts/verify_open_transfer_v1.py
+"$python_bin" scripts/verify_open_transfer_v1.py \
+  --core-revision b99c672ea9743599b18b45114447d8454097069f
 "$python_bin" -m usability.verify
 "$python_bin" scripts/verify_measured_multiservice_v1.py
 "$python_bin" scripts/verify_regeneration_safe_erasure_v1.py

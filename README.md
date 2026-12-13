@@ -126,6 +126,11 @@ faults. Native status reported completion in every coverage fault without the re
 [Trial archive](outputs/open-transfer-v1/trials.jsonl) ·
 [Protocol and results](docs/OPEN_TRANSFER_V1_REPORT.md)
 
+In a separate [12-case recovery comparison](docs/RECOVERY_COMPARATORS_RU.md), a current-state
+audit missed one return in each of SQLite, Redis, and Qdrant and confirmed three cases with a
+missing copy. EraSeMap and the copy-inventory rule matched all 12 expected outcomes. The two rules
+shared the same storage observations, and the cases were authored and run locally by the project.
+
 ### Recovery replay and deletion cost
 
 | Question | Observed result | Scope |
@@ -166,7 +171,8 @@ validation on Face ID, eGov, banking, or other organizational infrastructure rem
 These checks recompute the headline results from committed records without starting services.
 
 ```bash
-PYTHONPATH=src:. .venv/bin/python scripts/verify_open_transfer_v1.py
+PYTHONPATH=src:. .venv/bin/python scripts/verify_open_transfer_v1.py \
+  --core-revision b99c672ea9743599b18b45114447d8454097069f
 PYTHONPATH=src:. .venv/bin/python scripts/verify_regeneration_safe_erasure_v2.py
 PYTHONPATH=src:. .venv/bin/python scripts/verify_measured_multiservice_v1.py
 PYTHONPATH=src:. .venv/bin/python scripts/verify_ghostgraph_v2.py

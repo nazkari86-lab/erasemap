@@ -116,6 +116,7 @@ def test_restore_rechecks_live_model_and_withholds_return_when_live_changes(
     assert report["live_stable"] is stable
     assert report["returned"] is stable
     assert report["live_before_restore"] != report["restored"]
+    assert ("model_test_changes" in report) is stable
 
 
 def test_failed_restored_control_withholds_return_even_when_probe_matches() -> None:
@@ -127,9 +128,66 @@ def test_failed_restored_control_withholds_return_even_when_probe_matches() -> N
     assert report["comparison_issue"] == "control_failed"
 
 
+@pytest.mark.parametrize("controls_pass", [True, False])
+def test_model_reports_returned_tests_alongside_existing_matches(
+    monkeypatch: pytest.MonkeyPatch, controls_pass: bool
+) -> None:
+    def service(url: str, *_: object) -> dict[str, Any]:
+        restored = url.endswith("/copy")
+        return {
+            "model_version": "old" if restored else "new",
+            "predictions": [
+                0.9,
+                0.85 if restored else 0.2,
+                0.5 if restored else 0.8,
+                0.9 if controls_pass or not restored else 0.2,
+            ],
+        }
+
+    def probe(name: str, role: str = "subject") -> dict[str, Any]:
+        return {"name": name, "role": role, "rule": "at_least", "value": 0.7, "input": name}
+
+    monkeypatch.setattr(audit, "_service_json", service)
+    check = audit.ExternalAudit(
+        {},
+        "",
+        "",
+        {
+            "live": audit.ModelTarget("https://example.com/live", ""),
+            "restored": audit.ModelTarget("https://example.com/copy", ""),
+        },
+        None,
+        {
+            "subject": [
+                probe("both"),
+                probe("returned"),
+                probe("live-only"),
+                probe("check", "control"),
+            ]
+        },
+    )
+    report = check.compare("subject", "model")
+    assert report["live"]["hits"] == report["restored"]["hits"] == 2  # type: ignore[index]
+    assert report["returned"] is controls_pass
+    if controls_pass:
+        assert report["model_test_changes"] == {
+            "in_both": ["both"],
+            "restored_only": ["returned"],
+            "live_only": ["live-only"],
+        }
+    else:
+        assert report["comparison_issue"] == "control_failed"
+        assert "model_test_changes" not in report
+
+
 @pytest.mark.parametrize(
     ("working_ids", "restored_ids", "expected"),
-    [(["1"], ["1", "2"], ["2"]), (["1"], ["1"], []), ([], ["1", "2"], ["1", "2"])],
+    [
+        (["1"], ["1", "2"], ["2"]),
+        (["1"], ["1"], []),
+        ([], ["1", "2"], ["1", "2"]),
+        (["1", "3"], ["1", "2"], ["2"]),
+    ],
 )
 def test_qdrant_detects_points_returned_after_partial_deletion(
     working_ids: list[str], restored_ids: list[str], expected: list[str]
@@ -142,6 +200,10 @@ def test_qdrant_detects_points_returned_after_partial_deletion(
     )
     assert report["returned"] is bool(expected)
     assert report["reappeared_sample_ids"] == expected
+    assert report["shared_count"] == len(set(working_ids) & set(restored_ids))
+    assert report["live_only_sample_ids"] == [
+        point for point in working_ids if point not in restored_ids
+    ]
 
 
 def test_qdrant_does_not_infer_return_from_truncated_live_sample() -> None:

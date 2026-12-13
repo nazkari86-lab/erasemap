@@ -211,6 +211,8 @@ def verify_paginated(qdrant: str, panel: str, headers: dict[str, str]) -> dict[s
         or report["live"]["ids_checked"] != count - 1
         or report["restored"]["ids_checked"] != count
         or report["returned_count"] != 1
+        or report["shared_count"] != count - 1
+        or report["live_only_count"] != 0
         or report["reappeared_sample_ids"] != [str(missing)]
         or str(missing) in report["restored"]["ids"]
         or report["recovery"]["snapshot_sha256"] != sha256(snapshot).hexdigest()
@@ -280,6 +282,8 @@ def verify() -> dict[str, Any]:
                 or not report["live_stable"]
                 or not report["returned"]
                 or report["reappeared_sample_ids"] != expected_returned
+                or report["shared_count"] != len(expected_live) - 1
+                or report["live_only_count"] != 0
                 or not copy.startswith("erasemap_restore_")
                 or copy in checked_names
                 or report["recovery"]["snapshot_sha256"] != sha256(snapshot).hexdigest()
@@ -292,6 +296,8 @@ def verify() -> dict[str, Any]:
                     "live_point_count": report["live"]["count"],
                     "restored_point_count": report["restored"]["count"],
                     "returned_ids": report["reappeared_sample_ids"],
+                    "shared_point_count": report["shared_count"],
+                    "live_only_point_count": report["live_only_count"],
                     "live_search_ids": live_ids,
                     "restored_search_ids": copy_ids,
                     "live_stable": report["live_stable"],

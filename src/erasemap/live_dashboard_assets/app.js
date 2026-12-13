@@ -126,6 +126,7 @@ async function run(message, operation) {
     renderCase();
     get('progress').hidden = true;
     for (const button of document.querySelectorAll('button')) button.disabled = false;
+    updateAuditTestCount();
   }
 }
 
@@ -500,12 +501,14 @@ function renderAudit(report) {
   const {kind, live, restored, subject} = report;
   const stages = [live, restored];
   const notice = get(`audit-note-${kind}`);
-  const finding = kind === 'qdrant' ? 'точки' : 'ответы, совпавшие с условиями тестов';
-  notice.textContent = report.returned
-    ? `${subject}: в восстановленной версии снова обнаружены ${finding}.`
-    : `${subject}. Рабочая: ${auditStatus[live.status].toLowerCase()}. После восстановления: ${auditStatus[restored.status].toLowerCase()}.`;
-  if (kind === 'qdrant' && report.returned && live.count > 0) {
-    notice.textContent = `${subject}: в рабочей коллекции остались точки. В копии найдены дополнительные точки этого ID.`;
+  const changes = report.model_test_changes;
+  notice.textContent = `${subject}. Рабочая: ${auditStatus[live.status].toLowerCase()}. После восстановления: ${auditStatus[restored.status].toLowerCase()}.`;
+  if (kind === 'qdrant' && report.returned) {
+    const scope = report.comparison_complete ? 'Точек только в копии' : 'Точек только среди проверенных ID копии';
+    notice.textContent = `${subject}. ${scope}: ${report.returned_count}. Точек в обеих коллекциях среди проверенных: ${report.shared_count}.`;
+  }
+  if (kind === 'model' && report.returned && changes) {
+    notice.textContent = `${subject}. Тестов, сработавших только после восстановления: ${changes.restored_only.length}.`;
   }
   if (report.comparison_issue === 'live_inventory_truncated') {
     notice.textContent = `${subject}: проверена часть ID рабочей коллекции. Какие точки вернулись, пока не установлено.`;
@@ -540,9 +543,15 @@ function renderAudit(report) {
         stage.ids_checked === undefined ? '—' : `${stage.ids_checked} из ${stage.count}`)],
       ['ID точек (до 20)', ...stages.map(stage => stage.ids?.join(', ') || '—')],
       ...(report.returned_count === undefined ? [] : [
-        ['Вернулось в проверенных ID', '—', report.returned_count],
+        ['Совпало по ID в обеих коллекциях', report.shared_count, report.shared_count],
+        ['Только в проверенных ID копии', '—', report.returned_count],
         ...(report.reappeared_sample_ids.length
-          ? [['ID вернувшихся точек (до 20)', '—', report.reappeared_sample_ids.join(', ')]] : []),
+          ? [['ID только в копии (до 20)', '—', report.reappeared_sample_ids.join(', ')]] : []),
+        ...(report.live_only_count === undefined ? [] : [
+          ['Только в рабочей коллекции', report.live_only_count, '—'],
+          ...(report.live_only_sample_ids.length
+            ? [['ID только в рабочей (до 20)', report.live_only_sample_ids.join(', '), '—']] : []),
+        ]),
       ]),
     ]);
     return;
@@ -553,6 +562,11 @@ function renderAudit(report) {
     ['Совпадений по ID', ...stages.map(stage => stage.hits ?? '—')],
     ['Пройдено контрольных тестов', ...stages.map(stage =>
       stage.controls_total === undefined ? '—' : `${stage.controls_passed} из ${stage.controls_total}`)],
+    ...(changes ? [
+      ['Сработало только в одной версии', changes.live_only.length, changes.restored_only.length],
+      ...(changes.live_only.length || changes.restored_only.length
+        ? [['Какие тесты', changes.live_only.join(', ') || '—', changes.restored_only.join(', ') || '—']] : []),
+    ] : []),
   ]);
   const sample = live.probes ?? restored.probes ?? [];
   get('audit-probes').hidden = !sample.length;
@@ -629,12 +643,63 @@ for (const kind of ['qdrant', 'model']) {
 }
 
 auditSubject.addEventListener('input', clearAudit);
+const auditTestList = get('audit-test-list');
+const addTestButtons = {subject: get('audit-add-subject'), control: get('audit-add-control')};
+let nextAuditTest = 3;
+
+function updateAuditTestCount() {
+  const count = auditTestList.children.length;
+  get('audit-test-count').textContent = `${count} из 20 тестов`;
+  for (const button of Object.values(addTestButtons)) button.disabled = count >= 20;
+}
+
+for (const [role, button] of Object.entries(addTestButtons)) {
+  button.addEventListener('click', () => {
+    if (auditTestList.children.length >= 20) return;
+    const source = auditTestList.querySelector(`fieldset[data-role="${role}"]`);
+    const fieldset = source.cloneNode(true);
+    const title = `${source.dataset.name} ${nextAuditTest++}`;
+    fieldset.dataset.name = title;
+    fieldset.querySelector('legend').textContent = title;
+    const name = document.createElement('input');
+    name.name = 'test_name';
+    name.required = true;
+    name.maxLength = 80;
+    name.value = title;
+    const label = element('label', 'Название теста');
+    label.append(name);
+    fieldset.querySelector('legend').after(label);
+    for (const field of fieldset.querySelectorAll('textarea, input:not([name="test_name"])')) {
+      field.value = '';
+    }
+    const remove = element('button', 'Убрать этот тест');
+    remove.type = 'button';
+    remove.className = 'button button--text';
+    remove.addEventListener('click', () => {
+      fieldset.remove();
+      updateAuditTestCount();
+      button.focus();
+    });
+    fieldset.append(remove);
+    auditTestList.append(fieldset);
+    updateAuditTestCount();
+    name.focus();
+  });
+}
+
 get('audit-probe-form').addEventListener('submit', event => {
   event.preventDefault();
   if (!auditSubject.reportValidity()) return;
-  const fields = Object.fromEntries(new FormData(event.currentTarget));
+  const tests = Array.from(auditTestList.children, group => ({
+    name: group.querySelector('[name="test_name"]')?.value ?? group.dataset.name,
+    role: group.dataset.role,
+    input: group.querySelector('textarea').value,
+    rule: group.querySelector('select').value,
+    value: group.querySelector('input:not([name="test_name"])').value,
+  }));
+  const input_type = event.currentTarget.elements.input_type.value;
   auditRun('Сохраняем тесты…', async () => {
-    await request('audit-probes', {...fields, subject: auditSubject.value.trim()});
+    await request('audit-probe-set', {input_type, tests: JSON.stringify(tests), subject: auditSubject.value.trim()});
     clearAuditKind('model');
     auditProgress.textContent = 'Тесты модели сохранены для этого ID.';
     get('audit-model-tests').open = false;

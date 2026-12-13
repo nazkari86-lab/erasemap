@@ -81,6 +81,7 @@ dialog input {
 }
 .audit-grid fieldset label + label { margin-top: .5rem; }
 #audit-probe-form button, .audit-recovery button { margin-top: .65rem; }
+#audit-test-list { margin-top: .65rem; align-items: start; }
 #external-audit .proof__result, #audit-config-note, #audit-progress { overflow-wrap: anywhere; }
 #audit-snapshot { min-width: 0; }
 .research-grid {

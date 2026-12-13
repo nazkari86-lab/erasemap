@@ -203,20 +203,25 @@
           <label>Тип входа модели
             <select name="input_type"><option value="text">Текст</option><option value="numbers">Числа через запятую</option></select>
           </label>
-          <div class="audit-grid">
-            <fieldset>
+          <div class="audit-grid" id="audit-test-list">
+            <fieldset data-role="subject" data-name="Проверяемая запись">
               <legend>Проверяемый пример</legend>
               <label>Вход для проверяемой записи<textarea name="target" maxlength="8192" rows="2" required></textarea></label>
               <label>Условие для записи<select name="target_rule"><option value="contains">Ответ содержит</option><option value="equals">Ответ равен</option><option value="at_least">Число не меньше</option><option value="at_most">Число не больше</option></select></label>
               <label>Ожидаемый текст или число для записи<input name="target_value" required maxlength="500"></label>
             </fieldset>
-            <fieldset>
+            <fieldset data-role="control" data-name="Контрольный пример">
               <legend>Контрольный пример</legend>
               <label>Вход для контроля<textarea name="control" maxlength="8192" rows="2" required></textarea></label>
               <label>Условие для контроля<select name="control_rule"><option value="contains">Ответ содержит</option><option value="equals">Ответ равен</option><option value="at_least">Число не меньше</option><option value="at_most">Число не больше</option></select></label>
               <label>Ожидаемый текст или число для контроля<input name="control_value" required maxlength="500"></label>
             </fieldset>
           </div>
+          <div class="report-actions">
+            <button class="button button--text" type="button" id="audit-add-subject">Добавить проверяемый пример</button>
+            <button class="button button--text" type="button" id="audit-add-control">Добавить контрольный пример</button>
+          </div>
+          <p class="field-help" id="audit-test-count" role="status">2 из 20 тестов</p>
           <button class="button button--quiet" type="submit">Сохранить тесты для этого ID</button>
         </form>
       </details>

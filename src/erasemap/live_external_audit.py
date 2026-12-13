@@ -225,6 +225,23 @@ class ExternalAudit:
         ):
             report["returned"] = False
             report["comparison_issue"] = "control_failed"
+        elif kind == "model" and all(stage["status"] != "UNVERIFIED" for stage in (live, restored)):
+            live_matches, restored_matches = (
+                [
+                    row["name"]
+                    for row in stage["probes"]
+                    if row["role"] == "subject" and row["matched"]
+                ]
+                for stage in (live, restored)
+            )
+            live_names, restored_names = set(live_matches), set(restored_matches)
+            return_tests = [name for name in restored_matches if name not in live_names]
+            report["model_test_changes"] = {
+                "in_both": [name for name in live_matches if name in restored_names],
+                "restored_only": return_tests,
+                "live_only": [name for name in live_matches if name not in restored_names],
+            }
+            report["returned"] = bool(return_tests)
         if (
             kind == "qdrant"
             and live["status"] != "UNVERIFIED"
@@ -241,6 +258,12 @@ class ExternalAudit:
                 report["reappeared_sample_ids"] = reappeared[:_QDRANT_PREVIEW]
                 report["returned_count"] = len(reappeared)
                 report["returned"] = bool(reappeared)
+                report["shared_count"] = len(restored_ids) - len(reappeared)
+                if restored_complete:
+                    in_copy = set(restored_ids)
+                    live_only = [point for point in live_ids if point not in in_copy]
+                    report["live_only_count"] = len(live_only)
+                    report["live_only_sample_ids"] = live_only[:_QDRANT_PREVIEW]
             else:
                 report["comparison_issue"] = "live_inventory_truncated"
         return report

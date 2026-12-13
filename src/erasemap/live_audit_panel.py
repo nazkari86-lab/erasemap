@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterator
 from dataclasses import replace
@@ -20,7 +21,7 @@ from erasemap.live_external_audit import (
     _service_request,
     panel_model_probe,
 )
-from erasemap.live_stores import StoreError, valid_subject
+from erasemap.live_stores import StoreError, _load_unique, valid_subject
 
 QDRANT_FIELDS = ("url", "key", "collection", "field", "subject_type", "restored")
 MODEL_FIELDS = ("live_url", "live_key", "copy_url", "copy_key", "restore_url", "restore_key")
@@ -138,6 +139,47 @@ class AuditPanel:
             ]
         except ValueError:
             raise StoreError("Проверьте входы модели и значения условий обоих тестов.") from None
+        return self._save_probes(subject, rows)
+
+    def save_probe_set(self, args: dict[str, str]) -> dict[str, object]:
+        subject = args["subject"]
+        valid_subject(subject)
+        try:
+            raw = json.loads(args["tests"], object_pairs_hook=_load_unique)
+            if not isinstance(raw, list) or not 2 <= len(raw) <= 20:
+                raise ValueError
+            rows = []
+            for item in raw:
+                if (
+                    not isinstance(item, dict)
+                    or set(item) != {"name", "role", "input", "rule", "value"}
+                    or not all(isinstance(value, str) for value in item.values())
+                    or item["role"] not in {"subject", "control"}
+                    or not 1 <= len(item["name"].strip()) <= 80
+                ):
+                    raise ValueError
+                rows.append(
+                    panel_model_probe(
+                        item["name"].strip(),
+                        item["role"],
+                        item["rule"],
+                        item["value"],
+                        item["input"],
+                        args["input_type"],
+                    )
+                )
+            if len({row["name"] for row in rows}) != len(rows) or {row["role"] for row in rows} != {
+                "subject",
+                "control",
+            }:
+                raise ValueError
+        except (ValueError, RecursionError):
+            raise StoreError(
+                "Задайте от 2 до 20 тестов. Нужны разные названия и примеры обоих типов."
+            ) from None
+        return self._save_probes(subject, rows)
+
+    def _save_probes(self, subject: str, rows: list[dict[str, Any]]) -> dict[str, object]:
         probes = {**(self.audit.panel_probes or {})}
         if subject not in probes and len(probes) >= 32:
             raise StoreError("Лимит сессии — 32 набора тестов. Перезапустите панель.")
@@ -173,8 +215,15 @@ class AuditPanel:
         report["live_stable"] = stable
         if not stable:
             report["returned"] = False
-            report.pop("reappeared_sample_ids", None)
-            report.pop("returned_count", None)
+            for field in (
+                "reappeared_sample_ids",
+                "returned_count",
+                "shared_count",
+                "live_only_count",
+                "live_only_sample_ids",
+                "model_test_changes",
+            ):
+                report.pop(field, None)
             if kind == "qdrant":
                 report["comparison_complete"] = False
         return report

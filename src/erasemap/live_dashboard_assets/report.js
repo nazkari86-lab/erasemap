@@ -79,12 +79,15 @@ function liveReport(subject, results, configured, generatedAt) {
       ['Точки после удаления и в копии', `${live.count ?? '—'} → ${restored.count ?? '—'}`],
       ['Сверено в рабочей коллекции', `${live.ids_checked ?? '—'} из ${live.count ?? '—'}`],
       ['Сверено в копии', `${restored.ids_checked ?? '—'} из ${restored.count ?? '—'}`],
-      ['Возврат по проверенным ID', String(audit.returned_count ?? 'не установлен')],
+      ['Точек в обеих коллекциях по проверенным ID', String(audit.shared_count ?? 'не установлено')],
+      ['Точек только в копии по проверенным ID', String(audit.returned_count ?? 'не установлено')],
+      ['Точек только в рабочей коллекции', String(audit.live_only_count ?? 'не установлено')],
     ] : [
       ['Совпадений после удаления и в копии', `${live.hits ?? '—'} → ${restored.hits ?? '—'}`],
       ['Контрольные тесты, рабочая версия', `${live.controls_passed ?? '—'} из ${live.controls_total ?? '—'}`],
       ['Контрольные тесты, копия', `${restored.controls_passed ?? '—'} из ${restored.controls_total ?? '—'}`],
-      ['Возврат сигнала', audit.returned ? 'обнаружен' : incomplete ? 'не установлен' : 'не обнаружен'],
+      ['Сработало только в рабочей версии', String(audit.model_test_changes?.live_only.length ?? 'не установлено')],
+      ['Сработало только после восстановления', String(audit.model_test_changes?.restored_only.length ?? 'не установлено')],
     ];
     if (incomplete) facts.push(['Охват', 'вывод ограничен, проверка неполная']);
     add(kind, title, state, facts, restored.observed_at ?? live.observed_at);

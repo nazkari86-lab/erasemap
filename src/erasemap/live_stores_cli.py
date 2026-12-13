@@ -124,6 +124,7 @@ def _serve(
         "/api/audit-connect-qdrant": (QDRANT_FIELDS, external.connect_qdrant),
         "/api/audit-connect-model": (MODEL_FIELDS, external.connect_model),
         "/api/audit-probes": (PROBE_FIELDS, external.save_probes),
+        "/api/audit-probe-set": (("subject", "input_type", "tests"), external.save_probe_set),
     }
     routes.update({name: fields for name, (fields, _) in panel_routes.items()})
     routes.update(
@@ -231,7 +232,10 @@ def _serve(
         operate,
         origin_required=frozenset(guarded_routes),
         error_handler=map_error,
-        body_limits={name: 128 * 1024 for name in panel_routes},
+        body_limits={
+            **dict.fromkeys(panel_routes, 128 * 1024),
+            "/api/audit-probe-set": 1024 * 1024,
+        },
         snapshot_upload=restore_snapshot,
     )
     with server:

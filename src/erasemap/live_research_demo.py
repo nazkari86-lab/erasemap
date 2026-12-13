@@ -70,6 +70,9 @@ def temporal_demo() -> dict[str, Any]:
     )
     baseline = evaluate_rse(initial, transitions, coverage, protocol)
     plan, checks = witness_stabilization_cut(initial, transitions, coverage, protocol, controls)
+    bounded, bounded_checks = witness_stabilization_cut(
+        initial, transitions, coverage, protocol, controls, max_checks=1
+    )
     no_coverage, _ = witness_stabilization_cut(
         initial,
         transitions,
@@ -89,6 +92,8 @@ def temporal_demo() -> dict[str, Any]:
         "checks": checks,
         "result": plan.report.verdict.value,
         "missing_evidence": no_coverage.status.value,
+        "limited_checks": bounded_checks,
+        "limited_result": bounded.status.value,
     }
 
 

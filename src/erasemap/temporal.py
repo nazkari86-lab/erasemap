@@ -9,6 +9,7 @@ class RSEVerdict(StrEnum):
     SNAPSHOT_INCOMPLETE = "SNAPSHOT_INCOMPLETE"
     REGENERATION_RISK = "REGENERATION_RISK"
     INCOMPLETE_COVERAGE = "INCOMPLETE_COVERAGE"
+    STATE_LIMIT = "STATE_LIMIT"
     RSE_VERIFIED = "RSE_VERIFIED"
 
 
@@ -100,6 +101,12 @@ class RSEReport:
     witness_state: frozenset[str] | None
 
 
+class ReachableStateLimitError(ValueError):
+    def __init__(self, coverage: CoverageReport, visited: int) -> None:
+        super().__init__("reachable-state limit exceeded")
+        self.report = RSEReport(RSEVerdict.STATE_LIMIT, True, coverage, visited, None, None)
+
+
 @dataclass(frozen=True, slots=True)
 class StabilizationControl:
     id: str
@@ -131,9 +138,7 @@ def evaluate_coverage(
 ) -> CoverageReport:
     transition_ids = {item.id for item in transitions}
     observed_sensors = {item.sensor_id for item in coverage.observations if item.verified}
-    observed_transitions = {
-        item.transition_id for item in coverage.observations if item.verified
-    }
+    observed_transitions = {item.transition_id for item in coverage.observations if item.verified}
     missing = tuple(sorted(coverage.required_sensor_ids - observed_sensors))
     unobserved = tuple(sorted(transition_ids - observed_transitions))
     unregistered = tuple(
@@ -182,9 +187,7 @@ def evaluate_rse(
         )
 
     ordered = tuple(sorted(transitions, key=lambda item: item.id))
-    queue: deque[tuple[frozenset[str], tuple[str, ...]]] = deque(
-        [(initial_state, ())]
-    )
+    queue: deque[tuple[frozenset[str], tuple[str, ...]]] = deque([(initial_state, ())])
     visited = {initial_state}
     while queue:
         state, path = queue.popleft()
@@ -204,15 +207,13 @@ def evaluate_rse(
                     shortest_witness=next_path,
                     witness_state=next_state,
                 )
+            if len(visited) == protocol.max_reachable_states:
+                raise ReachableStateLimitError(coverage_report, len(visited))
             visited.add(next_state)
-            if len(visited) > protocol.max_reachable_states:
-                raise ValueError("reachable-state limit exceeded")
             queue.append((next_state, next_path))
 
     verdict = (
-        RSEVerdict.RSE_VERIFIED
-        if coverage_report.complete
-        else RSEVerdict.INCOMPLETE_COVERAGE
+        RSEVerdict.RSE_VERIFIED if coverage_report.complete else RSEVerdict.INCOMPLETE_COVERAGE
     )
     return RSEReport(
         verdict=verdict,
@@ -240,9 +241,7 @@ def exact_stabilization_cut(
     for control in controls:
         unknown = control.guarded_transition_ids - transition_ids
         if unknown:
-            raise ValueError(
-                f"control {control.id!r} guards unknown transition: {min(unknown)}"
-            )
+            raise ValueError(f"control {control.id!r} guards unknown transition: {min(unknown)}")
     permitted = tuple(sorted((item for item in controls if item.permitted), key=lambda x: x.id))
     if len(permitted) > max_exact_controls:
         raise ValueError("exact stabilization control limit exceeded")
@@ -261,8 +260,7 @@ def exact_stabilization_cut(
         nonlocal best
         ids = tuple(item.id for item in chosen)
         if best is not None and (
-            cost > best[0][0]
-            or (cost == best[0][0] and len(chosen) > best[0][1])
+            cost > best[0][0] or (cost == best[0][0] and len(chosen) > best[0][1])
         ):
             return
         report = evaluate_rse(

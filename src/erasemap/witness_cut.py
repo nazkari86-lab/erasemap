@@ -6,6 +6,7 @@ from heapq import heappop, heappush
 from typing import TypeAlias
 
 from erasemap.temporal import (
+    ReachableStateLimitError,
     RSEProtocol,
     RSEReport,
     RSEVerdict,
@@ -41,7 +42,10 @@ def witness_stabilization_cut(
     permitted = tuple(control for control in controls if control.permitted)
 
     empty: frozenset[str] = frozenset()
-    baseline = evaluate_rse(initial, transitions, coverage, protocol)
+    try:
+        baseline = evaluate_rse(initial, transitions, coverage, protocol)
+    except ReachableStateLimitError as exc:
+        return StabilizationPlan((), 0, StabilizationStatus.UNVERIFIED, exc.report), 1
     if baseline.verdict is RSEVerdict.RSE_VERIFIED:
         return StabilizationPlan((), 0, StabilizationStatus.OPTIMAL, baseline), 1
     if not baseline.coverage.complete:
@@ -54,7 +58,6 @@ def witness_stabilization_cut(
     best: dict[frozenset[str], PlanKey] = {empty: (0, 0, ())}
     reports: dict[frozenset[str], RSEReport] = {empty: baseline}
     sequence = 0
-    truncated = False
     while queue:
         key, _, guards = heappop(queue)
         if best[guards] != key:
@@ -62,18 +65,18 @@ def witness_stabilization_cut(
         cost, count, ids = key
         if guards not in reports:
             if len(reports) == max_checks:
-                truncated = True
-                break
+                return StabilizationPlan((), 0, StabilizationStatus.UNVERIFIED, baseline), len(
+                    reports
+                )
             try:
                 reports[guards] = evaluate_rse(
                     initial, transitions, coverage, protocol, guarded_transition_ids=guards
                 )
-            except ValueError as exc:
-                if str(exc) != "reachable-state limit exceeded":
-                    raise
+            except ReachableStateLimitError as exc:
                 # An unexamined lower-cost entry prevents claiming an optimum.
-                truncated = True
-                break
+                return StabilizationPlan((), 0, StabilizationStatus.UNVERIFIED, exc.report), len(
+                    reports
+                ) + 1
         report = reports[guards]
         if report.verdict is RSEVerdict.RSE_VERIFIED:
             return StabilizationPlan(ids, cost, StabilizationStatus.OPTIMAL, report), len(reports)
@@ -89,5 +92,4 @@ def witness_stabilization_cut(
                 sequence += 1
                 heappush(queue, (next_key, sequence, more_guards))
 
-    status = StabilizationStatus.UNVERIFIED if truncated else StabilizationStatus.INFEASIBLE
-    return StabilizationPlan((), 0, status, baseline), len(reports)
+    return StabilizationPlan((), 0, StabilizationStatus.INFEASIBLE, baseline), len(reports)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import webbrowser
 from http import HTTPStatus
@@ -51,6 +52,7 @@ def add_live_stores_command(
     dashboard.add_argument("--population-demo", action="store_true")
     dashboard.add_argument("--demo-archives", type=Path)
     dashboard.add_argument("--audit-config", type=Path)
+    dashboard.add_argument("--comparison-kit", type=Path, help=argparse.SUPPRESS)
     group.set_defaults(handler=run_live_stores)
 
 
@@ -114,6 +116,12 @@ def _serve(
         raise ValueError("Dashboard port must be between 0 and 65535.")
 
     write_lock = Lock()
+    comparison_lock = Lock()
+    comparison_kit = getattr(args, "comparison_kit", None)
+    if comparison_kit is not None:
+        comparison_kit = comparison_kit.resolve()
+        if demo is None or not (comparison_kit / "scripts/verify_recovery_offline.py").is_file():
+            raise ValueError("Full comparison requires the offline demonstration kit.")
     routes = {"/api/inspect": ("subject",), "/api/preview": ("subject", "store")} if stores else {}
     if args.enable_delete and any(store.allow_delete for store in stores):
         routes["/api/prepare"] = ("subject",)
@@ -151,6 +159,9 @@ def _serve(
             }
         )
         guarded_routes.update(("/api/reset", "/api/recovery-comparison"))
+    if comparison_kit is not None:
+        routes["/api/full-recovery-comparison"] = ()
+        guarded_routes.add("/api/full-recovery-comparison")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
         if target.startswith("/api/audit-"):
@@ -166,6 +177,45 @@ def _serve(
             return dispatch(target, arguments, stores)
         if target == "/api/recovery-comparison":
             return sqlite_comparison()
+        if target == "/api/full-recovery-comparison":
+            assert comparison_kit is not None
+            if not comparison_lock.acquire(blocking=False):
+                raise StoreError("Полное сравнение уже выполняется.")
+            try:
+                with TemporaryDirectory(prefix="erasemap-panel-comparison-") as directory:
+                    report = Path(directory) / "report.json"
+                    run = subprocess.run(
+                        [
+                            sys.executable,
+                            "-m",
+                            "scripts.verify_recovery_offline",
+                            "--output",
+                            str(report),
+                            "--receipt-stdout",
+                        ],
+                        cwd=comparison_kit,
+                        capture_output=True,
+                        timeout=300,
+                        check=False,
+                    )
+                    if run.returncode:
+                        if b"Docker" in run.stderr:
+                            raise StoreError(
+                                "Проверьте Docker в режиме Linux-контейнеров и повторите запуск."
+                            )
+                        raise StoreError(
+                            "Полное сравнение не завершилось. Проверьте офлайн-комплект."
+                        )
+                    return {
+                        "report_json": report.read_bytes().decode("utf-8"),
+                        "receipt_json": run.stdout.decode("utf-8"),
+                    }
+            except subprocess.TimeoutExpired:
+                raise StoreError("Истекло время полного сравнения.") from None
+            except OSError:
+                raise StoreError("Ошибка запуска или чтения отчёта сравнения.") from None
+            finally:
+                comparison_lock.release()
         with write_lock:
             if target == "/api/reset":
                 if arguments["confirmation"] != "reset":
@@ -246,6 +296,8 @@ def _serve(
         fragment = {"token": token}
         if args.population_demo:
             fragment.update(dataset="population", recovery=str(int(demo is not None)))
+        if comparison_kit is not None:
+            fragment["full_comparison"] = "1"
         fragment.update(audit="1", stores=str(int(bool(stores))))
         address = f"{origin}/#{urlencode(fragment) if len(fragment) > 1 else token}"
         print(address, flush=True)

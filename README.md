@@ -131,7 +131,8 @@ audit missed one return in each of SQLite, Redis, and Qdrant and confirmed three
 missing copy. EraSeMap and the copy-inventory rule matched all 12 expected outcomes. The two rules
 shared the same storage observations, and the cases were authored and run locally by the project.
 The open-data dashboard can rerun the four SQLite cases in temporary databases and export
-their observations as JSON.
+their observations as JSON. The offline kit also exposes the full 12-case run in the panel.
+It uses bundled Redis and Qdrant images and exports the exact report and its verification receipt.
 
 ### Recovery replay and deletion cost
 

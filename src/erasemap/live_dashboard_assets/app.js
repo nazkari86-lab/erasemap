@@ -11,6 +11,7 @@ let population = dataset === 'population';
 let recoveryEnabled = fragment.get('recovery') === '1';
 let auditEnabled = fragment.get('audit') === '1';
 let storesEnabled = fragment.get('stores') !== '0';
+let fullComparisonEnabled = fragment.get('full_comparison') === '1';
 try {
   if (token) {
     sessionStorage.setItem(stored, token);
@@ -18,12 +19,14 @@ try {
     sessionStorage.setItem(stored + '.recovery', String(recoveryEnabled));
     sessionStorage.setItem(stored + '.audit', String(auditEnabled));
     sessionStorage.setItem(stored + '.stores', String(storesEnabled));
+    sessionStorage.setItem(stored + '.fullComparison', String(fullComparisonEnabled));
   } else {
     token = sessionStorage.getItem(stored);
     population = sessionStorage.getItem(stored + '.population') === 'true';
     recoveryEnabled = sessionStorage.getItem(stored + '.recovery') === 'true';
     auditEnabled = sessionStorage.getItem(stored + '.audit') === 'true';
     storesEnabled = sessionStorage.getItem(stored + '.stores') !== 'false';
+    fullComparisonEnabled = sessionStorage.getItem(stored + '.fullComparison') === 'true';
   }
 } catch {
   // The current tab can still use the capability received in its initial URL.
@@ -39,6 +42,7 @@ let model = null;
 let signed = null;
 let checkpointDemo = null;
 let recoveryComparison = null;
+let fullComparisonFiles = null;
 const derived = {vector: null, learning: null};
 let plan = null;
 let busy = false;
@@ -95,6 +99,7 @@ if (recoveryEnabled) {
   get('restart').hidden = false;
   get('research').hidden = false;
   get('derived').hidden = false;
+  get('full-recovery-comparison').hidden = !fullComparisonEnabled;
 }
 
 async function request(action, body) {
@@ -102,11 +107,12 @@ async function request(action, body) {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(180000),
+    signal: AbortSignal.timeout(action === 'full-recovery-comparison' ? 320000 : 180000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(errors[data.error] ??
-    (action.startsWith('audit-') && response.status === 409 ? data.error : null) ??
+    ((action.startsWith('audit-') || action === 'full-recovery-comparison') &&
+      response.status === 409 ? data.error : null) ??
     'Операция не завершилась. Повторите проверку.');
   return data;
 }
@@ -468,11 +474,21 @@ get('signed').addEventListener('click', () => {
       `Архив проверен по подписи журнала и контрольной сумме. После восстановления удалённых записей: ${removed}. Сохранено остальных: ${retained}.`;
   });
 });
-get('recovery-comparison').addEventListener('click', () => {
-  run('Сравниваем методы на временных копиях SQLite…', async () => {
+function runRecoveryComparison(full) {
+  const action = full ? 'full-recovery-comparison' : 'recovery-comparison';
+  const message = full ? 'Проверяем SQLite, Redis и Qdrant…' : 'Сравниваем методы на временных копиях SQLite…';
+  run(message, async () => {
     const result = get('comparison-result');
     result.hidden = true;
-    recoveryComparison = await request('recovery-comparison', {});
+    recoveryComparison = null;
+    fullComparisonFiles = null;
+    const response = await request(action, {});
+    if (full) {
+      fullComparisonFiles = response;
+      recoveryComparison = JSON.parse(response.report_json);
+    } else {
+      recoveryComparison = response;
+    }
     const methods = ['current_state', 'inventory_aware', 'erasemap'];
     const labels = {
       clean_copy: 'Чистая копия',
@@ -480,6 +496,7 @@ get('recovery-comparison').addEventListener('click', () => {
       working_derivative: 'Запись осталась в рабочей базе',
       missing_copy: 'Копия недоступна',
     };
+    const stores = {sqlite: 'SQLite', redis: 'Redis', qdrant: 'Qdrant'};
     const verdicts = {
       COMPLETE: 'Удалено',
       INCOMPLETE: 'Есть данные',
@@ -487,23 +504,47 @@ get('recovery-comparison').addEventListener('click', () => {
     };
     const rows = recoveryComparison.trials;
     const totals = methods.map(method => rows.filter(row => row[method] === row.expected).length);
+    get('comparison-title').textContent = full ? 'Результаты SQLite, Redis и Qdrant' : 'Результаты SQLite';
     get('comparison-outcome').textContent =
       `Верных решений из ${rows.length}: текущая база ${totals[0]}, реестр копий ${totals[1]}, EraSeMap ${totals[2]}.`;
     fillLedger('comparison-rows', rows.map(row => [
-      labels[row.scenario],
+      full ? `${stores[row.family]} — ${labels[row.scenario]}` : labels[row.scenario],
       ...methods.map(method => verdicts[row[method]]),
     ]));
-    const restored = rows.find(row => row.scenario === 'old_copy').observations;
+    const restored = rows.filter(row => row.scenario === 'old_copy' && row.observations.restored_present).length;
     const preserved = rows.filter(row => row.observations.control_preserved).length;
-    const returned = restored.restored_present ? 'Старая копия вернула запись.' : 'Возврата из старой копии нет.';
+    const returned = full ? `Возврат из старой копии обнаружен в ${restored} хранилищах из 3.` :
+      restored ? 'Старая копия вернула запись.' : 'Возврата из старой копии нет.';
     get('comparison-observation').textContent =
       `${returned} Контрольная запись сохранилась в ${preserved} из ${rows.length} сценариев.`;
+    get('comparison-receipt').hidden = !full;
     result.hidden = false;
     result.focus();
   });
-});
+}
+
+function downloadComparisonFile(content, name) {
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([content], {type: 'application/json'}));
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+get('recovery-comparison').addEventListener('click', () => runRecoveryComparison(false));
+get('full-recovery-comparison').addEventListener('click', () => runRecoveryComparison(true));
 get('comparison-download').addEventListener('click', () => {
-  if (recoveryComparison) downloadReport(recoveryComparison, 'erasemap-recovery-comparison.json');
+  const name = 'erasemap-recovery-comparison.json';
+  if (fullComparisonFiles) {
+    downloadComparisonFile(fullComparisonFiles.report_json, name);
+  } else if (recoveryComparison) {
+    downloadReport(recoveryComparison, name);
+  }
+});
+get('comparison-receipt').addEventListener('click', () => {
+  if (fullComparisonFiles) {
+    downloadComparisonFile(fullComparisonFiles.receipt_json, 'erasemap-recovery-comparison.receipt.json');
+  }
 });
 
 if (!token) {

@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 import sys
+from contextlib import redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -82,9 +83,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="Write observations to a new JSON file")
     parser.add_argument("--qdrant-only", action="store_true", help="Run the snapshot checks")
+    parser.add_argument("--receipt-stdout", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     try:
+        return run_comparison(root, args)
+    except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as error:
+        print(f"Проверку не удалось завершить. {error}", file=sys.stderr)
+        return 1
+
+
+def run_comparison(root: Path, args: argparse.Namespace) -> int:
+    output = sys.stdout
+    with redirect_stdout(sys.stderr if args.receipt_stdout else sys.stdout):
         frozen_manifest = None if args.qdrant_only else kit_manifest(root)
         arch = docker_architecture()
         qdrant_image, redis_image = load_local_images(root / "images", arch)
@@ -121,6 +132,7 @@ def main() -> int:
                 str(result),
             ],
             cwd=root,
+            stdout=sys.stderr if args.receipt_stdout else None,
             check=False,
         )
         if completed.returncode:
@@ -131,12 +143,12 @@ def main() -> int:
         with receipt.open("x", encoding="utf-8") as stream:
             json.dump(fields, stream, ensure_ascii=False, indent=2, sort_keys=True)
             stream.write("\n")
-        print(f"Квитанция {receipt}")
-        print(f"SHA-256 квитанции {digest(receipt)}")
+        if args.receipt_stdout:
+            output.buffer.write(receipt.read_bytes())
+        else:
+            print(f"Квитанция {receipt}")
+            print(f"SHA-256 квитанции {digest(receipt)}")
         return 0
-    except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as error:
-        print(f"Проверку не удалось завершить. {error}", file=sys.stderr)
-        return 1
 
 
 if __name__ == "__main__":

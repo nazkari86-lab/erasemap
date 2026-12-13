@@ -38,6 +38,7 @@ let missingArchiveCheck = null;
 let model = null;
 let signed = null;
 let checkpointDemo = null;
+let recoveryComparison = null;
 const derived = {vector: null, learning: null};
 let plan = null;
 let busy = false;
@@ -466,6 +467,43 @@ get('signed').addEventListener('click', () => {
     get('signed-outcome').textContent =
       `Архив проверен по подписи журнала и контрольной сумме. После восстановления удалённых записей: ${removed}. Сохранено остальных: ${retained}.`;
   });
+});
+get('recovery-comparison').addEventListener('click', () => {
+  run('Сравниваем методы на временных копиях SQLite…', async () => {
+    const result = get('comparison-result');
+    result.hidden = true;
+    recoveryComparison = await request('recovery-comparison', {});
+    const methods = ['current_state', 'inventory_aware', 'erasemap'];
+    const labels = {
+      clean_copy: 'Чистая копия',
+      old_copy: 'Старая копия вернула запись',
+      working_derivative: 'Запись осталась в рабочей базе',
+      missing_copy: 'Копия недоступна',
+    };
+    const verdicts = {
+      COMPLETE: 'Удалено',
+      INCOMPLETE: 'Есть данные',
+      UNVERIFIED: 'Не ясно',
+    };
+    const rows = recoveryComparison.trials;
+    const totals = methods.map(method => rows.filter(row => row[method] === row.expected).length);
+    get('comparison-outcome').textContent =
+      `Верных решений из ${rows.length}: текущая база ${totals[0]}, реестр копий ${totals[1]}, EraSeMap ${totals[2]}.`;
+    fillLedger('comparison-rows', rows.map(row => [
+      labels[row.scenario],
+      ...methods.map(method => verdicts[row[method]]),
+    ]));
+    const restored = rows.find(row => row.scenario === 'old_copy').observations;
+    const preserved = rows.filter(row => row.observations.control_preserved).length;
+    const returned = restored.restored_present ? 'Старая копия вернула запись.' : 'Возврата из старой копии нет.';
+    get('comparison-observation').textContent =
+      `${returned} Контрольная запись сохранилась в ${preserved} из ${rows.length} сценариев.`;
+    result.hidden = false;
+    result.focus();
+  });
+});
+get('comparison-download').addEventListener('click', () => {
+  if (recoveryComparison) downloadReport(recoveryComparison, 'erasemap-recovery-comparison.json');
 });
 
 if (!token) {

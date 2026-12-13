@@ -29,6 +29,7 @@ from erasemap.live_stores import (
     preview,
     valid_subject,
 )
+from erasemap.recovery_comparison import sqlite_comparison
 from erasemap.workspace_dashboard import serve_dashboard
 
 
@@ -142,13 +143,14 @@ def _serve(
                 "/api/reset": ("confirmation",),
                 "/api/recover": ("subject", "scenario"),
                 "/api/model": ("scenario",),
+                "/api/recovery-comparison": (),
                 "/api/signed": ("scenario",),
                 "/api/vector": ("subject",),
                 "/api/learning": ("subject",),
                 "/api/model-checkpoint-demo": ("subject",),
             }
         )
-        guarded_routes.add("/api/reset")
+        guarded_routes.update(("/api/reset", "/api/recovery-comparison"))
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
         if target.startswith("/api/audit-"):
@@ -162,6 +164,8 @@ def _serve(
                 return external.compare(arguments["subject"], target.removeprefix("/api/audit-"))
         if demo is None:
             return dispatch(target, arguments, stores)
+        if target == "/api/recovery-comparison":
+            return sqlite_comparison()
         with write_lock:
             if target == "/api/reset":
                 if arguments["confirmation"] != "reset":

@@ -42,6 +42,11 @@ dialog input {
 .derived-check .ledger :is(th, td):not(:first-child) { padding-left: .3rem; }
 .derived-check .proof__result, .derived-check .field-help { margin-top: .65rem; }
 .derived-check details { margin-top: .75rem; }
+.comparison-check { margin-top: 1rem; }
+#comparison-result { margin-top: .85rem; }
+.comparison-table { table-layout: fixed; }
+.comparison-table :is(td, th) { text-align: left; overflow-wrap: anywhere; }
+.comparison-table tr > :first-child { width: 28%; }
 #external-audit { margin-bottom: 1.4rem; }
 #audit-form { margin-block: 1rem; }
 #audit-form input {

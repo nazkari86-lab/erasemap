@@ -156,10 +156,25 @@
           <p id="signed-outcome" class="field-help" role="status"></p>
         </div>
       </div>
-      <details>
-        <summary>Другие режимы проекта</summary>
-        <p>Подключение PostgreSQL, SQLite и Redis доступно через настройки хранилищ.</p>
-      </details>
+      <div class="derived-check comparison-check">
+        <h3>Сравнение методов восстановления</h3>
+        <p>Проверить четыре сценария на временных копиях SQLite.</p>
+        <button id="recovery-comparison" type="button" class="button button--quiet">Сравнить методы</button>
+        <section id="comparison-result" aria-labelledby="comparison-title" tabindex="-1" hidden>
+          <h4 id="comparison-title">Результаты SQLite</h4>
+          <p id="comparison-outcome" class="proof__result" role="status"></p>
+          <div class="table-scroll" role="region" aria-label="Сравнение методов" tabindex="0">
+            <table class="ledger comparison-table">
+              <thead>
+                <tr><th scope="col">Сценарий</th><th scope="col">Текущая база</th><th scope="col">Реестр копий</th><th scope="col">EraSeMap</th></tr>
+              </thead>
+              <tbody id="comparison-rows"></tbody>
+            </table>
+          </div>
+          <p id="comparison-observation" class="field-help"></p>
+          <button id="comparison-download" type="button" class="button button--text">Скачать сравнение JSON</button>
+        </section>
+      </div>
     </section>
     <section id="external-audit" class="rehearsal" aria-labelledby="audit-title">
       <h2 id="audit-title">Проверка Qdrant и своей модели</h2>

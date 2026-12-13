@@ -10,6 +10,16 @@ import pytest
 
 from erasemap.live_recovery_demo import ARCHIVES, PopulationDemo
 from erasemap.live_stores import Store, StoreError, inspect, prepare
+from erasemap.recovery_comparison import sqlite_comparison
+
+
+def test_panel_comparison_replays_four_sqlite_cases() -> None:
+    evidence = json.loads(Path("benchmark/results/recovery-comparators-v1.json").read_text())
+    expected = [row for row in evidence["trials"] if row["family"] == "sqlite"]
+    first = json.loads(json.dumps(sqlite_comparison()))
+    assert first["trials"] == expected
+    assert len(expected) == 4
+    assert json.loads(json.dumps(sqlite_comparison())) == first
 
 
 def test_open_data_recovery_replays_all_deletions_and_preserves_inputs(tmp_path: Path) -> None:

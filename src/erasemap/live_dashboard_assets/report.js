@@ -1,0 +1,96 @@
+'use strict';
+
+const LIVE_REPORT_SCHEMA = 'erasemap.live-report.v1';
+
+function liveReport(subject, results, configured, generatedAt) {
+  const checks = [];
+  function add(id, title, state, facts, observedAt) {
+    checks.push({id, title, state, facts, observed_at: observedAt ?? null});
+  }
+
+  const stores = results.stores?.subject === subject ? results.stores : null;
+  const deletion = results.deletion?.after.subject === subject ? results.deletion : null;
+  if (stores) {
+    add('stores', 'Рабочие хранилища', stores.status === 'PRESENT' ? 'finding' :
+      stores.status === 'ABSENT_IN_REGISTERED_STORES' ? 'checked' : 'incomplete',
+    stores.stores.map(store => {
+      const initial = deletion?.before.stores.find(item => item.name === store.name)?.count;
+      const value = store.count ?? 'недоступно';
+      return [store.label, initial == null ? String(value) : `${initial} → ${value}`];
+    }), stores.checked_at_utc);
+  } else if (configured.stores) {
+    add('stores', 'Рабочие хранилища', 'pending', []);
+  }
+
+  for (const id of ['archives', 'missing_archive']) {
+    const copy = results[id]?.subject === subject ? results[id] : null;
+    const title = id === 'archives' ? 'Восстановление SQLite' : 'Контроль с пропущенным архивом';
+    if (copy) {
+      const state = copy.status === 'PASS' ? 'checked' : copy.status === 'FAIL' ? 'finding' : 'incomplete';
+      add(id, title, state, [
+        ['Проверено архивов', `${copy.verified} из ${copy.registered}`],
+        ...copy.stores.map(row => [
+          row.label,
+          row.protected === undefined ? 'проверка неполная' :
+            `вернулось ${row.ordinary} → ${row.protected} с журналом, сохранилось ${row.retained} из ${row.expected}`,
+        ]),
+      ], copy.observed_at);
+    } else if (configured.recovery && id === 'archives') {
+      add(id, title, 'pending', []);
+    }
+  }
+
+  const vector = results.vector?.subject === subject ? results.vector : null;
+  if (vector) {
+    add('vector', 'Демонстрация векторного индекса', 'demo', [
+      ['Векторы выбранной страны', `${vector.before.target_points} → ${vector.after.target_points}`],
+      ['Векторы остальных стран', String(vector.after.points)],
+    ], vector.observed_at);
+  }
+  const learning = results.learning?.subject === subject ? results.learning : null;
+  if (learning) {
+    add('learning', 'Демонстрация переобучения', 'demo', [
+      ['Изменение прогноза, п. п.', String(Number(learning.mean_absolute_delta.toFixed(4)))],
+    ], learning.observed_at);
+  }
+  const checkpoint = results.checkpoint?.subject === subject ? results.checkpoint : null;
+  if (checkpoint) {
+    add('checkpoint', 'Демонстрация восстановления модели', 'demo', [
+      ['Ответ на тест снова появился', checkpoint.returned ? 'да' : 'не подтверждено'],
+      ['Рабочий прогноз сохранился', checkpoint.live_stable ? 'да' : 'не подтверждено'],
+      ['Год прогноза', String(checkpoint.test_year)],
+    ], checkpoint.restored.observed_at);
+  }
+
+  for (const kind of ['qdrant', 'model']) {
+    const title = kind === 'qdrant' ? 'Qdrant' : 'Подключённая модель';
+    const audit = results[kind]?.subject === subject ? results[kind] : null;
+    if (!audit) {
+      if (configured[kind]) add(kind, title, 'pending', []);
+      continue;
+    }
+    const {live, restored} = audit;
+    const incomplete = live.status === 'UNVERIFIED' || restored.status === 'UNVERIFIED' ||
+      audit.live_stable === false || audit.live_stable === null || audit.comparison_issue ||
+      audit.comparison_complete === false;
+    const finding = audit.returned || live.status === 'PRESENT' || restored.status === 'PRESENT';
+    const state = finding ? 'finding' : incomplete ? 'incomplete' : 'checked';
+    const facts = kind === 'qdrant' ? [
+      ['Точки после удаления и в копии', `${live.count ?? '—'} → ${restored.count ?? '—'}`],
+      ['Сверено в рабочей коллекции', `${live.ids_checked ?? '—'} из ${live.count ?? '—'}`],
+      ['Сверено в копии', `${restored.ids_checked ?? '—'} из ${restored.count ?? '—'}`],
+      ['Возврат по проверенным ID', String(audit.returned_count ?? 'не установлен')],
+    ] : [
+      ['Совпадений после удаления и в копии', `${live.hits ?? '—'} → ${restored.hits ?? '—'}`],
+      ['Контрольные тесты, рабочая версия', `${live.controls_passed ?? '—'} из ${live.controls_total ?? '—'}`],
+      ['Контрольные тесты, копия', `${restored.controls_passed ?? '—'} из ${restored.controls_total ?? '—'}`],
+      ['Возврат сигнала', audit.returned ? 'обнаружен' : incomplete ? 'не установлен' : 'не обнаружен'],
+    ];
+    if (incomplete) facts.push(['Охват', 'вывод ограничен, проверка неполная']);
+    add(kind, title, state, facts, restored.observed_at ?? live.observed_at);
+  }
+
+  return {schema: LIVE_REPORT_SCHEMA, subject, generated_at: generatedAt,
+    scope: configured.recovery ? 'population_demo_and_selected_connections' : 'selected_connections',
+    checks};
+}

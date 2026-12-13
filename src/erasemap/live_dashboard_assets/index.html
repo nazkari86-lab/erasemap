@@ -7,6 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/live.css">
+  <script src="/report.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body class="live-panel">
@@ -33,6 +34,20 @@
     <noscript><p class="notice notice--error">Включите JavaScript для работы панели.</p></noscript>
     <p id="error" class="notice notice--error" role="alert" hidden></p>
     <p id="progress" class="notice" role="status" hidden>Проверяем хранилища…</p>
+    <section id="case-report" class="rehearsal" aria-labelledby="case-report-title" hidden>
+      <div class="section-heading">
+        <h2 id="case-report-title">Сводный отчёт по ID</h2>
+        <div class="report-actions">
+          <button type="button" id="case-export" class="button button--quiet">Скачать сводку JSON</button>
+          <button type="button" id="case-print" class="button button--quiet">Печать сводки / PDF</button>
+        </div>
+      </div>
+      <p id="case-subject" class="field-help"></p>
+      <label id="case-id-label" class="field-help" for="case-id" hidden>Какой ID выгрузить</label>
+      <select id="case-id" hidden></select>
+      <p class="field-help">Сводка охватывает указанные проверки и время их выполнения.</p>
+      <div id="case-checks"></div>
+    </section>
     <section id="summary" class="conclusion" tabindex="-1" aria-labelledby="summary-heading" hidden>
       <h2 id="summary-heading">Общий вывод</h2>
       <p id="outcome" class="conclusion__outcome"></p>

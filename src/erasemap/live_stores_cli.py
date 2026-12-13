@@ -223,6 +223,7 @@ def _serve(
         {
             "/": ("live_dashboard_assets/index.html", "text/html; charset=utf-8"),
             "/app.js": ("live_dashboard_assets/app.js", "text/javascript; charset=utf-8"),
+            "/report.js": ("live_dashboard_assets/report.js", "text/javascript; charset=utf-8"),
             "/app.css": ("workspace_dashboard_assets/app.css", "text/css; charset=utf-8"),
             "/live.css": ("live_dashboard_assets/app.css", "text/css; charset=utf-8"),
         },

@@ -33,6 +33,8 @@ if (initial && initial !== 'main') history.replaceState(null, '', location.pathn
 let current = null;
 let lastDeletion = null;
 let recovery = null;
+let archiveCheck = null;
+let missingArchiveCheck = null;
 let model = null;
 let signed = null;
 let checkpointDemo = null;
@@ -121,6 +123,7 @@ async function run(message, operation) {
     showError(error.message || 'EraSeMap не ответил.');
   } finally {
     busy = false;
+    renderCase();
     get('progress').hidden = true;
     for (const button of document.querySelectorAll('button')) button.disabled = false;
   }
@@ -205,6 +208,7 @@ form.addEventListener('submit', event => {
     current = await request('inspect', {subject: selectedSubject()});
     lastDeletion = null;
     recovery = null;
+    archiveCheck = missingArchiveCheck = null;
     render();
   });
 });
@@ -246,6 +250,7 @@ get('confirm-form').addEventListener('submit', event => {
       subject: plan.subject, digest: plan.plan_digest, confirmation,
     });
     recovery = null;
+    archiveCheck = missingArchiveCheck = null;
     const changed = lastDeletion.changes.some(item => item.deleted > 0);
     current = {
       ...lastDeletion.after, delete_enabled: true,
@@ -266,6 +271,8 @@ function downloadReport(report, filename) {
 get('download').addEventListener('click', () => {
   if (!current) return;
   const report = {...(lastDeletion ?? current), recovery, model, signed};
+  if (archiveCheck) report.archive_check = archiveCheck;
+  if (missingArchiveCheck) report.missing_archive_check = missingArchiveCheck;
   for (const [name, result] of Object.entries(derived)) {
     if (result?.subject === current.subject) report[name] = result;
   }
@@ -275,6 +282,9 @@ get('download').addEventListener('click', () => {
 function checkRecovery(scenario) {
   run('Пробуем восстановить архивы…', async () => {
     recovery = await request('recover', {subject: current.subject, scenario});
+    const observation = {...recovery, observed_at: new Date().toISOString()};
+    if (scenario === 'missing') missingArchiveCheck = observation;
+    else archiveCheck = observation;
     get('recovery-result').hidden = false;
     const outcome = {
       PASS: 'Обычное восстановление вернуло записи. С журналом они не вернулись.',
@@ -313,6 +323,7 @@ get('restart').addEventListener('click', () => {
     input.value = 'KAZ';
     lastDeletion = null;
     recovery = null;
+    archiveCheck = missingArchiveCheck = null;
     model = null;
     signed = null;
     clearDerived();
@@ -338,6 +349,7 @@ function clearDerived() {
 }
 
 input.addEventListener('input', clearDerived);
+input.addEventListener('input', renderCase);
 
 function fillLedger(id, rows) {
   get(id).replaceChildren(...rows.map(([label, ...values]) => {
@@ -391,6 +403,7 @@ function checkDerived(name, message, renderResult) {
   run(message, async () => {
     const result = await request(name, {subject});
     if (selectedSubject() !== subject) return;
+    result.observed_at = new Date().toISOString();
     derived[name] = result;
     renderResult(result);
     const panel = get(`${name}-result`);
@@ -462,6 +475,7 @@ const auditForm = get('audit-form');
 const auditSubject = get('audit-subject');
 const auditProgress = get('audit-progress');
 const auditResults = {qdrant: null, model: null};
+const configuredChecks = {stores: storesEnabled, recovery: recoveryEnabled, qdrant: false, model: false};
 const auditStatus = {
   PRESENT: 'Обнаружено',
   NOT_DETECTED: 'Не обнаружено',
@@ -478,6 +492,7 @@ function clearAudit() {
     auditResults[kind] = null;
     get(`audit-results-${kind}`).hidden = true;
   }
+  renderCase();
 }
 
 function renderAudit(report) {
@@ -564,6 +579,7 @@ async function auditRun(message, operation) {
     delete auditForm.dataset.running;
     get('external-audit').removeAttribute('aria-busy');
     auditSubject.readOnly = false;
+    renderCase();
   }
 }
 
@@ -577,6 +593,8 @@ function showAuditResult(report) {
 }
 
 function applyAuditOptions(options) {
+  configuredChecks.qdrant = options.qdrant.length > 0;
+  configuredChecks.model = options.model;
   const description = [];
   if (options.qdrant.length) description.push(`Qdrant: ${options.qdrant.join(' → ')} · поле ${options.payload_field}`);
   if (options.model) description.push('Настройки модели сохранены');
@@ -588,6 +606,7 @@ function applyAuditOptions(options) {
   get('audit-restore-qdrant-box').hidden = !options.qdrant.length;
   get('audit-restore-model-box').hidden = !options.restore_model;
   auditForm.hidden = !description.length;
+  renderCase();
 }
 
 for (const kind of ['qdrant', 'model']) {
@@ -599,7 +618,7 @@ for (const kind of ['qdrant', 'model']) {
     auditRun('Подключаем…', async () => {
       applyAuditOptions(await request(`audit-connect-${kind}`, fields));
       for (const secret of settingsForm.querySelectorAll('input[type=password]')) secret.value = '';
-      clearAudit();
+      clearAuditKind(kind);
       get(`${kind}-settings`).open = false;
       auditProgress.textContent = kind === 'qdrant' ? 'Рабочая коллекция подключена.' :
         'Настройки сохранены. Введите ID и сохраните тесты модели.';
@@ -615,7 +634,7 @@ get('audit-probe-form').addEventListener('submit', event => {
   const fields = Object.fromEntries(new FormData(event.currentTarget));
   auditRun('Сохраняем тесты…', async () => {
     await request('audit-probes', {...fields, subject: auditSubject.value.trim()});
-    clearAudit();
+    clearAuditKind('model');
     auditProgress.textContent = 'Тесты модели сохранены для этого ID.';
     get('audit-model-tests').open = false;
   });
@@ -635,6 +654,7 @@ auditForm.addEventListener('submit', event => {
 function clearAuditKind(kind) {
   auditResults[kind] = null;
   get(`audit-results-${kind}`).hidden = true;
+  renderCase();
 }
 
 get('audit-restore-qdrant').addEventListener('click', () => {
@@ -693,3 +713,63 @@ if (auditEnabled && token) {
     get('audit-config-note').textContent = error.message;
   });
 }
+
+const reportStates = {
+  checked: 'Проверено',
+  finding: 'Найден остаток или расхождение',
+  incomplete: 'Неполная проверка',
+  pending: 'Не запускалось',
+  demo: 'Демонстрация',
+};
+
+function renderCase() {
+  const results = {
+    stores: current, deletion: lastDeletion,
+    archives: archiveCheck, missing_archive: missingArchiveCheck,
+    ...derived, checkpoint: checkpointDemo, ...auditResults,
+  };
+  const subjects = [...new Set(Object.values(results).map(result => result?.subject).filter(Boolean))];
+  const selector = get('case-id');
+  const subject = subjects.includes(selector.value) ? selector.value : subjects[0] ?? '';
+  selector.replaceChildren(...subjects.map(id => element('option', id)));
+  selector.value = subject;
+  selector.hidden = get('case-id-label').hidden = subjects.length < 2;
+  const now = new Date().toISOString();
+  const report = liveReport(subject, results, configuredChecks, now);
+  const section = get('case-report');
+  section.hidden = !subject || !report.checks.some(check => check.state !== 'pending');
+  get('case-subject').textContent = `ID ${subject}`;
+  get('case-checks').replaceChildren(...report.checks.map(check => {
+    const item = document.createElement('div');
+    item.className = 'case-check';
+    const heading = element('h3', check.title);
+    const state = element('p', reportStates[check.state]);
+    state.className = 'case-state';
+    state.dataset.state = check.state;
+    item.append(heading, state);
+    if (check.observed_at) {
+      const time = element('p', new Date(check.observed_at).toLocaleString('ru-RU'));
+      time.className = 'field-help';
+      item.append(time);
+    }
+    if (check.facts.length) {
+      const facts = document.createElement('dl');
+      for (const [label, value] of check.facts) facts.append(element('dt', label), element('dd', value));
+      item.append(facts);
+    }
+    return item;
+  }));
+  return report;
+}
+
+get('case-id').addEventListener('change', renderCase);
+get('case-export').addEventListener('click', () => {
+  const report = renderCase();
+  downloadReport(report, 'erasemap-check-summary.json');
+});
+get('case-print').addEventListener('click', () => {
+  renderCase();
+  document.body.classList.add('case-print');
+  window.print();
+});
+window.addEventListener('afterprint', () => document.body.classList.remove('case-print'));

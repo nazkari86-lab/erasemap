@@ -145,7 +145,9 @@ action selection under explicit coverage and verifier-soundness assumptions.
 
 On [256 generated stabilization cases](docs/WITNESS_CUT_STRESS_RU.md), reusing previously observed
 recovery paths reduced reachability checks from 589 to 555, with the same selected plans and
-outcomes. A cost-ordered exhaustive comparator used 3,209 checks. Timing was outside this study.
+outcomes. A cost-ordered exhaustive comparator used 3,209 checks. In a
+[separate paired timing study](docs/WITNESS_CUT_TIMING_RU.md), median paired elapsed time fell
+by 4.10% on the original inputs and by 5.35% after adding 128 inactive transitions per case.
 
 On three PostgreSQL recovery runs driven by [the published Twitter cache trace](docs/EXTERNAL_CACHE_RESTORE_REPORT.md),
 native restore returned all 32 requested records in each run. A one-time cleanup after restore still

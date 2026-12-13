@@ -52,7 +52,15 @@ def cost_ordered_reference(initial, transitions, coverage, protocol, controls):
     return None, checks
 
 
-def fixture(seed, family):
+def fixture(
+    seed: int, family: str
+) -> tuple[
+    frozenset[str],
+    tuple[TemporalTransition, ...],
+    TransitionCoverage,
+    tuple[StabilizationControl, ...],
+    bool,
+]:
     rng = random.Random(seed)
     facts = ["start", "a", "b", "c", "d", "gate"]
     # Randomize prices, support facts and permitted controls over distinct topologies.

@@ -330,6 +330,26 @@ def _serve(
         {
             "/": ("live_dashboard_assets/index.html", "text/html; charset=utf-8"),
             "/app.js": ("live_dashboard_assets/app.js", "text/javascript; charset=utf-8"),
+            "/onnx/reference.json": (
+                "live_dashboard_assets/population_onnx/reference.json", "application/json"
+            ),
+            "/onnx.js": ("live_dashboard_assets/onnx.js", "text/javascript"),
+            "/onnx-worker.js": ("live_dashboard_assets/onnx-worker.js", "text/javascript"),
+            "/onnx-check.mjs": ("live_dashboard_assets/onnx-check.mjs", "text/javascript"),
+            **{
+                f"/ort/{name}": (f"live_dashboard_assets/ort/{name}.gz", mime)
+                for name, mime in (
+                    ("ort.wasm.min.mjs", "text/javascript"),
+                    ("ort-wasm-simd-threaded.mjs", "text/javascript"),
+                    ("ort-wasm-simd-threaded.wasm", "application/wasm"),
+                )
+            },
+            **{
+                f"/onnx/{name}.onnx": (
+                    f"live_dashboard_assets/population_onnx/{name}.onnx", "application/octet-stream"
+                )
+                for name in ("working", "archive")
+            },
             "/report.js": ("live_dashboard_assets/report.js", "text/javascript; charset=utf-8"),
             "/app.css": ("workspace_dashboard_assets/app.css", "text/css; charset=utf-8"),
             "/live.css": ("live_dashboard_assets/app.css", "text/css; charset=utf-8"),
@@ -337,6 +357,7 @@ def _serve(
         routes,
         operate,
         origin_required=frozenset(guarded_routes),
+        wasm_worker="/onnx-worker.js",
         error_handler=map_error,
         body_limits={
             **dict.fromkeys(panel_routes, 128 * 1024),

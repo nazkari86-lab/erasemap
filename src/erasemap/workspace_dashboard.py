@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import secrets
 import shlex
@@ -187,6 +188,7 @@ def serve_dashboard(
     operate: Callable[[str, dict[str, str]], dict[str, object]],
     *,
     origin_required: frozenset[str] = frozenset(),
+    wasm_worker: str | None = None,
     error_handler: Callable[[Exception], tuple[HTTPStatus, str] | None] | None = None,
     body_limits: dict[str, int] | None = None,
     snapshot_upload: Callable[[str, BinaryIO, int], dict[str, object]] | None = None,
@@ -220,7 +222,14 @@ def serve_dashboard(
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Connection", "close")
                 self.send_header("Cache-Control", "no-store")
-                self.send_header("Content-Security-Policy", _CONTENT_SECURITY_POLICY)
+                policy = _CONTENT_SECURITY_POLICY
+                if wasm_worker and self.command == "GET" and self.path == wasm_worker:
+                    policy = policy.replace(
+                        "script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'"
+                    )
+                elif wasm_worker:
+                    policy += "; worker-src 'self'"
+                self.send_header("Content-Security-Policy", policy)
                 self.send_header("Cross-Origin-Resource-Policy", "same-origin")
                 self.send_header("Referrer-Policy", "no-referrer")
                 self.send_header("X-Content-Type-Options", "nosniff")
@@ -262,6 +271,8 @@ def serve_dashboard(
             name, mime_type = asset
             try:
                 body = assets.joinpath(name).read_bytes()
+                if name.endswith(".gz"):
+                    body = gzip.decompress(body)
             except OSError:
                 self._error(HTTPStatus.INTERNAL_SERVER_ERROR, "Dashboard asset unavailable.")
                 return

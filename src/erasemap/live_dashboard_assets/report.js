@@ -55,6 +55,7 @@ function recoveryConclusion(audit) {
   const reasons = {
     content_fields_missing: 'Часть выбранных полей не найдена ни у одной общей точки.',
     control_failed: 'Один из контрольных тестов модели не пройден.',
+    same_model_version: 'Оба адреса сообщают одну версию модели. Проверьте выбранную копию.',
     working_changed: 'Рабочая версия изменилась во время проверки.',
     working_unverified: live.reason ?? 'Рабочую версию не удалось проверить.',
     copy_unverified: restored.reason ?? 'Восстановленную версию не удалось проверить.',
@@ -164,6 +165,22 @@ function liveReport(subject, results, configured, generatedAt) {
     ], checkpoint.restored.observed_at);
   }
 
+  const fileModel = results.onnx;
+  if (fileModel && fileModel.subject === subject) {
+    const state = fileModel.issue ? 'incomplete' : fileModel.demo ? 'demo' :
+      fileModel.archiveOnly || fileModel.workingHits ? 'finding' : 'checked';
+    add('onnx', fileModel.demo ? 'Пример ONNX' : 'Модели ONNX из файлов', state, [
+      ['Вывод', fileModel.conclusion],
+      ['Условие проверки', fileModel.conditions],
+      ['Совпадений в рабочей модели и копии', fileModel.workingHits + ' → ' + fileModel.archiveHits],
+      ['Число проверяемых примеров', String(fileModel.targets)],
+      ['Изменилось ответов', String(fileModel.changed)],
+      ['Контроль в обеих версиях', fileModel.controlsPassed + ' из ' + fileModel.controlsTotal],
+      ['Повторные ответы совпали', fileModel.stable ? 'Да' : 'Нет'],
+      ['Область вывода', 'Проверены ответы на заданных входах. Хранение записи в модели не установлено.'],
+    ], fileModel.observed_at);
+  }
+
   for (const kind of ['qdrant', 'model']) {
     const title = kind === 'qdrant' ? 'Qdrant' : 'Подключённая модель';
     const audit = results[kind]?.subject === subject ? results[kind] : null;
@@ -182,6 +199,10 @@ function liveReport(subject, results, configured, generatedAt) {
       ['Точек только в рабочей коллекции', String(audit.live_only_count ?? 'не установлено')],
       ...contentFacts(audit),
     ] : [
+      ...(audit.model_output_changes ? [
+        ['Изменилось ответов', audit.model_output_changes.changed_count + ' из ' + audit.model_output_changes.checked_count],
+        ['Из них с прежним результатом теста', String(audit.model_output_changes.same_match_changed_value.length)],
+      ] : []),
       ['Совпадений после удаления и в копии', `${live.hits ?? '—'} → ${restored.hits ?? '—'}`],
       ['Контрольные тесты, рабочая версия', `${live.controls_passed ?? '—'} из ${live.controls_total ?? '—'}`],
       ['Контрольные тесты, копия', `${restored.controls_passed ?? '—'} из ${restored.controls_total ?? '—'}`],

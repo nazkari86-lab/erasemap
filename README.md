@@ -47,7 +47,11 @@ For common Qdrant IDs you can also compare vectors and up to 12 selected top-lev
 fields. The report distinguishes copy-only IDs from changed values. It omits the field values,
 vectors and their individual digests. To reproduce the four snapshot cases with synthetic
 points, select **Опыт с Qdrant** in the full offline dashboard with Docker running.
-[Connection and recovery audit guide](docs/LIVE_QDRANT_MODEL_RU.md)
+Alternatively, choose **Файлы ONNX** to compare two self-contained numeric models in the browser.
+The included offline runtime executes the working and archived files separately. Checks cover
+repeated predictions, control inputs, changed values and copy-only matches. Select
+**Запустить пример ONNX** for a reproducible comparison on public population data.
+[ONNX guide and evidence](docs/ONNX_MODELS_RU.md) · [Connection and recovery audit guide](docs/LIVE_QDRANT_MODEL_RU.md)
 For a configured SQLite table, upload a standalone backup to compare subject row keys against
 the live table and see which rows the copy would bring back. Configured preview fields are also
 checked for value changes on shared keys. [SQLite guide](docs/LIVE_STORAGE_RU.md)

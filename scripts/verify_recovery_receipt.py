@@ -22,6 +22,10 @@ REQUIRED = {
     "experiments/run_recovery_comparators.py",
     "scripts/verify_qdrant_recovery.py",
     "scripts/verify_recovery_offline.py",
+    "scripts/verify_onnx_example.py",
+    "examples/onnx/working.onnx",
+    "examples/onnx/archive.onnx",
+    "examples/onnx/reference.json",
     "scripts/verify_recovery_receipt.py",
 }
 

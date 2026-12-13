@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/live.css">
   <script src="/report.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/onnx.js" defer></script>
 </head>
 <body class="live-panel">
   <a class="skip-link" href="#main">К рабочей области</a>
@@ -26,6 +27,7 @@
       <button type="button" class="button button--quiet" id="go-qdrant" aria-controls="qdrant-settings">Qdrant</button>
       <button type="button" class="button button--quiet" id="go-model" aria-controls="model-settings">Своя модель</button>
       <button type="button" class="button button--quiet" id="go-rehearsal" aria-controls="qdrant-lab" hidden>Опыт с Qdrant</button>
+      <button type="button" class="button button--quiet" id="go-onnx" aria-controls="onnx-settings">Файлы ONNX</button>
       <button type="button" class="button button--quiet" id="go-discovery" aria-controls="discovery" hidden>Выбор проверок</button>
     </nav>
     <form id="lookup" class="lookup">
@@ -270,7 +272,7 @@
     </section>
     <section id="external-audit" class="rehearsal" aria-labelledby="audit-title">
       <h2 id="audit-title">Проверка Qdrant и своей модели</h2>
-      <p>Подключите сервис, укажите ID и восстановите копию отдельно. Рабочие данные остаются на месте.</p>
+      <p>Подключите сервис или выберите два файла ONNX. Старая версия загрузится отдельно от рабочей.</p>
       <p id="audit-config-note" role="status">Подключите рабочую коллекцию или модель.</p>
       <details class="audit-settings" id="qdrant-settings">
         <summary>Подключить Qdrant</summary>
@@ -307,6 +309,75 @@
         </form>
         <p class="field-help">Для загрузки старой версии укажите управляющий API. Для уже запущенной версии достаточно URL предсказаний.</p>
       </details>
+      <details class="audit-settings" id="onnx-settings">
+        <summary>Сравнить файлы моделей ONNX</summary>
+        <p class="field-help">Выберите две версии модели. EraSeMap запустит их в браузере и дважды проверит одни и те же примеры. Файлы и входные данные останутся на устройстве.</p>
+        <div class="onnx-try">
+          <div><strong>Нет своих файлов?</strong><p>Проверьте модели прогноза прироста населения с данными Казахстана и без них.</p></div>
+          <button type="button" class="button button--quiet" id="onnx-demo">Запустить пример ONNX</button>
+        </div>
+        <form id="onnx-form" autocomplete="off">
+          <fieldset class="onnx-inputs">
+            <legend>1. Выберите файлы</legend>
+            <div class="audit-grid">
+              <label>Рабочая модель после удаления<input type="file" id="onnx-live" accept=".onnx" required></label>
+              <label>Старая версия из копии<input type="file" id="onnx-copy" accept=".onnx" required></label>
+            </div>
+            <p class="field-help">Только доверенные файлы .onnx до 64 МиБ каждый. Нужны модели с одним числовым входом и одним числовым выходом, со встроенными весами.</p>
+          </fieldset>
+          <fieldset class="onnx-inputs">
+            <legend>2. Задайте проверку</legend>
+            <div class="audit-grid onnx-meta">
+              <label>ID для отчёта ONNX<input id="onnx-id" required maxlength="128" placeholder="Например, KAZ"></label>
+              <label>Номер ответа модели<input id="onnx-column" type="number" min="1" max="100000" required value="1" aria-describedby="onnx-column-guide"></label>
+            </div>
+            <p id="onnx-column-guide" class="field-help">Если модель выдаёт одно число, оставьте 1. Если несколько, укажите номер нужного значения, считая с 1.</p>
+            <p id="onnx-guide">Каждый пример вводите с новой строки. Признаки внутри строки разделяйте пробелами. Всего до 20 примеров.</p>
+            <div class="audit-grid onnx-probes">
+              <fieldset>
+                <legend>Проверяемые примеры</legend>
+                <label>Входы для проверки<textarea id="onnx-target" required rows="3" maxlength="65536" placeholder="Например, 2024" aria-describedby="onnx-guide"></textarea></label>
+                <label>Когда считать ответ совпадением<select id="onnx-target-rule"><option value="min">Не меньше</option><option value="max">Не больше</option></select></label>
+                <label>Порог совпадения<input id="onnx-target-limit" required maxlength="48" inputmode="decimal" placeholder="Например, 2,45"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Контроль работы модели</legend>
+                <label>Входы для контроля<textarea id="onnx-control" required rows="3" maxlength="65536" placeholder="Например, 2020" aria-describedby="onnx-guide"></textarea></label>
+                <label>Условие для обеих версий<select id="onnx-control-rule"><option value="min">Не меньше</option><option value="max">Не больше</option></select></label>
+                <label>Порог для контроля<input id="onnx-control-limit" required maxlength="48" inputmode="decimal" placeholder="Например, 0"></label>
+              </fieldset>
+            </div>
+            <p class="field-help">Для контроля укажите другой пример с известным ответом. Если контроль не пройден или ответы нестабильны, EraSeMap отложит вывод.</p>
+          </fieldset>
+          <div class="report-actions">
+            <button type="submit" class="button button--primary">Загрузить копию и сравнить</button>
+            <button type="reset" class="button button--text">Очистить файлы и тесты</button>
+          </div>
+        </form>
+      </details>
+      <div id="onnx-progress" role="status" tabindex="-1" hidden></div>
+      <section id="onnx-result" class="derived-check" aria-labelledby="onnx-heading" tabindex="-1" hidden>
+        <h3 id="onnx-heading"></h3>
+        <p id="onnx-verdict" class="proof__result"></p>
+        <p id="onnx-context"></p>
+        <div class="onnx-counts">
+          <div><span>Совпадения сейчас</span><strong id="onnx-before"></strong></div>
+          <div><span>Совпадения в копии</span><strong id="onnx-after"></strong></div>
+          <div><span>Контроль пройден</span><strong id="onnx-passed"></strong></div>
+        </div>
+        <table class="ledger" aria-label="Ответы двух версий ONNX">
+          <thead><tr><th scope="col">Пример</th><th scope="col">Рабочая</th><th scope="col">Копия</th><th scope="col">Условие выполнено</th></tr></thead>
+          <tbody id="onnx-rows"></tbody>
+        </table>
+        <p id="onnx-sensitivity" hidden></p>
+        <p id="onnx-scope" class="field-help"></p>
+        <details id="onnx-versions"><summary>Условия проверки и SHA-256 файлов</summary><p></p><p></p><p></p></details>
+        <div class="report-actions">
+          <button type="button" id="onnx-print" class="button button--quiet">Печать ONNX / PDF</button>
+          <button type="button" id="onnx-download" class="button button--text">Скачать проверку ONNX в JSON</button>
+          <button type="button" id="onnx-edit" class="button button--text">К выбору файлов</button>
+        </div>
+      </section>
       <form id="audit-form" hidden>
         <label for="audit-subject">ID для проверки Qdrant или модели</label>
         <input id="audit-subject" name="subject" required maxlength="128" autocomplete="off" spellcheck="false">
@@ -381,6 +452,7 @@
       <section id="audit-results-model" class="derived-check" tabindex="-1" aria-labelledby="audit-model-title" hidden>
         <h3 id="audit-model-title">Ответы модели</h3>
         <p id="audit-note-model" class="proof__result"></p>
+        <p id="audit-output-model" hidden></p>
         <div id="audit-change-model" class="audit-change" hidden></div>
         <table class="ledger rehearsal__table">
           <thead><tr><th scope="col">Показатель</th><th scope="col">Рабочая после удаления</th><th scope="col">После восстановления</th></tr></thead>

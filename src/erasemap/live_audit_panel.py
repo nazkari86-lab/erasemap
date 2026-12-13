@@ -21,6 +21,7 @@ from erasemap.live_external_audit import (
     _service_request,
     panel_model_probe,
     recovery_assessment,
+    validate_control_inputs,
 )
 from erasemap.live_stores import StoreError, _load_unique, valid_subject
 from erasemap.qdrant_content import ContentSelection
@@ -191,6 +192,7 @@ class AuditPanel:
         return self._save_probes(subject, rows)
 
     def _save_probes(self, subject: str, rows: list[dict[str, Any]]) -> dict[str, object]:
+        validate_control_inputs(rows)
         probes = {**(self.audit.panel_probes or {})}
         if subject not in probes and len(probes) >= 32:
             raise StoreError("Лимит сессии — 32 набора тестов. Перезапустите панель.")
@@ -203,10 +205,12 @@ class AuditPanel:
         return self.audit.compare(subject, kind, expected_version=version)
 
     def _verify_recovery(
-        self, subject: str, kind: str, before: dict[str, Any], *, version: str = ""
+        self, subject: str, kind: str, before: dict[str, Any], *, version: str = "",
+        run: ExternalAudit | None = None,
     ) -> dict[str, object]:
-        live = self.audit.observe(subject, kind, "live")
-        restored = self.audit.observe(subject, kind, "restored", version)
+        audit = run or self.audit
+        live = audit.observe(subject, kind, "live")
+        restored = audit.observe(subject, kind, "restored", version)
         fields = (
             ("status", "count", "ids_sha256", "_point_content")
             if kind == "qdrant"
@@ -220,7 +224,7 @@ class AuditPanel:
             if kind == "qdrant" and sightings_match and not live.get("ids_complete")
             else sightings_match
         )
-        report = self.audit._report(subject, kind, live, restored, self.audit.content)
+        report = audit._report(subject, kind, live, restored, audit.content)
         before.pop("_point_ids", None)
         before.pop("_point_content", None)
         report["live_before_restore"] = before
@@ -234,6 +238,7 @@ class AuditPanel:
                 "live_only_count",
                 "live_only_sample_ids",
                 "model_test_changes",
+                "model_output_changes",
                 "content_comparison",
             ):
                 report.pop(field, None)
@@ -301,12 +306,15 @@ class AuditPanel:
             raise StoreError("Сначала укажите API восстановления модели.")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,119}", checkpoint):
             raise StoreError("Укажите ID сохранённой версии модели.")
-        live = self.audit.observe(subject, "model", "live")
+        run = self.audit.for_model_run(subject)
+        live = run.observe(subject, "model", "live")
         if (
             live["status"] == "UNVERIFIED"
             or live.get("controls_passed") != live.get("controls_total")
         ):
             raise StoreError("Рабочая модель не прошла проверку. Проверьте API и контрольный тест.")
+        if live["version"].strip() == checkpoint:
+            raise StoreError("Эта версия уже работает. Выберите другую сохранённую версию.")
         slot = f"erasemap-restore-{token_hex(16)}"
         response = _service_json(
             target.endpoint,
@@ -336,6 +344,8 @@ class AuditPanel:
         )
         self.restored_version = checkpoint
         return {
-            **self._verify_recovery(subject, "model", live, version=checkpoint),
+            **self._verify_recovery(
+                subject, "model", live, version=checkpoint, run=replace(run, model=self.audit.model)
+            ),
             "recovery": {"checkpoint": checkpoint, "slot": slot},
         }

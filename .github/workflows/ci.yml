@@ -30,6 +30,7 @@ jobs:
           -e '.[dev,real,chat]'
       - run: python scripts/verify_ci_environment.py --constraints constraints/ci-py311.txt
       - run: python -m ruff check .
+      - run: node --test tests/onnx-check.test.mjs
       - run: >-
           python -m mypy --strict
           src pilot external_challenge external_temporal_challenge external_transfer

@@ -44,6 +44,7 @@ let missingArchiveCheck = null;
 let model = null;
 let signed = null;
 let checkpointDemo = null;
+let onnxReport = null;
 let recoveryComparison = null;
 let fullComparisonFiles = null;
 let sqliteCopy = null;
@@ -344,6 +345,7 @@ get('restart').addEventListener('click', () => {
     clearSqliteCopy();
     clearDiscovery();
     clearLab();
+    get('onnx-form').reset();
     get('discovery-form').reset();
     get('model-outcome').textContent = '';
     get('signed-outcome').textContent = '';
@@ -664,7 +666,7 @@ function clearAudit() {
   renderCase();
 }
 
-get('quick-checks').hidden = !storesEnabled;
+get('quick-checks').hidden = !auditEnabled;
 get('go-discovery').hidden = !recoveryEnabled;
 get('go-discovery').addEventListener('click', () => get('discovery').focus());
 for (const kind of ['qdrant', 'model']) {
@@ -779,6 +781,13 @@ function renderAudit(report) {
     ]);
     return;
   }
+  const values = report.model_output_changes;
+  const detail = get('audit-output-model');
+  detail.hidden = !values;
+  detail.textContent = values
+    ? 'Изменилось ответов: ' + values.changed_count + ' из ' + values.checked_count +
+      '. Из них с прежним результатом теста: ' + values.same_match_changed_value.length + '.'
+    : '';
   fillLedger('audit-rows-model', [
     ...base,
     ['Версия', ...stages.map(stage => stage.version ?? '—')],
@@ -1052,7 +1061,7 @@ function renderCase() {
     stores: current, deletion: lastDeletion,
     sqlite_copy: sqliteCopy,
     archives: archiveCheck, missing_archive: missingArchiveCheck,
-    ...derived, checkpoint: checkpointDemo, ...auditResults,
+    ...derived, checkpoint: checkpointDemo, onnx: onnxReport, ...auditResults,
   };
   const subjects = [...new Set(Object.values(results).map(result => result?.subject).filter(Boolean))];
   const selector = get('case-id');

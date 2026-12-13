@@ -6,7 +6,7 @@ import json
 import os
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from hashlib import sha256
 from math import isfinite
@@ -156,6 +156,8 @@ def recovery_assessment(
         reason = "working_unverified" if live["status"] == "UNVERIFIED" else "working_changed"
     elif report.get("comparison_issue") == "control_failed":
         reason = "control_failed"
+    elif report.get("comparison_issue") == "same_model_version":
+        reason = "same_model_version"
     elif live["status"] == "UNVERIFIED":
         reason = "working_unverified"
     elif restored["status"] == "UNVERIFIED":
@@ -200,6 +202,14 @@ class ExternalAudit:
             "fields": list(self.content.fields) if self.content else [],
         }
 
+    def for_model_run(self, subject: str) -> ExternalAudit:
+        """Read a configured probe file once, before contacting either model."""
+        valid_subject(subject)
+        if self.panel_probes is not None or self.probe_file is None:
+            return self
+        rows = _load_probes(self.probe_file, subject)
+        return replace(self, panel_probes={subject: rows})
+
     def compare(
         self,
         subject: str,
@@ -207,8 +217,9 @@ class ExternalAudit:
         *,
         expected_version: str = "",
     ) -> dict[str, object]:
-        live = self.observe(subject, kind, "live")
-        restored = self.observe(subject, kind, "restored", expected_version)
+        run = self.for_model_run(subject) if kind == "model" else self
+        live = run.observe(subject, kind, "live")
+        restored = run.observe(subject, kind, "restored", expected_version)
         return self._report(subject, kind, live, restored, self.content)
 
     def observe(
@@ -266,6 +277,28 @@ class ExternalAudit:
             report["returned"] = False
             report["comparison_issue"] = "control_failed"
         elif kind == "model" and all(stage["status"] != "UNVERIFIED" for stage in (live, restored)):
+            if live["version"].strip() == restored["version"].strip():
+                report["returned"] = False
+                report["comparison_issue"] = "same_model_version"
+                report["assessment"] = recovery_assessment(report, live, restored)
+                return report
+            pairs = [
+                (left, right)
+                for left, right in zip(live["probes"], restored["probes"], strict=True)
+                if left["role"] == "subject"
+            ]
+            changed = [
+                a["name"] for a, b in pairs if a["prediction"] != b["prediction"]
+            ]
+            report["model_output_changes"] = {
+                "checked_count": len(pairs),
+                "changed_count": len(changed),
+                "changed_tests": changed,
+                "same_match_changed_value": [
+                    a["name"] for a, b in pairs
+                    if a["prediction"] != b["prediction"] and a["matched"] == b["matched"]
+                ],
+            }
             live_matches, restored_matches = (
                 [
                     row["name"]
@@ -413,9 +446,16 @@ def _number(value: Any) -> bool:
     return type(value) in {int, float} and abs(value) <= 1e100 and isfinite(value)
 
 
+def validate_control_inputs(rows: list[dict[str, Any]]) -> None:
+    checked = [row["input"] for row in rows if row["role"] == "subject"]
+    if any(row["input"] in checked for row in rows if row["role"] == "control"):
+        raise StoreError("Для контроля нужен другой вход, отличный от проверяемых примеров.")
+
+
 def _load_probes(path: Path | None, subject: str) -> list[dict[str, Any]]:
     try:
-        assert path is not None
+        if path is None:
+            raise StoreError("Сохраните тесты модели для выбранного ID.")
         subjects = _read_json(path)
         if not isinstance(subjects, dict):
             raise ValueError
@@ -448,6 +488,7 @@ def _load_probes(path: Path | None, subject: str) -> list[dict[str, Any]]:
         if roles != {"subject", "control"}:
             raise ValueError
         json.dumps(rows, allow_nan=False)
+        validate_control_inputs(rows)
     except (OSError, ValueError, RecursionError) as error:
         if isinstance(error, StoreError):
             raise

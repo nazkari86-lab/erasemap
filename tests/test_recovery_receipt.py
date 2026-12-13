@@ -23,7 +23,7 @@ def test_receipt_rejects_changed_result_and_untrusted_baseline(tmp_path: Path) -
     root.mkdir()
     for name in REQUIRED:
         path = root / name
-        path.parent.mkdir(exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     copyfile(Path("benchmark/results/recovery-comparators-v1.json"), root / BASELINE)
     (root / VERSION).write_text("1" * 40)

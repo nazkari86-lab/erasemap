@@ -1,0 +1,107 @@
+.store-scope {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#lookup { padding-bottom: 1rem; }
+#result { margin-bottom: 1.4rem; }
+#result .ledger td { text-align: right; }
+#details { margin-bottom: 1.4rem; }
+.table-scroll { overflow-x: auto; }
+#details table { min-width: 18rem; }
+dialog {
+  width: min(calc(100% - 2rem), 29rem);
+  padding: 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: var(--white);
+  color: var(--ink);
+}
+dialog::backdrop { background: #18342a88; }
+dialog p { margin-top: .7rem; }
+dialog label { display: block; font-weight: 670; }
+dialog input {
+  display: block;
+  width: 100%;
+  margin: .35rem 0 .9rem;
+  padding: .55rem .75rem;
+  border: 1px solid var(--control);
+  border-radius: .45rem;
+}
+#rows th .button { display: block; min-height: 2.35rem; padding-block: .25rem; }
+#result .ledger thead th:not(:first-child) { text-align: right; }
+#recovery .ledger :is(th, td):not(:first-child) { text-align: right; }
+#recovery table { min-width: 25rem; }
+#research { margin-bottom: 1.4rem; }
+.derived-check {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.derived-check .ledger :is(th, td):not(:first-child) { padding-left: .3rem; }
+.derived-check .proof__result, .derived-check .field-help { margin-top: .65rem; }
+.derived-check details { margin-top: .75rem; }
+#external-audit { margin-bottom: 1.4rem; }
+#audit-form { margin-block: 1rem; }
+#audit-form input {
+  display: block;
+  width: min(100%, 25rem);
+  margin-block: .35rem .65rem;
+  padding: .55rem .75rem;
+  border: 1px solid var(--control);
+  border-radius: .45rem;
+}
+.audit-settings { margin-top: .85rem; }
+.audit-settings form, .audit-recovery { margin-top: .75rem; }
+.audit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .7rem 1rem;
+  align-items: end;
+}
+.audit-grid label, #audit-probe-form label { display: block; font-size: .9rem; }
+.audit-grid button, #audit-probe-form button { justify-self: start; }
+.audit-grid :is(input, select, textarea), #audit-probe-form > label select {
+  display: block;
+  width: 100%;
+  padding: .5rem .65rem;
+  margin-top: .25rem;
+  border: 1px solid var(--control);
+  border-radius: .45rem;
+  background: var(--white);
+  color: inherit;
+  font: inherit;
+}
+.audit-grid fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: .6rem;
+  border-radius: .45rem;
+}
+.audit-grid fieldset label + label { margin-top: .5rem; }
+#audit-probe-form button, .audit-recovery button { margin-top: .65rem; }
+#external-audit .proof__result, #audit-config-note, #audit-progress { overflow-wrap: anywhere; }
+#audit-snapshot { min-width: 0; }
+.research-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.research-grid p { margin-block: .35rem; }
+.research-grid .field-help { line-height: 1.55; }
+@media print {
+  body.live-panel > main { display: block !important; width: 100%; padding: 0; }
+  #lookup, #details, #research, #error, #progress, button { display: none !important; }
+  .intro { margin: 0 0 1rem; }
+  .intro h1 { font-size: 21pt; }
+  #summary, #result, #recovery { break-inside: avoid; }
+  #derived:not(:has(#vector-result:not([hidden]), #learning-result:not([hidden]))),
+  #external-audit:not(:has(section:not([hidden]))),
+  #derived .derived-check:not(:has([tabindex="-1"]:not([hidden]))),
+  #audit-form, #audit-progress, .audit-settings, .audit-recovery { display: none !important; }
+  .derived-check { break-inside: avoid; }
+  #recovery table { min-width: 0; }
+  .rehearsal, .conclusion { margin-top: .5rem; }
+}

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EraSeMap · Подключённые хранилища</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/live.css">
+  <script src="/app.js" defer></script>
+</head>
+<body class="live-panel">
+  <a class="skip-link" href="#main">К рабочей области</a>
+  <header class="masthead">
+    <div class="page-width masthead__inner">
+      <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7h8v8H7zm10 10h8v8h-8zM11 15v10h6m-2-14h10v6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>EraSeMap</span></div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="page-width">
+    <div class="intro">
+      <h1>Подключённые хранилища</h1>
+      <p id="intro-text">Найдите записи в подключённых таблицах и ключах.</p>
+    </div>
+    <form id="lookup" class="lookup">
+      <label id="subject-label" for="subject">ID пользователя</label>
+      <div class="field-group">
+        <input id="subject" required maxlength="128" pattern="[A-Za-z0-9][A-Za-z0-9._:@+\-]{0,127}" autocomplete="off" spellcheck="false">
+        <button type="submit" class="button button--primary">Проверить</button>
+      </div>
+      <p id="subject-hint" class="field-help" hidden>Казахстан (KAZ), Кыргызстан (KGZ), Таджикистан (TJK), Туркменистан (TKM), Узбекистан (UZB).</p>
+      <button id="restart" type="button" class="button button--text" hidden>Начать заново</button>
+    </form>
+    <noscript><p class="notice notice--error">Включите JavaScript для работы панели.</p></noscript>
+    <p id="error" class="notice notice--error" role="alert" hidden></p>
+    <p id="progress" class="notice" role="status" hidden>Проверяем хранилища…</p>
+    <section id="summary" class="conclusion" tabindex="-1" aria-labelledby="summary-heading" hidden>
+      <h2 id="summary-heading">Общий вывод</h2>
+      <p id="outcome" class="conclusion__outcome"></p>
+      <p>Вывод относится к подключённым хранилищам на момент проверки.</p>
+    </section>
+    <section id="result" class="rehearsal" aria-labelledby="result-heading" hidden>
+      <div class="section-heading">
+        <h2 id="result-heading">Результаты по хранилищам</h2>
+        <div class="report-actions">
+          <button type="button" id="download" class="button button--quiet">Скачать JSON</button>
+          <button type="button" id="print" class="button button--quiet">Печать отчёта</button>
+          <button type="button" id="prepare" class="button button--danger" hidden>Подготовить удаление</button>
+        </div>
+      </div>
+      <table class="ledger">
+        <thead><tr><th scope="col">Хранилище</th><th scope="col" id="before-label" hidden>Было</th><th scope="col" id="count-label">Найдено</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <section id="recovery" class="rehearsal" tabindex="-1" aria-labelledby="recovery-title" hidden>
+      <div class="section-heading">
+        <h2 id="recovery-title">Восстановление из старой копии</h2>
+        <div class="report-actions">
+          <button id="recover" type="button" class="button button--primary">Проверить восстановление</button>
+          <button id="missing" type="button" class="button button--quiet">Проверить с одним пропуском</button>
+        </div>
+      </div>
+      <p id="recovery-help">Сравните обычное восстановление и восстановление с применением журнала удалений.</p>
+      <div id="recovery-result" hidden>
+        <p id="recovery-outcome" class="proof__result"></p>
+        <p id="recovery-progress" class="field-help"></p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Сравнение восстановления">
+          <table class="ledger">
+            <thead><tr><th scope="col">Архив</th><th scope="col">Обычное</th><th scope="col">С журналом</th><th scope="col">Сохранено других</th></tr></thead>
+            <tbody id="recovery-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="derived" class="rehearsal" aria-labelledby="derived-title" hidden>
+      <h2 id="derived-title">Векторный поиск и модель</h2>
+      <p>Укажите код страны вверху. Обе проверки используют отдельную копию открытых данных.</p>
+      <div class="derived-check">
+        <div class="section-heading">
+          <h3 id="vector-title">Векторный индекс</h3>
+          <button id="vector" type="button" class="button button--primary" aria-controls="vector-result">Проверить векторный индекс</button>
+        </div>
+        <div id="vector-result" aria-labelledby="vector-title" tabindex="-1" hidden>
+          <p id="vector-outcome" class="proof__result"></p>
+          <table class="ledger rehearsal__table">
+            <thead><tr><th scope="col">Показатель</th><th scope="col">До удаления</th><th scope="col">После удаления строк</th><th scope="col">После очистки индекса</th></tr></thead>
+            <tbody id="vector-rows"></tbody>
+          </table>
+          <details>
+            <summary>Пример результатов поиска</summary>
+            <p id="vector-neighbors" class="field-help"></p>
+          </details>
+          <p class="field-help">SQLite R*Tree ищет три ближайших вектора по году и численности населения. Проверка повторяет запрос для каждого года выбранной страны.</p>
+          <button type="button" id="vector-download" class="button button--text">Скачать отчёт об индексе</button>
+        </div>
+      </div>
+      <div class="derived-check">
+        <div class="section-heading">
+          <h3 id="learning-title">Влияние данных на модель</h3>
+          <button id="learning" type="button" class="button button--primary" aria-controls="learning-result">Проверить влияние на модель</button>
+        </div>
+        <div id="learning-result" aria-labelledby="learning-title" tabindex="-1" hidden>
+          <p id="learning-outcome" class="proof__result"></p>
+          <table class="ledger rehearsal__table">
+            <thead><tr><th scope="col">Показатель</th><th scope="col">До удаления</th><th scope="col">После удаления строк</th><th scope="col">После обучения заново</th></tr></thead>
+            <tbody id="learning-rows"></tbody>
+          </table>
+          <details>
+            <summary>Прогнозы по годам</summary>
+            <p class="field-help">Прогноз годового прироста населения, %.</p>
+            <table class="ledger rehearsal__table">
+              <thead><tr><th scope="col">Год</th><th scope="col">Факт</th><th scope="col">До удаления</th><th scope="col">После обучения</th></tr></thead>
+              <tbody id="prediction-rows"></tbody>
+            </table>
+          </details>
+          <p id="learning-scope" class="field-help"></p>
+          <button type="button" id="learning-download" class="button button--text">Скачать отчёт о модели</button>
+        </div>
+      </div>
+    </section>
+    <section id="research" class="rehearsal" aria-labelledby="research-title" hidden>
+      <h2 id="research-title">Другие проверки EraSeMap</h2>
+      <div class="research-grid">
+        <div>
+          <h3>Пути возврата и выбор мер</h3>
+          <p>Проверить штатное восстановление, повторную загрузку и синхронизацию кэша в модели.</p>
+          <button id="model" type="button" class="button button--quiet">Запустить модель</button>
+          <p id="model-outcome" class="field-help" role="status"></p>
+        </div>
+        <div>
+          <h3>Восстановление с подписью</h3>
+          <p>Проверить архив и подписанный журнал после потери исходной базы.</p>
+          <button id="signed" type="button" class="button button--quiet">Проверить подпись и восстановление</button>
+          <p id="signed-outcome" class="field-help" role="status"></p>
+        </div>
+      </div>
+      <details>
+        <summary>Другие режимы проекта</summary>
+        <p>Подключение PostgreSQL, SQLite и Redis доступно через настройки хранилищ.</p>
+      </details>
+    </section>
+    <section id="external-audit" class="rehearsal" aria-labelledby="audit-title">
+      <h2 id="audit-title">Проверка Qdrant и своей модели</h2>
+      <p id="audit-config-note" role="status">Подключите рабочую коллекцию или модель.</p>
+      <details class="audit-settings" id="qdrant-settings">
+        <summary>Подключить Qdrant</summary>
+        <form id="qdrant-connect" class="audit-grid">
+          <label>Адрес Qdrant<input name="url" required placeholder="http://127.0.0.1:6333" maxlength="500"></label>
+          <label>API-ключ, если нужен<input name="key" type="password" autocomplete="off" maxlength="1024"></label>
+          <label>Рабочая коллекция<input name="collection" required maxlength="128"></label>
+          <label>Поле ID в payload<input name="field" value="subject_id" required maxlength="128"></label>
+          <label>Тип ID<select name="subject_type"><option value="keyword">Строка</option><option value="integer">Целое число</option></select></label>
+          <label>Уже восстановленная коллекция, если есть<input name="restored" maxlength="128"></label>
+          <button class="button button--quiet" type="submit">Подключить и проверить коллекцию</button>
+        </form>
+      </details>
+      <details class="audit-settings" id="model-settings">
+        <summary>Подключить свою модель</summary>
+        <form id="model-connect" class="audit-grid">
+          <label>URL предсказаний рабочей модели<input name="live_url" required placeholder="http://127.0.0.1:8001/predict" maxlength="500"></label>
+          <label>Токен рабочей модели, если нужен<input name="live_key" type="password" autocomplete="off" maxlength="1024"></label>
+          <label>URL предсказаний старой версии, если уже запущена<input name="copy_url" maxlength="500"></label>
+          <label>Токен старой версии, если нужен<input name="copy_key" type="password" autocomplete="off" maxlength="1024"></label>
+          <label>URL API восстановления модели<input name="restore_url" placeholder="http://127.0.0.1:8002/restore" maxlength="500"></label>
+          <label>Токен API восстановления, если нужен<input name="restore_key" type="password" autocomplete="off" maxlength="1024"></label>
+          <button class="button button--quiet" type="submit">Сохранить подключение модели</button>
+        </form>
+        <p class="field-help">Для загрузки старой версии укажите управляющий API. Для уже запущенной версии достаточно URL предсказаний.</p>
+      </details>
+      <form id="audit-form" hidden>
+        <label for="audit-subject">ID для проверки Qdrant или модели</label>
+        <input id="audit-subject" name="subject" required maxlength="128" autocomplete="off" spellcheck="false">
+        <div class="report-actions">
+          <button type="submit" id="audit-qdrant" class="button button--primary" hidden>Сравнить коллекции Qdrant</button>
+          <button type="submit" id="audit-model" class="button button--primary" hidden>Сравнить версии модели</button>
+        </div>
+      </form>
+      <details id="audit-model-tests" class="audit-settings" hidden>
+        <summary>Задать тесты модели</summary>
+        <form id="audit-probe-form">
+          <label>Тип входа модели
+            <select name="input_type"><option value="text">Текст</option><option value="numbers">Числа через запятую</option></select>
+          </label>
+          <div class="audit-grid">
+            <fieldset>
+              <legend>Проверяемый пример</legend>
+              <label>Вход для проверяемой записи<textarea name="target" maxlength="8192" rows="2" required></textarea></label>
+              <label>Условие для записи<select name="target_rule"><option value="contains">Ответ содержит</option><option value="equals">Ответ равен</option><option value="at_least">Число не меньше</option><option value="at_most">Число не больше</option></select></label>
+              <label>Ожидаемый текст или число для записи<input name="target_value" required maxlength="500"></label>
+            </fieldset>
+            <fieldset>
+              <legend>Контрольный пример</legend>
+              <label>Вход для контроля<textarea name="control" maxlength="8192" rows="2" required></textarea></label>
+              <label>Условие для контроля<select name="control_rule"><option value="contains">Ответ содержит</option><option value="equals">Ответ равен</option><option value="at_least">Число не меньше</option><option value="at_most">Число не больше</option></select></label>
+              <label>Ожидаемый текст или число для контроля<input name="control_value" required maxlength="500"></label>
+            </fieldset>
+          </div>
+          <button class="button button--quiet" type="submit">Сохранить тесты для этого ID</button>
+        </form>
+      </details>
+      <div class="audit-grid audit-recovery">
+        <div id="audit-restore-qdrant-box" hidden>
+          <label for="audit-snapshot">Старая копия Qdrant (.snapshot)</label>
+          <input id="audit-snapshot" type="file" accept=".snapshot">
+          <button type="button" id="audit-restore-qdrant" class="button button--primary">Восстановить снимок и проверить</button>
+          <p class="field-help">До 2 ГиБ. Снимок загружается в новую коллекцию и остаётся там после проверки.</p>
+        </div>
+        <div id="audit-restore-model-box" hidden>
+          <label for="audit-checkpoint">ID сохранённой версии модели</label>
+          <input id="audit-checkpoint" maxlength="120" placeholder="checkpoint-2026-12-01">
+          <button type="button" id="audit-restore-model" class="button button--primary">Восстановить модель и проверить</button>
+          <p class="field-help">Версия загружается через указанный API в отдельное развёртывание.</p>
+        </div>
+      </div>
+      <p id="audit-progress" class="field-help" role="status" hidden></p>
+      <section id="audit-results-qdrant" class="derived-check" tabindex="-1" aria-labelledby="audit-qdrant-title" hidden>
+        <h3 id="audit-qdrant-title">Точки Qdrant</h3>
+        <p id="audit-note-qdrant" class="proof__result"></p>
+        <table class="ledger rehearsal__table">
+          <thead><tr><th scope="col">Показатель</th><th scope="col">Рабочая после удаления</th><th scope="col">После восстановления</th></tr></thead>
+          <tbody id="audit-rows-qdrant"></tbody>
+        </table>
+        <button type="button" id="audit-download-qdrant" class="button button--text">Скачать JSON проверки Qdrant</button>
+      </section>
+      <section id="audit-results-model" class="derived-check" tabindex="-1" aria-labelledby="audit-model-title" hidden>
+        <h3 id="audit-model-title">Ответы модели</h3>
+        <p id="audit-note-model" class="proof__result"></p>
+        <table class="ledger rehearsal__table">
+          <thead><tr><th scope="col">Показатель</th><th scope="col">Рабочая после удаления</th><th scope="col">После восстановления</th></tr></thead>
+          <tbody id="audit-rows-model"></tbody>
+        </table>
+        <details id="audit-probes" hidden>
+          <summary>Ответы по каждому тесту</summary>
+          <table class="ledger rehearsal__table">
+            <thead><tr><th scope="col">Тест</th><th scope="col">Рабочая модель</th><th scope="col">Модель из копии</th></tr></thead>
+            <tbody id="audit-probe-rows"></tbody>
+          </table>
+        </details>
+        <p class="field-help">Результат относится к указанным тестам. Для вывода о влиянии данных нужен контроль остальных изменений между версиями.</p>
+        <button type="button" id="audit-download-model" class="button button--text">Скачать JSON проверки модели</button>
+      </section>
+    </section>
+    <section id="details" class="rehearsal" tabindex="-1" aria-labelledby="details-heading" hidden>
+      <h2 id="details-heading">Записи</h2>
+      <p id="details-note" class="field-help"></p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Таблица записей">
+        <table class="ledger"><thead id="detail-columns"></thead><tbody id="detail-rows"></tbody></table>
+      </div>
+    </section>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <form id="confirm-form">
+        <h2 id="confirm-title">Подтвердить удаление</h2>
+        <p id="plan-message"></p>
+        <ul id="plan-rows"></ul>
+        <label for="confirmation" id="confirmation-label"></label>
+        <input id="confirmation" autocomplete="off" required maxlength="128">
+        <div class="report-actions">
+          <button type="button" id="cancel" class="button button--quiet">Отмена</button>
+          <button type="submit" class="button button--danger" id="delete-button">Удалить записи</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

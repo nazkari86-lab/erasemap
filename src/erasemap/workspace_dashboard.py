@@ -13,7 +13,9 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
+from tempfile import TemporaryFile
 from threading import Lock
+from typing import BinaryIO
 from urllib.parse import urlencode
 
 from erasemap.rehearsal import rehearse, rehearse_inventory
@@ -86,9 +88,6 @@ def dashboard_session(
     backup = example.backup if example is not None else rehearsal_backup
     if backup is not None:
         backup = backup.absolute()
-    assets = files("erasemap").joinpath("workspace_dashboard_assets")
-    token = secrets.token_urlsafe(32)
-    authorization = f"Bearer {token}".encode("ascii")
     routes = {
         "/api/inspect": ("subject_id", "inspect"),
         "/api/prepare": ("subject_id", "prepare"),
@@ -141,7 +140,7 @@ def dashboard_session(
                 return workspace.execute(
                     arguments["plan_id"], confirmed_digest=arguments["plan_digest"]
                 )
-            field, name = route
+            field, name = route[0], route[1]
             operations: dict[str, Callable[[str], dict[str, object]]] = {
                 "inspect": workspace.inspect,
                 "prepare": workspace.prepare,
@@ -155,6 +154,47 @@ def dashboard_session(
                 assert isinstance(entry_id, str)
                 result["approval_command"] = _approval_command(database, entry_id)
             return result
+
+    actions: dict[str, tuple[str, ...]] = {path: (field,) for path, (field, _) in routes.items()}
+    actions["/api/confirm-delete"] = ("plan_id", "plan_digest")
+    server, origin, token = serve_dashboard(
+        port,
+        "workspace_dashboard_assets",
+        _STATIC_ROUTES,
+        actions,
+        lambda path, arguments: operate(path, routes.get(path), arguments),
+        origin_required=frozenset({"/api/confirm-delete", "/api/restart-example"}),
+    )
+    fragment = token
+    if demo_hints or backup is not None or example is not None or archive_inventory is not None:
+        fragment = urlencode(
+            {
+                "token": token,
+                "demo": int(demo_hints or example is not None),
+                "rehearse": int(backup is not None),
+                "example": int(example is not None),
+                "inventory": int(example is not None or archive_inventory is not None),
+            }
+        )
+    return server, f"{origin}/#{fragment}"
+
+
+def serve_dashboard(
+    port: int,
+    asset_directory: str,
+    static_routes: dict[str, tuple[str, str]],
+    routes: dict[str, tuple[str, ...]],
+    operate: Callable[[str, dict[str, str]], dict[str, object]],
+    *,
+    origin_required: frozenset[str] = frozenset(),
+    error_handler: Callable[[Exception], tuple[HTTPStatus, str] | None] | None = None,
+    body_limits: dict[str, int] | None = None,
+    snapshot_upload: Callable[[str, BinaryIO, int], dict[str, object]] | None = None,
+) -> tuple[ThreadingHTTPServer, str, str]:
+    """Serve static local assets and fixed JSON commands behind a per-session capability."""
+    assets = files("erasemap").joinpath(asset_directory)
+    token = secrets.token_urlsafe(32)
+    authorization = f"Bearer {token}".encode("ascii")
 
     class DashboardHandler(BaseHTTPRequestHandler):
         timeout = 5
@@ -214,7 +254,7 @@ def dashboard_session(
         def do_GET(self) -> None:
             if not self._local_request():
                 return
-            asset = _STATIC_ROUTES.get(self._request_target())
+            asset = static_routes.get(self._request_target())
             if asset is None:
                 self._error(HTTPStatus.NOT_FOUND, "Dashboard page not found.")
                 return
@@ -226,15 +266,7 @@ def dashboard_session(
                 return
             self._response(HTTPStatus.OK, mime_type, body)
 
-        def _read_arguments(self, *fields: str) -> dict[str, str] | None:
-            types = self.headers.get_all("Content-Type") or []
-            if len(types) != 1 or types[0].lower() not in {
-                "application/json",
-                "application/json; charset=utf-8",
-            }:
-                self._error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Use application/json.")
-                return None
-
+        def _read_length(self, maximum: int) -> int | None:
             lengths = self.headers.get_all("Content-Length") or []
             if (
                 self.headers.get_all("Transfer-Encoding") is not None
@@ -245,11 +277,24 @@ def dashboard_session(
                 self._error(HTTPStatus.BAD_REQUEST, "A valid Content-Length is required.")
                 return None
             length_text = lengths[0].lstrip("0") or "0"
-            if len(length_text) > len(str(_MAX_BODY_BYTES)) or int(length_text) > _MAX_BODY_BYTES:
+            if len(length_text) > len(str(maximum)) or int(length_text) > maximum:
                 self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Request body is too large.")
                 return None
+            return int(length_text)
+
+        def _read_arguments(self, maximum: int, *fields: str) -> dict[str, str] | None:
+            types = self.headers.get_all("Content-Type") or []
+            if len(types) != 1 or types[0].lower() not in {
+                "application/json",
+                "application/json; charset=utf-8",
+            }:
+                self._error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Use application/json.")
+                return None
+
+            length = self._read_length(maximum)
+            if length is None:
+                return None
             try:
-                length = int(length_text)
                 body = self.rfile.read(length)
                 if len(body) != length:
                     raise ValueError
@@ -269,6 +314,41 @@ def dashboard_session(
             self._error(HTTPStatus.BAD_REQUEST, f"Expected string fields: {', '.join(fields)}.")
             return None
 
+        def _upload_snapshot(self) -> None:
+            if self.headers.get_all("Content-Type") != ["application/octet-stream"]:
+                self._error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Use application/octet-stream.")
+                return
+            ids = self.headers.get_all("X-EraSeMap-Subject") or []
+            if len(ids) != 1 or not 1 <= len(ids[0]) <= 128 or not ids[0].isascii():
+                self._error(HTTPStatus.BAD_REQUEST, "Invalid subject header.")
+                return
+            length = self._read_length(2 * 1024**3)
+            if length is None:
+                return
+            if length == 0:
+                self._error(HTTPStatus.BAD_REQUEST, "The snapshot is empty.")
+                return
+            try:
+                with TemporaryFile() as snapshot:
+                    remaining = length
+                    while remaining:
+                        chunk = self.rfile.read(min(remaining, 1024 * 1024))
+                        if not chunk:
+                            self._error(HTTPStatus.BAD_REQUEST, "The snapshot is incomplete.")
+                            return
+                        snapshot.write(chunk)
+                        remaining -= len(chunk)
+                    snapshot.seek(0)
+                    assert snapshot_upload is not None
+                    result = snapshot_upload(ids[0], snapshot, length)
+            except TimeoutError:
+                self._error(HTTPStatus.REQUEST_TIMEOUT, "The snapshot upload timed out.")
+            except Exception as error:
+                mapped = error_handler(error) if error_handler else None
+                self._error(*(mapped or (HTTPStatus.INTERNAL_SERVER_ERROR, _WORKSPACE_FAILURE)))
+            else:
+                self._json(HTTPStatus.OK, result)
+
         def do_POST(self) -> None:
             if not self._local_request():
                 return
@@ -280,23 +360,24 @@ def dashboard_session(
                 return
             target = self._request_target()
             route = routes.get(target)
-            if target in {"/api/confirm-delete", "/api/restart-example"}:
-                if self.headers.get_all("Origin") != [origin]:
-                    self._error(HTTPStatus.FORBIDDEN, "Use the local dashboard URL.")
-                    return
-            fields: tuple[str, ...]
-            if target == "/api/confirm-delete":
-                fields = ("plan_id", "plan_digest")
-            elif route is not None:
-                fields = (route[0],)
-            else:
+            upload = target == "/api/audit-restore-qdrant" and snapshot_upload is not None
+            if (upload or target in origin_required) and self.headers.get_all("Origin") != [origin]:
+                self._error(HTTPStatus.FORBIDDEN, "Use the local dashboard URL.")
+                return
+            if upload:
+                self._upload_snapshot()
+                return
+            if route is None:
                 self._error(HTTPStatus.NOT_FOUND, "Dashboard operation not found.")
                 return
-            arguments = self._read_arguments(*fields)
+            fields = route
+            arguments = self._read_arguments(
+                (body_limits or {}).get(target, _MAX_BODY_BYTES), *fields
+            )
             if arguments is None:
                 return
             try:
-                result = operate(target, route, arguments)
+                result = operate(target, arguments)
             except WorkspaceError as error:
                 message = str(error)
                 status = _WORKSPACE_ERRORS.get(message)
@@ -304,8 +385,9 @@ def dashboard_session(
                     self._error(HTTPStatus.INTERNAL_SERVER_ERROR, _WORKSPACE_FAILURE)
                 else:
                     self._error(status, message)
-            except Exception:
-                self._error(HTTPStatus.INTERNAL_SERVER_ERROR, _WORKSPACE_FAILURE)
+            except Exception as error:
+                mapped = error_handler(error) if error_handler else None
+                self._error(*(mapped or (HTTPStatus.INTERNAL_SERVER_ERROR, _WORKSPACE_FAILURE)))
             else:
                 self._json(HTTPStatus.OK, result)
 
@@ -313,15 +395,4 @@ def dashboard_session(
     server = ThreadingHTTPServer((_LOOPBACK, port), DashboardHandler)
     host = f"{_LOOPBACK}:{server.server_port}"
     origin = f"http://{host}"
-    fragment = token
-    if demo_hints or backup is not None or example is not None or archive_inventory is not None:
-        fragment = urlencode(
-            {
-                "token": token,
-                "demo": int(demo_hints or example is not None),
-                "rehearse": int(backup is not None),
-                "example": int(example is not None),
-                "inventory": int(example is not None or archive_inventory is not None),
-            }
-        )
-    return server, f"{origin}/#{fragment}"
+    return server, origin, token

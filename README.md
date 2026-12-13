@@ -30,6 +30,18 @@ For a browser walkthrough with synthetic customer records, run
 `.venv/bin/erasemap bank-demo --output outputs/synthetic-bank-demo-v1` and open the generated
 `outputs/synthetic-bank-demo-v1/index.html`.
 
+## Connect existing stores
+
+`erasemap live` inspects exact subject IDs in existing PostgreSQL and SQLite tables and named
+Redis keys. Use the [storage configuration example](examples/live-stores.example.json) and the
+[connection guide](docs/LIVE_STORAGE_RU.md). The dashboard shows results from each configured
+store, including unavailable connections. A separate terminal workflow applies an explicitly
+enabled plan and checks the observed result again.
+
+The same dashboard can compare exact subject matches in two Qdrant collections and run
+identical prediction tests against current and restored model deployments.
+[Connection and recovery audit guide](docs/LIVE_QDRANT_MODEL_RU.md)
+
 ## Work with a local workspace
 
 The [browser dashboard](docs/LOCAL_ERASURE_WORKSPACE.md#use-the-browser-dashboard) inspects an

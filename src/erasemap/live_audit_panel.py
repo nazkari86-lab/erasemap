@@ -1,0 +1,262 @@
+"""Session-scoped external connections and isolated recovery for the live panel."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from dataclasses import replace
+from hashlib import sha256
+from secrets import token_hex
+from threading import Lock
+from typing import Any, BinaryIO
+from urllib.parse import urlsplit
+
+from erasemap.live_external_audit import (
+    ExternalAudit,
+    ModelTarget,
+    QdrantTarget,
+    _endpoint,
+    _service_json,
+    _service_request,
+    panel_model_probe,
+)
+from erasemap.live_stores import StoreError, valid_subject
+
+QDRANT_FIELDS = ("url", "key", "collection", "field", "subject_type", "restored")
+MODEL_FIELDS = ("live_url", "live_key", "copy_url", "copy_key", "restore_url", "restore_key")
+PROBE_FIELDS = (
+    "subject",
+    "input_type",
+    "target",
+    "target_rule",
+    "target_value",
+    "control",
+    "control_rule",
+    "control_value",
+)
+
+
+def _key(value: str) -> str:
+    if value and not re.fullmatch(r"[!-~]{1,1024}", value):
+        raise ValueError
+    return value
+
+
+def _collection(value: str) -> str:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value):
+        raise ValueError
+    return value
+
+
+class AuditPanel:
+    def __init__(self, audit: ExternalAudit | None) -> None:
+        self.audit = audit or ExternalAudit({}, "", "", {}, None)
+        self.lock = Lock()
+        self.restore_target: ModelTarget | None = None
+        self.restored_version = ""
+
+    def options(self) -> dict[str, object]:
+        return {
+            **self.audit.options(),
+            "restore_model": self.restore_target is not None,
+            "compare_qdrant": "restored" in self.audit.qdrant,
+            "compare_model": "restored" in self.audit.model,
+            "panel_probes": self.audit.panel_probes is not None,
+        }
+
+    def connect_qdrant(self, args: dict[str, str]) -> dict[str, object]:
+        try:
+            url = _endpoint(args["url"], base=True)
+            live = QdrantTarget(url, _collection(args["collection"]), _key(args["key"]))
+            field, kind = args["field"], args["subject_type"]
+            if not re.fullmatch(r"[A-Za-z0-9_.\[\]-]{1,128}", field) or kind not in (
+                "keyword",
+                "integer",
+            ):
+                raise ValueError
+            targets = {"live": live}
+            if args["restored"]:
+                name = _collection(args["restored"])
+                if name == live.collection:
+                    raise ValueError
+                targets["restored"] = replace(live, collection=name)
+        except ValueError:
+            raise StoreError(
+                "Проверьте URL, ключ, имена коллекций и поле ID. Для удалённого URL нужен HTTPS."
+            ) from None
+        candidate = replace(self.audit, qdrant=targets, payload_field=field, subject_type=kind)
+        for target in targets.values():
+            candidate.check_qdrant_schema(target)
+        self.audit = candidate
+        return self.options()
+
+    def connect_model(self, args: dict[str, str]) -> dict[str, object]:
+        try:
+            live = ModelTarget(_endpoint(args["live_url"], base=False), _key(args["live_key"]))
+            model = {"live": live}
+            if args["copy_url"]:
+                model["restored"] = ModelTarget(
+                    _endpoint(args["copy_url"], base=False),
+                    _key(args["copy_key"]),
+                )
+            restore = None
+            if args["restore_url"]:
+                restore = ModelTarget(
+                    _endpoint(args["restore_url"], base=False), _key(args["restore_key"])
+                )
+            addresses = [target.endpoint for target in model.values()]
+            if restore:
+                addresses.append(restore.endpoint)
+            if len(set(addresses)) != len(addresses) or len(addresses) == 1:
+                raise ValueError
+        except ValueError:
+            raise StoreError(
+                "Укажите разные адреса рабочей модели, копии или API восстановления."
+            ) from None
+        self.audit = replace(self.audit, model=model, panel_probes={})
+        self.restore_target = restore
+        self.restored_version = ""
+        return self.options()
+
+    def save_probes(self, args: dict[str, str]) -> dict[str, object]:
+        subject = args["subject"]
+        valid_subject(subject)
+        try:
+            rows = [
+                panel_model_probe(
+                    name,
+                    role,
+                    args[f"{prefix}_rule"],
+                    args[f"{prefix}_value"],
+                    args[prefix],
+                    args["input_type"],
+                )
+                for prefix, name, role in (
+                    ("target", "Проверяемая запись", "subject"),
+                    ("control", "Контрольный пример", "control"),
+                )
+            ]
+        except ValueError:
+            raise StoreError("Проверьте входы модели и значения условий обоих тестов.") from None
+        probes = {**(self.audit.panel_probes or {})}
+        if subject not in probes and len(probes) >= 32:
+            raise StoreError("Лимит сессии — 32 набора тестов. Перезапустите панель.")
+        probes[subject] = rows
+        self.audit = replace(self.audit, panel_probes=probes)
+        return {"saved": True}
+
+    def compare(self, subject: str, kind: str) -> dict[str, object]:
+        version = self.restored_version if kind == "model" else ""
+        return self.audit.compare(subject, kind, expected_version=version)
+
+    def _verify_recovery(
+        self, subject: str, kind: str, before: dict[str, Any], *, version: str = ""
+    ) -> dict[str, object]:
+        report = self.audit.compare(subject, kind, expected_version=version)
+        live = report["live"]
+        assert isinstance(live, dict)
+        fields = ("status", "count", "ids") if kind == "qdrant" else ("status", "version", "probes")
+        stable = live["status"] != "UNVERIFIED" and all(
+            before.get(field) == live.get(field) for field in fields
+        )
+        report["live_before_restore"] = before
+        report["live_stable"] = stable
+        if not stable:
+            report["returned"] = False
+            report.pop("reappeared_sample_ids", None)
+        return report
+
+    def restore_qdrant(self, subject: str, file: BinaryIO, length: int) -> dict[str, object]:
+        if "live" not in self.audit.qdrant:
+            raise StoreError("Сначала подключите рабочую коллекцию Qdrant.")
+        working = self.audit.qdrant["live"]
+        live = self.audit.observe(subject, "qdrant", "live")
+        if live["status"] == "UNVERIFIED":
+            raise StoreError(f"Рабочая коллекция не проверена. {live['reason']}")
+        isolated = replace(working, collection=f"erasemap_restore_{token_hex(16)}")
+        if isolated.query("/exists").get("exists") is not False:
+            raise StoreError("Имя новой коллекции занято или недоступно для проверки.")
+        digest = sha256()
+        for part in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(part)
+        file.seek(0)
+        checksum = digest.hexdigest()
+        boundary = f"erasemap_{token_hex(16)}"
+        prefix = (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="snapshot"; '
+            'filename="backup.snapshot"\r\nContent-Type: application/octet-stream\r\n\r\n'
+        ).encode()
+        suffix = f"\r\n--{boundary}--\r\n".encode()
+
+        def chunks() -> Iterator[bytes]:
+            yield prefix
+            yield from iter(lambda: file.read(1024 * 1024), b"")
+            yield suffix
+
+        url = (
+            f"{isolated.base}/collections/{isolated.collection}/snapshots/upload"
+            f"?wait=true&priority=snapshot&checksum={checksum}"
+        )
+        try:
+            result = _service_request(
+                url,
+                isolated.key,
+                "api-key",
+                chunks(),
+                {
+                    "Content-Type": f"multipart/form-data; boundary={boundary}",
+                    "Content-Length": str(length + len(prefix) + len(suffix)),
+                },
+                150,
+            )
+            if result.get("status") != "ok" or result.get("result") is not True:
+                raise StoreError("Qdrant не подтвердил восстановление.")
+        except StoreError as error:
+            raise StoreError(f"{error} Проверьте статус коллекции {isolated.collection}.") from None
+        self.audit = replace(self.audit, qdrant={**self.audit.qdrant, "restored": isolated})
+        return {
+            **self._verify_recovery(subject, "qdrant", live),
+            "recovery": {"collection": isolated.collection, "snapshot_sha256": checksum},
+        }
+
+    def restore_model(self, subject: str, checkpoint: str) -> dict[str, object]:
+        target = self.restore_target
+        if target is None:
+            raise StoreError("Сначала укажите API восстановления модели.")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,119}", checkpoint):
+            raise StoreError("Укажите ID сохранённой версии модели.")
+        live = self.audit.observe(subject, "model", "live")
+        if live["status"] == "UNVERIFIED":
+            raise StoreError("Рабочая модель не прошла проверку. Проверьте API и контрольный тест.")
+        slot = f"erasemap-restore-{token_hex(16)}"
+        response = _service_json(
+            target.endpoint,
+            "Authorization",
+            target.key,
+            {"checkpoint": checkpoint, "slot": slot},
+            timeout=120,
+        )
+        try:
+            endpoint = _endpoint(response.get("predict_url"), base=False)
+            control_url, predict_url = urlsplit(target.endpoint), urlsplit(endpoint)
+            if (
+                (control_url.scheme, control_url.hostname, control_url.port)
+                != (predict_url.scheme, predict_url.hostname, predict_url.port)
+                or slot not in predict_url.path.split("/")
+                or endpoint == self.audit.model["live"].endpoint
+                or response.get("slot") != slot
+                or response.get("model_version") != checkpoint
+            ):
+                raise ValueError
+        except ValueError:
+            raise StoreError(
+                "API не подтвердил загрузку выбранной версии в отдельное развёртывание."
+            ) from None
+        self.audit = replace(
+            self.audit, model={**self.audit.model, "restored": ModelTarget(endpoint, target.key)}
+        )
+        self.restored_version = checkpoint
+        return {
+            **self._verify_recovery(subject, "model", live, version=checkpoint),
+            "recovery": {"checkpoint": checkpoint, "slot": slot},
+        }

@@ -35,6 +35,7 @@ from erasemap.evidence_envelopes import (
     evidence_envelope_from_payload,
 )
 from erasemap.generator import FaultKind, generate_case
+from erasemap.live_stores_cli import add_live_stores_command
 from erasemap.pcug_adapters import adapter_names, build_adapter_case
 from erasemap.pcug_benchmark import (
     encode_records,
@@ -596,6 +597,7 @@ def _parser() -> argparse.ArgumentParser:
     bank_control_plane_serve.set_defaults(handler=_bank_control_plane_serve)
 
     add_workspace_command(commands)
+    add_live_stores_command(commands)
 
     rse = commands.add_parser("rse")
     rse_commands = rse.add_subparsers(dest="rse_command", required=True)

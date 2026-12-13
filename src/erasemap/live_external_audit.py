@@ -1,0 +1,453 @@
+"""Compare live and restored Qdrant collections and model deployments."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from math import isfinite
+from pathlib import Path
+from typing import Any
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlsplit
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+from erasemap.live_stores import StoreError, _load_unique, valid_subject
+
+_STAGES = ("live", "restored")
+_MAX_BYTES = 1024 * 1024
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+_OPENER = build_opener(ProxyHandler({}), _NoRedirect())
+
+
+def _endpoint(url: Any, *, base: bool) -> str:
+    if not isinstance(url, str) or not url.isascii() or any(c.isspace() for c in url):
+        raise ValueError("Expect an ASCII service URL without credentials.")
+    parts = urlsplit(url)
+    if (
+        parts.scheme not in {"http", "https"}
+        or not parts.hostname
+        or parts.username is not None
+        or parts.query
+        or parts.fragment
+        or "\\" in url
+        or (parts.scheme == "http" and parts.hostname not in {"localhost", "127.0.0.1", "::1"})
+        or (base and parts.path not in {"", "/"})
+    ):
+        raise ValueError("Use HTTPS or a local HTTP URL, without credentials, query or fragment.")
+    # Accessing port also validates invalid or out-of-range port numbers.
+    if parts.port == 0:
+        raise ValueError("Use a nonzero service port.")
+    return url.rstrip("/") if base else url
+
+
+def _secret(row: dict[str, Any]) -> str:
+    name = row.get("key_env")
+    if name is None:
+        return ""
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+        raise ValueError("key_env must name an environment variable.")
+    key = os.environ.get(name)
+    if not key or not re.fullmatch(r"[!-~]+", key):
+        raise ValueError(f"Set the service key in {name}.")
+    return key
+
+
+def _read_json(path: Path) -> Any:
+    with path.open("rb") as stream:
+        data = stream.read(_MAX_BYTES + 1)
+    if len(data) > _MAX_BYTES:
+        raise ValueError("Audit configuration and probe files must be under 1 MiB.")
+    return json.loads(data, object_pairs_hook=_load_unique, parse_constant=_bad_constant)
+
+
+def _bad_constant(value: str) -> None:
+    raise ValueError("JSON must contain finite numbers.")
+
+
+def _service_json(
+    url: str,
+    header: str,
+    key: str,
+    payload: dict[str, Any] | None = None,
+    *,
+    timeout: int = 8,
+) -> dict[str, Any]:
+    data = None if payload is None else json.dumps(payload, allow_nan=False).encode("utf-8")
+    return _service_request(url, key, header, data, {"Content-Type": "application/json"}, timeout)
+
+
+def _service_request(
+    url: str,
+    key: str,
+    header: str,
+    data: bytes | Iterable[bytes] | None,
+    headers: dict[str, str],
+    timeout: int,
+) -> dict[str, Any]:
+    headers = {**headers, "Accept": "application/json"}
+    if key:
+        headers[header] = f"Bearer {key}" if header == "Authorization" else key
+    try:
+        with _OPENER.open(Request(url, data=data, headers=headers), timeout=timeout) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            raise ValueError
+        result = json.loads(raw, object_pairs_hook=_load_unique, parse_constant=_bad_constant)
+        if not isinstance(result, dict):
+            raise ValueError
+        return result
+    except HTTPError as error:
+        error.close()
+        raise StoreError(f"Сервис вернул HTTP {error.code}. Проверьте адрес и доступ.") from None
+    except (ValueError, RecursionError):
+        raise StoreError("Сервис вернул некорректный или слишком большой ответ.") from None
+    except (OSError, URLError):
+        raise StoreError("Сервис недоступен или не ответил вовремя.") from None
+
+
+@dataclass(frozen=True)
+class QdrantTarget:
+    base: str
+    collection: str
+    key: str
+
+    def query(self, operation: str = "", **payload: Any) -> dict[str, Any]:
+        path = f"/collections/{quote(self.collection, safe='')}{operation}"
+        data = _service_json(self.base + path, "api-key", self.key, payload or None)
+        result = data.get("result")
+        if data.get("status") != "ok" or not isinstance(result, dict):
+            raise StoreError("Qdrant не подтвердил выполнение запроса.")
+        return result
+
+
+@dataclass(frozen=True)
+class ModelTarget:
+    endpoint: str
+    key: str
+
+
+@dataclass(frozen=True)
+class ExternalAudit:
+    qdrant: dict[str, QdrantTarget]
+    payload_field: str
+    subject_type: str
+    model: dict[str, ModelTarget]
+    probe_file: Path | None
+    panel_probes: dict[str, list[dict[str, Any]]] | None = None
+
+    def options(self) -> dict[str, object]:
+        return {
+            "qdrant": [target.collection for target in self.qdrant.values()],
+            "payload_field": self.payload_field,
+            "subject_type": self.subject_type,
+            "model": bool(self.model),
+        }
+
+    def compare(
+        self,
+        subject: str,
+        kind: str,
+        *,
+        expected_version: str = "",
+    ) -> dict[str, object]:
+        return self._report(
+            subject,
+            kind,
+            self.observe(subject, kind, "live"),
+            self.observe(subject, kind, "restored", expected_version),
+        )
+
+    def observe(
+        self,
+        subject: str,
+        kind: str,
+        stage: str,
+        expected_version: str = "",
+    ) -> dict[str, Any]:
+        valid_subject(subject)
+        qdrant_value: str | int = subject
+        if kind == "qdrant" and self.subject_type == "integer":
+            if not re.fullmatch(r"0|[1-9][0-9]{0,18}", subject) or int(subject) > 2**63 - 1:
+                raise StoreError(
+                    "Для этого Qdrant укажите целое число от 0 до 9223372036854775807."
+                )
+            qdrant_value = int(subject)
+        if kind == "model":
+            if self.panel_probes is None:
+                probes = _load_probes(self.probe_file, subject)
+            elif subject in self.panel_probes:
+                probes = self.panel_probes[subject]
+            else:
+                raise StoreError("Сохраните тесты модели для выбранного ID.")
+        try:
+            if kind == "qdrant" and stage in self.qdrant:
+                result = self._qdrant_stage(self.qdrant[stage], qdrant_value)
+            elif kind == "model" and stage in self.model:
+                result = _model_stage(self.model[stage], probes)
+                if expected_version and result["version"] != expected_version:
+                    result.update(status="UNVERIFIED", reason="API отвечает другой версией модели.")
+            else:
+                result = {"status": "UNVERIFIED", "reason": "Подключение ещё не настроено."}
+        except StoreError as error:
+            result = {"status": "UNVERIFIED", "reason": str(error)}
+        result["observed_at"] = datetime.now(UTC).isoformat()
+        return result
+
+    @staticmethod
+    def _report(
+        subject: str, kind: str, live: dict[str, Any], restored: dict[str, Any]
+    ) -> dict[str, object]:
+        report: dict[str, object] = {
+            "subject": subject,
+            "kind": kind,
+            "live": live,
+            "restored": restored,
+            "returned": live["status"] == "NOT_DETECTED" and restored["status"] == "PRESENT",
+        }
+        if kind == "qdrant" and live.get("count", 21) <= 20 and "ids" in restored:
+            seen = set(live["ids"])
+            report["reappeared_sample_ids"] = [
+                point for point in restored["ids"] if point not in seen
+            ]
+        return report
+
+    def check_qdrant_schema(self, target: QdrantTarget) -> None:
+        schema = target.query().get("payload_schema")
+        field = schema.get(self.payload_field) if isinstance(schema, dict) else None
+        if not isinstance(field, dict) or field.get("data_type") != self.subject_type:
+            raise StoreError("Проверьте имя и тип индекса поля ID в настройках коллекции Qdrant.")
+
+    def _qdrant_stage(self, target: QdrantTarget, value: str | int) -> dict[str, Any]:
+        filter_value = {"must": [{"key": self.payload_field, "match": {"value": value}}]}
+        self.check_qdrant_schema(target)
+        found = target.query("/points/count?timeout=5", exact=True, filter=filter_value).get(
+            "count"
+        )
+        page = target.query(
+            "/points/scroll?timeout=5&consistency=all",
+            limit=20,
+            filter=filter_value,
+            with_payload=False,
+            with_vector=False,
+        ).get("points")
+        if (
+            type(found) is not int
+            or found < 0
+            or not isinstance(page, list)
+            or len(page) != min(found, 20)
+            or any(
+                not isinstance(point, dict) or type(point.get("id")) not in {int, str}
+                for point in page
+            )
+        ):
+            raise StoreError("Число точек и выборка расходятся. Повторите проверку.")
+        return {
+            "status": "PRESENT" if found else "NOT_DETECTED",
+            "count": found,
+            "ids": [str(point["id"]) for point in page],
+            "collection": target.collection,
+            "payload_field": self.payload_field,
+            "subject_type": self.subject_type,
+        }
+
+
+def _number(value: Any) -> bool:
+    return type(value) in {int, float} and abs(value) <= 1e100 and isfinite(value)
+
+
+def _load_probes(path: Path | None, subject: str) -> list[dict[str, Any]]:
+    try:
+        assert path is not None
+        subjects = _read_json(path)
+        if not isinstance(subjects, dict):
+            raise ValueError
+        rows = subjects.get(subject)
+        if rows is None:
+            raise StoreError("Файл тестов модели не содержит примеров для этого ID.")
+        if not isinstance(rows, list) or not 2 <= len(rows) <= 20:
+            raise ValueError
+        names = set()
+        roles = set()
+        for row in rows:
+            if (
+                not isinstance(row, dict)
+                or set(row) != {"name", "role", "input", "rule", "value"}
+                or not isinstance(row["name"], str)
+                or not 1 <= len(row["name"]) <= 80
+                or row["name"] in names
+                or row["role"] not in ("subject", "control")
+                or row["rule"] not in ("equals", "contains", "at_least", "at_most")
+            ):
+                raise ValueError
+            names.add(row["name"])
+            roles.add(row["role"])
+            value = row["value"]
+            if row["rule"] in ("at_least", "at_most"):
+                if not _number(value):
+                    raise ValueError
+            elif not isinstance(value, str) or not 1 <= len(value) <= 500:
+                raise ValueError
+        if roles != {"subject", "control"}:
+            raise ValueError
+        json.dumps(rows, allow_nan=False)
+    except (OSError, ValueError, RecursionError) as error:
+        if isinstance(error, StoreError):
+            raise
+        raise StoreError("Файл тестов модели недоступен или содержит неправильные тесты.") from None
+    return rows
+
+
+def panel_model_probe(
+    name: str, role: str, rule: str, value: str, text: str, kind: str
+) -> dict[str, Any]:
+    if rule not in {"equals", "contains", "at_least", "at_most"} or not text or len(text) > 8192:
+        raise ValueError
+    if rule in {"at_least", "at_most"}:
+        threshold: str | float = float(value.replace(",", "."))
+        if not _number(threshold):
+            raise ValueError
+    else:
+        threshold = value
+        if not 1 <= len(value) <= 500:
+            raise ValueError
+    if kind == "text":
+        model_input: str | list[float] = text
+    elif kind == "numbers":
+        model_input = [float(item.strip()) for item in text.split(",")]
+        if not all(_number(item) for item in model_input):
+            raise ValueError
+    else:
+        raise ValueError
+    return {"name": name, "role": role, "rule": rule, "value": threshold, "input": model_input}
+
+
+def _matched(prediction: Any, probe: dict[str, Any]) -> bool:
+    expected = probe["value"]
+    if probe["rule"] in ("equals", "contains") and isinstance(prediction, str):
+        return prediction == expected if probe["rule"] == "equals" else expected in prediction
+    if probe["rule"] in ("at_least", "at_most") and _number(prediction):
+        return bool(
+            prediction >= expected if probe["rule"] == "at_least" else prediction <= expected
+        )
+    raise StoreError("Тип ответа модели не подходит к условию теста.")
+
+
+def _model_stage(target: ModelTarget, probes: list[dict[str, Any]]) -> dict[str, Any]:
+    result = _service_json(
+        target.endpoint,
+        "Authorization",
+        target.key,
+        {"inputs": [probe["input"] for probe in probes]},
+    )
+    predictions = result.get("predictions")
+    version = result.get("model_version")
+    if (
+        not isinstance(version, str)
+        or not 1 <= len(version.strip()) <= 120
+        or not isinstance(predictions, list)
+        or len(predictions) != len(probes)
+        or not all(
+            _number(value) or (isinstance(value, str) and len(value) <= 1000)
+            for value in predictions
+        )
+    ):
+        raise StoreError("API модели должно вернуть версию и по одному ответу на каждый тест.")
+    rows = [
+        {
+            "name": probe["name"],
+            "role": probe["role"],
+            "rule": probe["rule"],
+            "value": probe["value"],
+            "prediction": prediction,
+            "matched": _matched(prediction, probe),
+        }
+        for probe, prediction in zip(probes, predictions, strict=True)
+    ]
+    hits = sum(row["matched"] for row in rows if row["role"] == "subject")
+    controls = [row for row in rows if row["role"] == "control"]
+    return {
+        "status": "PRESENT"
+        if hits
+        else "NOT_DETECTED"
+        if all(row["matched"] for row in controls)
+        else "UNVERIFIED",
+        "version": version,
+        "hits": hits,
+        "probes": rows,
+        "controls_passed": sum(row["matched"] for row in controls),
+        "controls_total": len(controls),
+    }
+
+
+def _stage_rows(group: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    rows = []
+    for name in _STAGES:
+        row = group.get(name)
+        if not isinstance(row, dict):
+            raise ValueError("Configure both live and restored targets.")
+        rows.append((name, row))
+    return rows
+
+
+def load_external_audit(path: Path) -> ExternalAudit:
+    data = _read_json(path)
+    if not isinstance(data, dict) or not data or set(data) - {"qdrant", "model"}:
+        raise ValueError("Audit configuration must contain qdrant, model or both.")
+    qdrant = {}
+    model = {}
+    payload_field = ""
+    subject_type = ""
+    probe_file = None
+    if "qdrant" in data:
+        group = data["qdrant"]
+        if not isinstance(group, dict) or set(group) != {"payload_field", "subject_type", *_STAGES}:
+            raise ValueError("Qdrant requires payload_field, subject_type, live and restored.")
+        payload_field = group["payload_field"]
+        subject_type = group["subject_type"]
+        if (
+            not isinstance(payload_field, str)
+            or not re.fullmatch(r"[A-Za-z0-9_.\[\]-]{1,128}", payload_field)
+            or subject_type not in ("keyword", "integer")
+        ):
+            raise ValueError("Set the Qdrant payload field and its type (keyword or integer).")
+        for name, row in _stage_rows(group):
+            if not {"url", "collection"} <= row.keys() or set(row) - {
+                "url",
+                "collection",
+                "key_env",
+            }:
+                raise ValueError("Qdrant target requires url, collection and optional key_env.")
+            collection = row["collection"]
+            if not isinstance(collection, str) or not re.fullmatch(
+                r"[A-Za-z0-9_-]{1,128}", collection
+            ):
+                raise ValueError("Use a plain Qdrant collection name.")
+            qdrant[name] = QdrantTarget(_endpoint(row["url"], base=True), collection, _secret(row))
+        if qdrant["live"].collection == qdrant["restored"].collection and (
+            qdrant["live"].base == qdrant["restored"].base
+        ):
+            raise ValueError("Use a separate restored Qdrant collection or server.")
+    if "model" in data:
+        group = data["model"]
+        if not isinstance(group, dict) or set(group) != {"probes", *_STAGES}:
+            raise ValueError("Model requires probes, live and restored.")
+        if not isinstance(group["probes"], str) or not group["probes"]:
+            raise ValueError("Set a path to the model probe JSON.")
+        probe_file = path.parent / group["probes"]
+        for name, row in _stage_rows(group):
+            if "url" not in row or set(row) - {"url", "key_env"}:
+                raise ValueError("Model target requires url and optional key_env.")
+            model[name] = ModelTarget(_endpoint(row["url"], base=False), _secret(row))
+        if model["live"].endpoint == model["restored"].endpoint:
+            raise ValueError("Use distinct endpoints for the current and restored model.")
+    return ExternalAudit(qdrant, payload_field, subject_type, model, probe_file)

@@ -1,0 +1,245 @@
+"""Command line and browser entry points for explicitly registered external storage."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import webbrowser
+from http import HTTPStatus
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Lock
+from typing import BinaryIO
+from urllib.parse import urlencode
+
+from erasemap.live_audit_panel import MODEL_FIELDS, PROBE_FIELDS, QDRANT_FIELDS, AuditPanel
+from erasemap.live_derived_demo import model_comparison, vector_comparison
+from erasemap.live_external_audit import ExternalAudit, load_external_audit
+from erasemap.live_recovery_demo import PopulationDemo
+from erasemap.live_research_demo import signed_demo, temporal_demo
+from erasemap.live_stores import (
+    Store,
+    StoreError,
+    execute,
+    inspect,
+    load_stores,
+    prepare,
+    preview,
+    valid_subject,
+)
+from erasemap.workspace_dashboard import serve_dashboard
+
+
+def add_live_stores_command(
+    commands: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> None:
+    group = commands.add_parser("live", help="inspect connected PostgreSQL, SQLite and Redis")
+    group.add_argument("--config", type=Path)
+    actions = group.add_subparsers(dest="live_action", required=True)
+    for verb in ("inspect", "prepare", "execute"):
+        command = actions.add_parser(verb)
+        command.add_argument("subject")
+        if verb == "execute":
+            command.add_argument("--plan", required=True)
+    dashboard = actions.add_parser("dashboard")
+    dashboard.add_argument("--open", action="store_true")
+    dashboard.add_argument("--port", type=int, default=0)
+    dashboard.add_argument("--enable-delete", action="store_true")
+    dashboard.add_argument("--population-demo", action="store_true")
+    dashboard.add_argument("--demo-archives", type=Path)
+    dashboard.add_argument("--audit-config", type=Path)
+    group.set_defaults(handler=run_live_stores)
+
+
+def run_live_stores(args: argparse.Namespace) -> int:
+    action = args.live_action
+    if action == "dashboard":
+        return launch_dashboard(args)
+    if args.config is None:
+        raise ValueError("Specify --config for storage operations.")
+    stores = load_stores(args.config)
+    if action == "inspect":
+        result = inspect(stores, args.subject)
+    elif action == "prepare":
+        result = prepare(stores, args.subject)
+    else:
+        valid_subject(args.subject)
+        if not sys.stdin.isatty():
+            raise ValueError("Use an interactive terminal for confirmation.")
+        preview = prepare(stores, args.subject)
+        if preview["plan_digest"] != args.plan or preview["unavailable_stores"]:
+            raise ValueError("Plan changed or a store is unavailable. Prepare it again.")
+        if not any(row["count"] and row["allow_delete"] for row in preview["stores"]):
+            raise ValueError("The plan has no enabled deletions.")
+        print(json.dumps(preview, ensure_ascii=False, indent=2), file=sys.stderr)
+        print(f"Type DELETE {args.subject} to apply this plan.", file=sys.stderr)
+        if sys.stdin.readline().rstrip("\r\n") != f"DELETE {args.subject}":
+            raise ValueError("Confirmation did not match.")
+        result = execute(stores, args.subject, args.plan)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return int(
+            any("error" in change for change in result["changes"])
+            or result["after"]["status"] != "ABSENT_IN_REGISTERED_STORES"
+        )
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return int(action == "inspect" and result["status"] != "ABSENT_IN_REGISTERED_STORES")
+
+
+def launch_dashboard(args: argparse.Namespace) -> int:
+    audit = (
+        load_external_audit(args.audit_config)
+        if getattr(args, "audit_config", None) is not None
+        else None
+    )
+    stores = load_stores(args.config) if args.config is not None else ()
+    if args.demo_archives is None:
+        return _serve(args, stores, None, audit)
+    if not args.population_demo or not stores:
+        raise ValueError("Recovery archives are available in the population demonstration.")
+    with TemporaryDirectory(prefix="erasemap-population-") as directory:
+        demo = PopulationDemo(args.demo_archives, stores, Path(directory))
+        return _serve(args, stores, demo, audit)
+
+
+def _serve(
+    args: argparse.Namespace,
+    stores: tuple[Store, ...],
+    demo: PopulationDemo | None,
+    audit: ExternalAudit | None = None,
+) -> int:
+    if not 0 <= args.port <= 65535:
+        raise ValueError("Dashboard port must be between 0 and 65535.")
+
+    write_lock = Lock()
+    routes = {"/api/inspect": ("subject",), "/api/preview": ("subject", "store")} if stores else {}
+    if args.enable_delete and any(store.allow_delete for store in stores):
+        routes["/api/prepare"] = ("subject",)
+        routes["/api/delete"] = ("subject", "digest", "confirmation")
+
+    guarded_routes = {"/api/delete"}
+    external = AuditPanel(audit)
+    panel_routes = {
+        "/api/audit-connect-qdrant": (QDRANT_FIELDS, external.connect_qdrant),
+        "/api/audit-connect-model": (MODEL_FIELDS, external.connect_model),
+        "/api/audit-probes": (PROBE_FIELDS, external.save_probes),
+    }
+    routes.update({name: fields for name, (fields, _) in panel_routes.items()})
+    routes.update(
+        {
+            "/api/audit-options": (),
+            "/api/audit-qdrant": ("subject",),
+            "/api/audit-model": ("subject",),
+            "/api/audit-restore-model": ("subject", "checkpoint"),
+        }
+    )
+    guarded_routes.update((*panel_routes, "/api/audit-restore-model"))
+    if demo:
+        routes.update(
+            {
+                "/api/reset": ("confirmation",),
+                "/api/recover": ("subject", "scenario"),
+                "/api/model": ("scenario",),
+                "/api/signed": ("scenario",),
+                "/api/vector": ("subject",),
+                "/api/learning": ("subject",),
+            }
+        )
+        guarded_routes.add("/api/reset")
+
+    def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
+        if target.startswith("/api/audit-"):
+            with external.lock:
+                if target in panel_routes:
+                    return panel_routes[target][1](arguments)
+                if target == "/api/audit-options":
+                    return external.options()
+                if target == "/api/audit-restore-model":
+                    return external.restore_model(arguments["subject"], arguments["checkpoint"])
+                return external.compare(arguments["subject"], target.removeprefix("/api/audit-"))
+        if demo is None:
+            return dispatch(target, arguments, stores)
+        with write_lock:
+            if target == "/api/reset":
+                if arguments["confirmation"] != "reset":
+                    raise StoreError("Confirmation did not match.")
+                demo.reset()
+                return {"reset": True}
+            if target == "/api/recover":
+                return demo.recover(
+                    arguments["subject"], missing=arguments["scenario"] == "missing"
+                )
+            if target == "/api/model":
+                return temporal_demo()
+            if target == "/api/signed":
+                return signed_demo(demo.root)
+            if target in {"/api/vector", "/api/learning"}:
+                subject = arguments["subject"].upper()
+                valid_subject(subject)
+                before, after = demo.population_comparison(subject)
+                compare = vector_comparison if target == "/api/vector" else model_comparison
+                return compare(subject, before, after)
+            return dispatch(target, arguments, demo.active)
+
+    def dispatch(
+        target: str,
+        arguments: dict[str, str],
+        active: tuple[Store, ...],
+    ) -> dict[str, object]:
+        subject = arguments["subject"]
+        if target == "/api/preview":
+            return preview(active, subject, arguments["store"])
+        if target == "/api/prepare":
+            return prepare(active, subject)
+        if target == "/api/delete":
+            if arguments["confirmation"] != subject:
+                raise StoreError("Confirmation did not match.")
+            if demo is not None:
+                return demo.delete(subject, arguments["digest"])
+            with write_lock:
+                return execute(active, subject, arguments["digest"])
+        return {
+            **inspect(active, subject),
+            "delete_enabled": "/api/delete" in routes,
+            "recovery_ready": demo is not None and subject in demo.completed,
+        }
+
+    def map_error(error: Exception) -> tuple[HTTPStatus, str] | None:
+        if isinstance(error, StoreError):
+            return HTTPStatus.CONFLICT, str(error)
+        return None
+
+    def restore_snapshot(subject: str, snapshot: BinaryIO, size: int) -> dict[str, object]:
+        with external.lock:
+            return external.restore_qdrant(subject, snapshot, size)
+
+    server, origin, token = serve_dashboard(
+        args.port,
+        ".",
+        {
+            "/": ("live_dashboard_assets/index.html", "text/html; charset=utf-8"),
+            "/app.js": ("live_dashboard_assets/app.js", "text/javascript; charset=utf-8"),
+            "/app.css": ("workspace_dashboard_assets/app.css", "text/css; charset=utf-8"),
+            "/live.css": ("live_dashboard_assets/app.css", "text/css; charset=utf-8"),
+        },
+        routes,
+        operate,
+        origin_required=frozenset(guarded_routes),
+        error_handler=map_error,
+        body_limits={name: 128 * 1024 for name in panel_routes},
+        snapshot_upload=restore_snapshot,
+    )
+    with server:
+        fragment = {"token": token}
+        if args.population_demo:
+            fragment.update(dataset="population", recovery=str(int(demo is not None)))
+        fragment.update(audit="1", stores=str(int(bool(stores))))
+        address = f"{origin}/#{urlencode(fragment) if len(fragment) > 1 else token}"
+        print(address, flush=True)
+        if args.open:
+            webbrowser.open(address)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+    return 0

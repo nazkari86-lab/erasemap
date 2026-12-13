@@ -1,0 +1,28 @@
+{
+  "stores": [
+    {
+      "name": "profiles",
+      "kind": "postgresql",
+      "dsn_env": "ERASEMAP_POSTGRES_URL",
+      "schema": "public",
+      "table": "profiles",
+      "subject_column": "user_id",
+      "allow_delete": false
+    },
+    {
+      "name": "history",
+      "kind": "sqlite",
+      "path": "existing-app.sqlite",
+      "table": "events",
+      "subject_column": "user_id",
+      "allow_delete": false
+    },
+    {
+      "name": "cache",
+      "kind": "redis",
+      "url_env": "ERASEMAP_REDIS_URL",
+      "key": "profile:{subject}",
+      "allow_delete": false
+    }
+  ]
+}

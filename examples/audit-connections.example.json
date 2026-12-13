@@ -1,0 +1,19 @@
+{
+  "qdrant": {
+    "payload_field": "subject_id",
+    "subject_type": "keyword",
+    "live": {
+      "url": "http://127.0.0.1:6333",
+      "collection": "documents_live"
+    },
+    "restored": {
+      "url": "http://127.0.0.1:6333",
+      "collection": "documents_restored"
+    }
+  },
+  "model": {
+    "probes": "model-probes.example.json",
+    "live": {"url": "http://127.0.0.1:8001/predict"},
+    "restored": {"url": "http://127.0.0.1:8002/predict"}
+  }
+}

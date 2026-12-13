@@ -1,0 +1,652 @@
+'use strict';
+
+const get = (id) => document.getElementById(id);
+const stored = 'erasemap.live.capability';
+const fragment = new URLSearchParams(location.hash.slice(1));
+const initial = location.hash.slice(1);
+const dataset = fragment.get('dataset');
+const value = fragment.get('token') ?? initial;
+let token = /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
+let population = dataset === 'population';
+let recoveryEnabled = fragment.get('recovery') === '1';
+let auditEnabled = fragment.get('audit') === '1';
+let storesEnabled = fragment.get('stores') !== '0';
+try {
+  if (token) {
+    sessionStorage.setItem(stored, token);
+    sessionStorage.setItem(stored + '.population', String(population));
+    sessionStorage.setItem(stored + '.recovery', String(recoveryEnabled));
+    sessionStorage.setItem(stored + '.audit', String(auditEnabled));
+    sessionStorage.setItem(stored + '.stores', String(storesEnabled));
+  } else {
+    token = sessionStorage.getItem(stored);
+    population = sessionStorage.getItem(stored + '.population') === 'true';
+    recoveryEnabled = sessionStorage.getItem(stored + '.recovery') === 'true';
+    auditEnabled = sessionStorage.getItem(stored + '.audit') === 'true';
+    storesEnabled = sessionStorage.getItem(stored + '.stores') !== 'false';
+  }
+} catch {
+  // The current tab can still use the capability received in its initial URL.
+}
+if (initial && initial !== 'main') history.replaceState(null, '', location.pathname);
+
+let current = null;
+let lastDeletion = null;
+let recovery = null;
+let model = null;
+let signed = null;
+const derived = {vector: null, learning: null};
+let plan = null;
+let busy = false;
+const form = get('lookup');
+const input = get('subject');
+const dialog = get('confirm');
+const labels = {
+  ABSENT_IN_REGISTERED_STORES: ['success', 'В подключённых хранилищах записи не найдены.'],
+  UNVERIFIED: ['warning', 'Часть хранилищ недоступна. Проверка неполная.'],
+  PRESENT: ['danger', 'В подключённых хранилищах остались записи.'],
+};
+const errors = {
+  'Use a subject ID of 1 to 128 safe ASCII characters.': 'Проверьте ID. Допустимы латинские буквы, цифры и символы . _ : @ + -',
+  'Plan changed. Inspect the current counts and prepare a new plan.': 'Данные изменились. Проверьте их и подготовьте новый план.',
+  'Resolve unavailable stores before executing.': 'Сначала восстановите доступ к хранилищам.',
+  'Delete this country in the current session before running recovery.': 'Сначала удалите записи выбранной страны в этой сессии.',
+  'The working stores no longer have zero rows for this country.': 'Записи уже есть в рабочей базе. Повторите проверку.',
+  'Could not reset from the verified archives.': 'Не удалось начать заново. Проверьте исходные архивы.',
+  'Could not read the verified population archive.': 'Не удалось открыть проверенный архив населения.',
+  'No population data for this country code.': 'Данных для этого кода страны нет. Выберите один из пяти кодов вверху.',
+  'This SQLite build does not support R*Tree.': 'В установленной версии SQLite отсутствует поддержка R*Tree.',
+  'Not enough retained data for the comparison.': 'Для сравнения недостаточно данных других стран.',
+  'Not enough training or evaluation data for the comparison.': 'Для обучения или оценки модели недостаточно данных.',
+  'Confirmation did not match.': 'Введённый код не совпал.',
+};
+const columns = { country_code: 'Код страны', country_name: 'Страна', year: 'Год', population: 'Население' };
+const number = new Intl.NumberFormat('ru-RU');
+const metric = new Intl.NumberFormat('ru-RU', {minimumFractionDigits: 3, maximumFractionDigits: 3});
+
+if (!storesEnabled) {
+  document.querySelector('h1').textContent = 'Проверка после удаления и восстановления';
+  get('intro-text').textContent = 'Сравните рабочую систему с отдельно восстановленной копией.';
+  form.hidden = true;
+} else if (population) {
+  get('intro-text').textContent = 'Открытые данные Всемирного банка о населении Центральной Азии.';
+  get('subject-label').textContent = 'Код страны';
+  get('subject-hint').hidden = false;
+  input.setAttribute('aria-describedby', 'subject-hint');
+  input.value = 'KAZ';
+}
+
+function showError(message) {
+  get('error').textContent = message;
+  get('error').hidden = false;
+}
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
+if (recoveryEnabled) {
+  get('restart').hidden = false;
+  get('research').hidden = false;
+  get('derived').hidden = false;
+}
+
+async function request(action, body) {
+  const response = await fetch(`/api/${action}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(180000),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(errors[data.error] ??
+    (action.startsWith('audit-') && response.status === 409 ? data.error : null) ??
+    'Операция не завершилась. Повторите проверку.');
+  return data;
+}
+
+async function run(message, operation) {
+  if (busy || !token) return;
+  busy = true;
+  for (const button of document.querySelectorAll('button')) button.disabled = true;
+  get('error').hidden = true;
+  get('progress').textContent = message;
+  get('progress').hidden = false;
+  try {
+    await operation();
+  } catch (error) {
+    showError(error.message || 'EraSeMap не ответил.');
+  } finally {
+    busy = false;
+    get('progress').hidden = true;
+    for (const button of document.querySelectorAll('button')) button.disabled = false;
+  }
+}
+
+function render() {
+  const [tone, verdict] = labels[current.status];
+  get('summary').dataset.tone = tone;
+  const affected = lastDeletion?.changes.reduce((sum, change) => sum + (change.deleted ?? 0), 0);
+  const partial = lastDeletion?.changes.some(change => change.error);
+  const outcome = lastDeletion ? `Удалено записей: ${affected}. ${verdict}` : verdict;
+  get('outcome').textContent = outcome + (partial ? ' Часть операций завершилась ошибкой.' : '');
+  get('before-label').hidden = !lastDeletion;
+  get('count-label').textContent = lastDeletion ? 'Осталось' : 'Найдено';
+  get('prepare').hidden = !current.delete_enabled || current.unavailable_stores > 0 ||
+    !current.stores.some(store => store.allow_delete && store.count > 0);
+  get('rows').replaceChildren(...current.stores.map(storage => {
+    const row = document.createElement('tr');
+    const name = element('th', storage.label);
+    name.scope = 'row';
+    if (!population) {
+      const scope = element('small', `${storage.kind} · ${storage.scope}`);
+      scope.className = 'store-scope';
+      name.append(scope);
+    }
+    const failure = storage.error || lastDeletion?.changes.find(change => change.name === storage.name)?.error;
+    if (failure) {
+      const message = element('small', failure);
+      message.className = 'store-scope';
+      name.append(message);
+    }
+    if (storage.preview_enabled && storage.count !== null) {
+      const button = element('button', 'Посмотреть записи');
+      button.className = 'button button--text';
+      button.setAttribute('aria-label', `Посмотреть записи: ${storage.label}`);
+      button.addEventListener('click', () => viewDetails(storage));
+      name.append(button);
+    }
+    row.append(name);
+    if (lastDeletion) {
+      row.append(element('td', String(lastDeletion.before.stores.find(s => s.name === storage.name).count)));
+    }
+    row.append(element('td', storage.count === null ? 'Недоступно' : String(storage.count)));
+    return row;
+  }));
+  get('result').hidden = false;
+  get('summary').hidden = false;
+  get('details').hidden = true;
+  get('recovery').hidden = !recoveryEnabled || !current.recovery_ready;
+  get('recovery-result').hidden = !recovery;
+  get('summary').focus();
+}
+
+function viewDetails(storage) {
+  run('Загружаем записи…', async () => {
+    const details = await request('preview', {subject: current.subject, store: storage.name});
+    get('details-heading').textContent = `Записи ${current.subject} · ${storage.label}`;
+    get('details-note').textContent = details.truncated ? 'Показаны первые 50 записей.' :
+      details.rows.length ? `Показано записей: ${details.rows.length}.` : 'Строк для этого кода нет.';
+    const header = document.createElement('tr');
+    for (const column of details.columns) {
+      const th = element('th', columns[column] ?? column);
+      th.scope = 'col';
+      header.append(th);
+    }
+    get('detail-columns').replaceChildren(header);
+    get('detail-rows').replaceChildren(...details.rows.map(record => {
+      const row = document.createElement('tr');
+      record.forEach((v, i) => {
+        row.append(element('td', details.columns[i] === 'population' ? number.format(v) : v ?? '—'));
+      });
+      return row;
+    }));
+    get('details').hidden = false;
+    get('details').focus();
+  });
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  run('Проверяем хранилища…', async () => {
+    current = await request('inspect', {subject: selectedSubject()});
+    lastDeletion = null;
+    recovery = null;
+    render();
+  });
+});
+
+get('prepare').addEventListener('click', () => {
+  run('Готовим план…', async () => {
+    plan = await request('prepare', {subject: current.subject});
+    const targets = plan.stores.filter(store => store.allow_delete && store.count > 0);
+    if (plan.unavailable_stores || !targets.length) {
+      current = {...plan, delete_enabled: true};
+      render();
+      showError('План изменился. Проверьте текущее состояние.');
+      return;
+    }
+    get('plan-message').textContent = population
+      ? 'Удаление применяется к рабочим копиям, перечисленным ниже.'
+      : 'Из перечисленных хранилищ будут удалены записи выбранного ID.';
+    get('plan-rows').replaceChildren(...targets.map(
+      item => element('li', `${item.label} · ${item.count}`)
+    ));
+    get('confirmation-label').textContent = `Для подтверждения введите ${plan.subject}`;
+    get('confirmation').value = '';
+    dialog.showModal();
+    get('confirmation').focus();
+  });
+});
+get('cancel').addEventListener('click', () => dialog.close());
+get('confirm-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const confirmation = get('confirmation').value.trim();
+  if (confirmation !== plan.subject) {
+    get('confirmation').setCustomValidity('Код должен совпадать с кодом в плане.');
+    get('confirmation').reportValidity();
+    return;
+  }
+  dialog.close();
+  run('Удаляем записи и проверяем результат…', async () => {
+    lastDeletion = await request('delete', {
+      subject: plan.subject, digest: plan.plan_digest, confirmation,
+    });
+    recovery = null;
+    const changed = lastDeletion.changes.some(item => item.deleted > 0);
+    current = {
+      ...lastDeletion.after, delete_enabled: true,
+      recovery_ready: changed && lastDeletion.after.status === 'ABSENT_IN_REGISTERED_STORES',
+    };
+    render();
+  });
+});
+get('confirmation').addEventListener('input', event => event.target.setCustomValidity(''));
+get('print').addEventListener('click', () => window.print());
+function downloadReport(report, filename) {
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}));
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+get('download').addEventListener('click', () => {
+  if (!current) return;
+  const report = {...(lastDeletion ?? current), recovery, model, signed};
+  for (const [name, result] of Object.entries(derived)) {
+    if (result?.subject === current.subject) report[name] = result;
+  }
+  downloadReport(report, 'erasemap-live-report.json');
+});
+
+function checkRecovery(scenario) {
+  run('Пробуем восстановить архивы…', async () => {
+    recovery = await request('recover', {subject: current.subject, scenario});
+    get('recovery-result').hidden = false;
+    const outcome = {
+      PASS: 'Обычное восстановление вернуло записи. С журналом они не вернулись.',
+      UNVERIFIED: 'Для всего реестра недостаточно данных.',
+      FAIL: 'После восстановления обнаружено расхождение.',
+    };
+    get('recovery-outcome').textContent = outcome[recovery.status];
+    get('recovery-outcome').dataset.tone = recovery.status === 'PASS' ? 'success' : 'warning';
+    get('recovery-progress').textContent =
+      `Проверено архивов: ${recovery.verified} из ${recovery.registered}. Удалений в журнале: ${recovery.journal_entries}.`;
+    get('recovery-rows').replaceChildren(...recovery.stores.map(result => {
+      const row = document.createElement('tr');
+      const th = element('th', result.label);
+      th.scope = 'row';
+      if (result.reason) {
+        const reason = element('small', result.reason);
+        reason.className = 'store-scope';
+        th.append(reason);
+      }
+      const saved = result.retained === undefined ? '—' : `${result.retained} из ${result.expected}`;
+      row.append(th, element('td', result.ordinary ?? '—'), element('td', result.protected ?? '—'),
+        element('td', saved));
+      return row;
+    }));
+    get('recovery').focus();
+  });
+}
+get('recover').addEventListener('click', () => checkRecovery('all'));
+get('missing').addEventListener('click', () => checkRecovery('missing'));
+
+get('restart').addEventListener('click', () => {
+  if (!window.confirm('Начать заново? Рабочие копии вернутся к исходным данным, а журнал этой сессии очистится.')) return;
+  run('Восстанавливаем исходное состояние…', async () => {
+    await request('reset', {confirmation: 'reset'});
+    current = await request('inspect', {subject: 'KAZ'});
+    input.value = 'KAZ';
+    lastDeletion = null;
+    recovery = null;
+    model = null;
+    signed = null;
+    clearDerived();
+    get('model-outcome').textContent = '';
+    get('signed-outcome').textContent = '';
+    render();
+  });
+});
+
+function selectedSubject() {
+  const subject = input.value.trim();
+  return population ? subject.toUpperCase() : subject;
+}
+
+function clearDerived() {
+  for (const name of Object.keys(derived)) {
+    derived[name] = null;
+    get(`${name}-result`).hidden = true;
+  }
+}
+
+input.addEventListener('input', clearDerived);
+
+function fillLedger(id, rows) {
+  get(id).replaceChildren(...rows.map(([label, ...values]) => {
+    const row = document.createElement('tr');
+    const heading = element('th', label);
+    heading.scope = 'row';
+    row.append(heading, ...values.map(value => element('td', value)));
+    return row;
+  }));
+}
+
+function renderVector(result) {
+  get('vector-outcome').textContent =
+    `${result.subject}: после удаления из таблицы в индексе осталось ${result.stale.target_points} векторов. После очистки — ${result.after.target_points}.`;
+  const labels = [
+    ['Строки страны в таблице', stage => stage.source_rows],
+    ['Векторы страны в индексе', stage => stage.target_points],
+    ['Запросы с результатом по стране', stage => `${stage.queries_with_target_hits} из ${stage.queries}`],
+    ['Всего векторов в индексе', stage => stage.points],
+  ];
+  const stages = [result.before, result.stale, result.after];
+  fillLedger('vector-rows', labels.map(([label, cell]) => [label, ...stages.map(cell)]));
+  const neighbors = stage => stage.latest_neighbors.map(hit => `${hit.country} ${hit.year}`).join(', ');
+  get('vector-neighbors').textContent =
+    `Запрос по ${result.subject} за ${result.latest_query_year} год. До очистки: ${neighbors(result.stale)}. После очистки: ${neighbors(result.after)}.`;
+}
+
+function renderLearning(result) {
+  get('learning-outcome').textContent =
+    `${result.subject}: старая модель сохранила прогнозы. После переобучения прогноз изменился в среднем на ${metric.format(result.mean_absolute_delta)} п. п.`;
+  const lastYear = result.target_test.at(-1).year;
+  const labels = [
+    ['Примеров в обучении', stage => stage.training_rows],
+    ['Примеров выбранной страны в обучении', stage => stage.target_training_rows],
+    [`Прогноз прироста за ${lastYear} год, %`, stage => metric.format(stage.predictions.at(-1))],
+    ['Средняя ошибка по другим странам, п. п.', stage => metric.format(stage.control_mae)],
+  ];
+  const stages = [result.before, result.stale, result.after];
+  fillLedger('learning-rows', labels.map(([label, cell]) => [label, ...stages.map(cell)]));
+  fillLedger('prediction-rows', result.target_test.map((sample, i) => [
+    sample.year, ...[sample.actual, result.before.predictions[i], result.after.predictions[i]]
+      .map(value => metric.format(value)),
+  ]));
+  get('learning-scope').textContent =
+    `Модель оценивает годовой прирост населения по году. Обучение: ${result.training_years.join('–')}. Проверка ошибки: ${result.control_test_rows} более поздних значений по другим странам. Вывод относится к этой модели и этим данным.`;
+}
+
+function checkDerived(name, message, renderResult) {
+  if (!input.reportValidity()) return;
+  const subject = selectedSubject();
+  run(message, async () => {
+    const result = await request(name, {subject});
+    if (selectedSubject() !== subject) return;
+    derived[name] = result;
+    renderResult(result);
+    const panel = get(`${name}-result`);
+    panel.hidden = false;
+    panel.focus();
+  });
+}
+get('vector').addEventListener('click', () =>
+  checkDerived('vector', 'Проверяем векторный поиск…', renderVector));
+get('learning').addEventListener('click', () =>
+  checkDerived('learning', 'Обучаем и сравниваем модели…', renderLearning));
+for (const name of Object.keys(derived)) {
+  get(`${name}-download`).addEventListener('click', () => {
+    const result = derived[name];
+    if (result) downloadReport(result, `erasemap-${name}-${result.subject}.json`);
+  });
+}
+
+get('model').addEventListener('click', () => {
+  run('Проверяем пути в модели…', async () => {
+    model = await request('model', {scenario: 'registered'});
+    const names = {'block-restore':'фильтровать восстановление', 'block-sync':'фильтровать синхронизацию',
+      'block-import':'фильтровать импорт', 'block-both':'фильтровать импорт и синхронизацию'};
+    const path = {'restore': 'архив → база', 'sync': 'база → кэш', 'import': 'выгрузка → кэш'};
+    get('model-outcome').textContent =
+      `В примере поиска одна проба различила два возможных пути. ` +
+      `Пути в модели: архив → база → кэш и выгрузка → кэш. Найден возврат: ${model.witness.map(id => path[id]).join(', ')}. ` +
+      `План: ${model.selected.map(id => names[id]).join(' и ')}. Минимальная цена: ${model.minimum_cost}. ` +
+      `Если свидетельства об импорте нет, вывод отложен.`;
+  });
+});
+get('signed').addEventListener('click', () => {
+  run('Восстанавливаем базу по подписанному журналу…', async () => {
+    signed = await request('signed', {scenario: 'offline'});
+    const removed = signed.removed.records;
+    const retained = signed.retained.records;
+    get('signed-outcome').textContent =
+      `Архив проверен по подписи журнала и контрольной сумме. После восстановления удалённых записей: ${removed}. Сохранено остальных: ${retained}.`;
+  });
+});
+
+if (!token) {
+  form.querySelector('button').disabled = true;
+  showError('Откройте полный адрес, который показал EraSeMap при запуске.');
+}
+
+const auditForm = get('audit-form');
+const auditSubject = get('audit-subject');
+const auditProgress = get('audit-progress');
+const auditResults = {qdrant: null, model: null};
+const auditStatus = {
+  PRESENT: 'Обнаружено',
+  NOT_DETECTED: 'Не обнаружено',
+  UNVERIFIED: 'Проверка неполная',
+};
+const auditMetric = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 8});
+
+function formatPrediction(value) {
+  return typeof value === 'number' ? auditMetric.format(value) : value;
+}
+
+function clearAudit() {
+  for (const kind of Object.keys(auditResults)) {
+    auditResults[kind] = null;
+    get(`audit-results-${kind}`).hidden = true;
+  }
+}
+
+function renderAudit(report) {
+  const {kind, live, restored, subject} = report;
+  const stages = [live, restored];
+  const notice = get(`audit-note-${kind}`);
+  const finding = kind === 'qdrant' ? 'точки' : 'ответы, совпавшие с условиями тестов';
+  notice.textContent = report.returned
+    ? `${subject}: в восстановленной версии снова обнаружены ${finding}.`
+    : `${subject}. Рабочая: ${auditStatus[live.status].toLowerCase()}. После восстановления: ${auditStatus[restored.status].toLowerCase()}.`;
+  if (report.live_stable === false) {
+    notice.textContent = `${subject}: рабочая версия изменилась или стала недоступна. Вывод о возврате отложен.`;
+  }
+  if (report.recovery) {
+    const restoredName = report.recovery.collection ?? report.recovery.checkpoint;
+    notice.textContent += kind === 'qdrant' ? ` Коллекция копии: ${restoredName}.` :
+      ` Запрошенная версия: ${restoredName}.`;
+  }
+  notice.dataset.tone = report.live_stable !== false &&
+    stages.every(stage => stage.status === 'NOT_DETECTED') ? 'success' : 'warning';
+  const base = [
+    ['Результат', ...stages.map(stage => stage.reason ?? auditStatus[stage.status])],
+    ['Проверено', ...stages.map(stage => new Date(stage.observed_at).toLocaleTimeString('ru-RU'))],
+  ];
+  if (kind === 'qdrant') {
+    fillLedger('audit-rows-qdrant', [
+      ...base,
+      ['Коллекция', ...stages.map(stage => stage.collection ?? '—')],
+      ['Найдено точек', ...stages.map(stage => stage.count ?? '—')],
+      ['ID точек (до 20)', ...stages.map(stage => stage.ids?.join(', ') || '—')],
+      ...(report.reappeared_sample_ids?.length
+        ? [['ID, появившиеся в выборке', '—', report.reappeared_sample_ids.join(', ')]] : []),
+    ]);
+    return;
+  }
+  fillLedger('audit-rows-model', [
+    ...base,
+    ['Версия', ...stages.map(stage => stage.version ?? '—')],
+    ['Совпадений по ID', ...stages.map(stage => stage.hits ?? '—')],
+    ['Пройдено контрольных тестов', ...stages.map(stage =>
+      stage.controls_total === undefined ? '—' : `${stage.controls_passed} из ${stage.controls_total}`)],
+  ]);
+  const sample = live.probes ?? restored.probes ?? [];
+  get('audit-probes').hidden = !sample.length;
+  fillLedger('audit-probe-rows', sample.map((probe, index) => [
+    probe.role === 'control' ? `Контроль · ${probe.name}` : probe.name,
+    ...stages.map(stage => {
+      const test = stage.probes?.[index];
+      return test ? `${formatPrediction(test.prediction)} · ${test.matched ? 'совпало' : 'без совпадения'}` : '—';
+    }),
+  ]));
+}
+
+async function auditRun(message, operation) {
+  if (auditForm.dataset.running === 'true') return;
+  auditForm.dataset.running = 'true';
+  get('external-audit').setAttribute('aria-busy', 'true');
+  auditSubject.readOnly = true;
+  auditProgress.hidden = false;
+  auditProgress.textContent = message;
+  try {
+    await operation();
+  } catch (error) {
+    auditProgress.textContent = error.message;
+  } finally {
+    delete auditForm.dataset.running;
+    get('external-audit').removeAttribute('aria-busy');
+    auditSubject.readOnly = false;
+  }
+}
+
+function showAuditResult(report) {
+  auditResults[report.kind] = report;
+  renderAudit(report);
+  const panel = get(`audit-results-${report.kind}`);
+  panel.hidden = false;
+  panel.focus();
+  auditProgress.hidden = true;
+}
+
+function applyAuditOptions(options) {
+  const description = [];
+  if (options.qdrant.length) description.push(`Qdrant: ${options.qdrant.join(' → ')} · поле ${options.payload_field}`);
+  if (options.model) description.push('Настройки модели сохранены');
+  get('audit-config-note').textContent = description.length
+    ? description.join('. ') + '.' : 'Подключите рабочую коллекцию или модель.';
+  get('audit-qdrant').hidden = !options.compare_qdrant;
+  get('audit-model').hidden = !options.compare_model;
+  get('audit-model-tests').hidden = !options.panel_probes;
+  get('audit-restore-qdrant-box').hidden = !options.qdrant.length;
+  get('audit-restore-model-box').hidden = !options.restore_model;
+  auditForm.hidden = !description.length;
+}
+
+for (const kind of ['qdrant', 'model']) {
+  const settingsForm = get(`${kind}-connect`);
+  settingsForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(settingsForm));
+    for (const [name, value] of Object.entries(fields)) fields[name] = value.trim();
+    auditRun('Подключаем…', async () => {
+      applyAuditOptions(await request(`audit-connect-${kind}`, fields));
+      for (const secret of settingsForm.querySelectorAll('input[type=password]')) secret.value = '';
+      clearAudit();
+      get(`${kind}-settings`).open = false;
+      auditProgress.textContent = kind === 'qdrant' ? 'Рабочая коллекция подключена.' :
+        'Настройки сохранены. Введите ID и сохраните тесты модели.';
+      auditSubject.focus();
+    });
+  });
+}
+
+auditSubject.addEventListener('input', clearAudit);
+get('audit-probe-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!auditSubject.reportValidity()) return;
+  const fields = Object.fromEntries(new FormData(event.currentTarget));
+  auditRun('Сохраняем тесты…', async () => {
+    await request('audit-probes', {...fields, subject: auditSubject.value.trim()});
+    clearAudit();
+    auditProgress.textContent = 'Тесты модели сохранены для этого ID.';
+    get('audit-model-tests').open = false;
+  });
+});
+
+auditForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const action = event.submitter;
+  if (!action || action.hidden) return;
+  const kind = action.id === 'audit-qdrant' ? 'qdrant' : 'model';
+  auditRun('Проверяем обе версии…', async () => {
+    clearAuditKind(kind);
+    showAuditResult(await request(`audit-${kind}`, {subject: auditSubject.value.trim()}));
+  });
+});
+
+function clearAuditKind(kind) {
+  auditResults[kind] = null;
+  get(`audit-results-${kind}`).hidden = true;
+}
+
+get('audit-restore-qdrant').addEventListener('click', () => {
+  if (!auditSubject.reportValidity()) return;
+  const file = get('audit-snapshot').files[0];
+  if (!file || !file.size || file.size > 2 * 1024**3) {
+    auditProgress.hidden = false;
+    auditProgress.textContent = 'Выберите файл снимка размером до 2 ГиБ.';
+    return;
+  }
+  auditRun('Загружаем снимок и проверяем новую коллекцию…', async () => {
+    clearAuditKind('qdrant');
+    const response = await fetch('/api/audit-restore-qdrant', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/octet-stream',
+        'X-EraSeMap-Subject': auditSubject.value.trim(),
+      },
+      body: file,
+    });
+    const report = await response.json();
+    if (!response.ok) throw new Error(response.status === 409 ? report.error : 'Загрузка снимка не завершилась.');
+    applyAuditOptions(await request('audit-options', {}));
+    showAuditResult(report);
+  });
+});
+
+get('audit-restore-model').addEventListener('click', () => {
+  if (!auditSubject.reportValidity()) return;
+  const checkpoint = get('audit-checkpoint').value.trim();
+  if (!checkpoint) {
+    auditProgress.hidden = false;
+    auditProgress.textContent = 'Укажите ID сохранённой версии.';
+    get('audit-checkpoint').focus();
+    return;
+  }
+  auditRun('Восстанавливаем модель и запускаем тесты…', async () => {
+    clearAuditKind('model');
+    const report = await request('audit-restore-model', {subject: auditSubject.value.trim(), checkpoint});
+    applyAuditOptions(await request('audit-options', {}));
+    showAuditResult(report);
+  });
+});
+
+for (const kind of Object.keys(auditResults)) {
+  get(`audit-download-${kind}`).addEventListener('click', () => {
+    const report = auditResults[kind];
+    if (report) downloadReport(report, `erasemap-${kind}-audit.json`);
+  });
+}
+
+if (auditEnabled && token) {
+  if (population) auditSubject.value = input.value;
+  request('audit-options', {}).then(applyAuditOptions).catch(error => {
+    get('audit-config-note').textContent = error.message;
+  });
+}

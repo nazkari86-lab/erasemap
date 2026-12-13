@@ -41,6 +41,8 @@ enabled plan and checks the observed result again.
 The same dashboard can compare exact subject matches in two Qdrant collections and run
 identical prediction tests against current and restored model deployments.
 [Connection and recovery audit guide](docs/LIVE_QDRANT_MODEL_RU.md)
+For a configured SQLite table, upload a standalone backup to compare subject row keys against
+the live table and see which rows the copy would bring back. [SQLite guide](docs/LIVE_STORAGE_RU.md)
 
 ## Work with a local workspace
 

@@ -12,6 +12,7 @@ let recoveryEnabled = fragment.get('recovery') === '1';
 let auditEnabled = fragment.get('audit') === '1';
 let storesEnabled = fragment.get('stores') !== '0';
 let fullComparisonEnabled = fragment.get('full_comparison') === '1';
+let sqliteCopyEnabled = fragment.get('sqlite_copy') === '1';
 try {
   if (token) {
     sessionStorage.setItem(stored, token);
@@ -20,6 +21,7 @@ try {
     sessionStorage.setItem(stored + '.audit', String(auditEnabled));
     sessionStorage.setItem(stored + '.stores', String(storesEnabled));
     sessionStorage.setItem(stored + '.fullComparison', String(fullComparisonEnabled));
+    sessionStorage.setItem(stored + '.sqliteCopy', String(sqliteCopyEnabled));
   } else {
     token = sessionStorage.getItem(stored);
     population = sessionStorage.getItem(stored + '.population') === 'true';
@@ -27,6 +29,7 @@ try {
     auditEnabled = sessionStorage.getItem(stored + '.audit') === 'true';
     storesEnabled = sessionStorage.getItem(stored + '.stores') !== 'false';
     fullComparisonEnabled = sessionStorage.getItem(stored + '.fullComparison') === 'true';
+    sqliteCopyEnabled = sessionStorage.getItem(stored + '.sqliteCopy') === 'true';
   }
 } catch {
   // The current tab can still use the capability received in its initial URL.
@@ -43,6 +46,7 @@ let signed = null;
 let checkpointDemo = null;
 let recoveryComparison = null;
 let fullComparisonFiles = null;
+let sqliteCopy = null;
 const derived = {vector: null, learning: null};
 let plan = null;
 let busy = false;
@@ -335,6 +339,7 @@ get('restart').addEventListener('click', () => {
     model = null;
     signed = null;
     clearDerived();
+    clearSqliteCopy();
     get('model-outcome').textContent = '';
     get('signed-outcome').textContent = '';
     render();
@@ -357,6 +362,14 @@ function clearDerived() {
 }
 
 input.addEventListener('input', clearDerived);
+function clearSqliteCopy() {
+  sqliteCopy = null;
+  get('sqlite-copy-result').hidden = true;
+  renderCase();
+}
+input.addEventListener('input', clearSqliteCopy);
+get('sqlite-copy-store').addEventListener('change', clearSqliteCopy);
+get('sqlite-copy-file').addEventListener('change', clearSqliteCopy);
 input.addEventListener('input', renderCase);
 
 function fillLedger(id, rows) {
@@ -369,6 +382,64 @@ function fillLedger(id, rows) {
   }));
 }
 
+if (sqliteCopyEnabled && token) {
+  request('sqlite-copy-options', {}).then(({stores}) => {
+    get('sqlite-copy-store').replaceChildren(...stores.map(store => {
+      const option = element('option', `${store.label} · ${store.table}`);
+      option.value = store.name;
+      return option;
+    }));
+    get('sqlite-copy').hidden = !stores.length;
+  }).catch(error => showError(error.message));
+}
+get('sqlite-copy-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!input.reportValidity()) return;
+  const subject = selectedSubject();
+  const file = get('sqlite-copy-file').files[0];
+  const store = get('sqlite-copy-store').value;
+  if (!file || !store) return;
+  if (file.size > 256 * 1024 ** 2) {
+    showError('Файл копии превышает 256 МиБ.');
+    return;
+  }
+  run('Сравниваем первичные ключи SQLite…', async () => {
+    clearSqliteCopy();
+    const response = await fetch('/api/sqlite-copy', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/octet-stream',
+        'X-EraSeMap-Subject': subject,
+        'X-EraSeMap-Store': store,
+      },
+      body: file,
+    });
+    const report = await response.json();
+    if (!response.ok) throw new Error(report.error ?? 'Копию SQLite не удалось проверить.');
+    if (subject !== selectedSubject() || store !== get('sqlite-copy-store').value ||
+        file !== get('sqlite-copy-file').files[0]) return;
+    sqliteCopy = report;
+    const outcome = get('sqlite-copy-outcome');
+    outcome.textContent = sqliteCopyConclusion(report);
+    outcome.dataset.tone = report.returned_count || report.working_count ? 'warning' : 'success';
+    fillLedger('sqlite-copy-rows', [
+      ['Рабочая таблица', report.working_count],
+      ['Старая копия', report.copy_count],
+      ['Есть в обеих', report.shared_count],
+      ['Только в старой копии', report.returned_count],
+      ['Только в рабочей таблице', report.working_only_count],
+    ]);
+    const ids = get('sqlite-copy-ids');
+    ids.hidden = !report.returned_sample.length;
+    ids.textContent = `Ключи только в копии, до 20: ${report.returned_sample.map(key => key.value).join(', ')}`;
+    get('sqlite-copy-result').hidden = false;
+    get('sqlite-copy-result').focus();
+  });
+});
+get('sqlite-copy-download').addEventListener('click', () => {
+  if (sqliteCopy) downloadReport(sqliteCopy, 'erasemap-sqlite-copy.json');
+});
 function renderVector(result) {
   get('vector-outcome').textContent =
     `${result.subject}: после удаления из таблицы в индексе осталось ${result.stale.target_points} векторов. После очистки — ${result.after.target_points}.`;
@@ -851,6 +922,7 @@ const reportStates = {
 function renderCase() {
   const results = {
     stores: current, deletion: lastDeletion,
+    sqlite_copy: sqliteCopy,
     archives: archiveCheck, missing_archive: missingArchiveCheck,
     ...derived, checkpoint: checkpointDemo, ...auditResults,
   };

@@ -2,6 +2,12 @@
 
 const LIVE_REPORT_SCHEMA = 'erasemap.live-report.v1';
 
+function sqliteCopyConclusion(report) {
+  return report.returned_count
+    ? `Только в копии найдено строк: ${report.returned_count}. Они могут вернуться при восстановлении.`
+    : `Строк только в копии нет. В рабочей таблице найдено: ${report.working_count}.`;
+}
+
 function recoveryConclusion(audit) {
   const {kind, live, restored, assessment} = audit;
   const reasons = {
@@ -50,6 +56,16 @@ function liveReport(subject, results, configured, generatedAt) {
     }), stores.checked_at_utc);
   } else if (configured.stores) {
     add('stores', 'Рабочие хранилища', 'pending', []);
+  }
+
+  const sqliteCopy = results.sqlite_copy?.subject === subject ? results.sqlite_copy : null;
+  if (sqliteCopy) {
+    add('sqlite_copy', 'Копия подключённой SQLite', sqliteCopy.returned_count ||
+      sqliteCopy.working_count ? 'finding' : 'checked', [
+      ['Таблица', sqliteCopy.table],
+      ['Строк в рабочей и старой копии', `${sqliteCopy.working_count} → ${sqliteCopy.copy_count}`],
+      ['Вывод о возврате', sqliteCopyConclusion(sqliteCopy)],
+    ], sqliteCopy.observed_at);
   }
 
   for (const id of ['archives', 'missing_archive']) {

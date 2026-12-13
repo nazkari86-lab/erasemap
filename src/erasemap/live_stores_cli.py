@@ -31,6 +31,7 @@ from erasemap.live_stores import (
     valid_subject,
 )
 from erasemap.recovery_comparison import sqlite_comparison
+from erasemap.sqlite_copy_audit import compare_sqlite_copy
 from erasemap.workspace_dashboard import serve_dashboard
 
 
@@ -123,6 +124,8 @@ def _serve(
         if demo is None or not (comparison_kit / "scripts/verify_recovery_offline.py").is_file():
             raise ValueError("Full comparison requires the offline demonstration kit.")
     routes = {"/api/inspect": ("subject",), "/api/preview": ("subject", "store")} if stores else {}
+    if any(store.kind == "sqlite" for store in stores):
+        routes["/api/sqlite-copy-options"] = ()
     if args.enable_delete and any(store.allow_delete for store in stores):
         routes["/api/prepare"] = ("subject",)
         routes["/api/delete"] = ("subject", "digest", "confirmation")
@@ -164,6 +167,14 @@ def _serve(
         guarded_routes.add("/api/full-recovery-comparison")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
+        if target == "/api/sqlite-copy-options":
+            return {
+                "stores": [
+                    {"name": store.name, "label": store.label, "table": store.table}
+                    for store in stores
+                    if store.kind == "sqlite"
+                ]
+            }
         if target.startswith("/api/audit-"):
             with external.lock:
                 if target in panel_routes:
@@ -272,6 +283,14 @@ def _serve(
         with external.lock:
             return external.restore_qdrant(subject, snapshot, size)
 
+    def compare_copy(subject: str, name: str, snapshot: BinaryIO) -> dict[str, object]:
+        with write_lock:
+            active = demo.active if demo is not None else stores
+            store = next((item for item in active if item.name == name), None)
+            if store is None:
+                raise StoreError("Выберите подключённое хранилище.")
+            return compare_sqlite_copy(store, subject, snapshot)
+
     server, origin, token = serve_dashboard(
         args.port,
         ".",
@@ -291,6 +310,7 @@ def _serve(
             "/api/audit-probe-set": 1024 * 1024,
         },
         snapshot_upload=restore_snapshot,
+        sqlite_upload=compare_copy if "/api/sqlite-copy-options" in routes else None,
     )
     with server:
         fragment = {"token": token}
@@ -299,6 +319,8 @@ def _serve(
         if comparison_kit is not None:
             fragment["full_comparison"] = "1"
         fragment.update(audit="1", stores=str(int(bool(stores))))
+        if "/api/sqlite-copy-options" in routes:
+            fragment["sqlite_copy"] = "1"
         address = f"{origin}/#{urlencode(fragment) if len(fragment) > 1 else token}"
         print(address, flush=True)
         if args.open:

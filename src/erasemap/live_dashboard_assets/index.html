@@ -67,6 +67,24 @@
         <tbody id="rows"></tbody>
       </table>
     </section>
+    <section id="sqlite-copy" class="rehearsal" aria-labelledby="sqlite-copy-title" hidden>
+      <h2 id="sqlite-copy-title">Проверка копии SQLite</h2>
+      <form id="sqlite-copy-form" class="audit-grid">
+        <label>Таблица SQLite<select id="sqlite-copy-store" required></select></label>
+        <label>Файл копии SQLite<input id="sqlite-copy-file" type="file" accept=".db,.sqlite,.sqlite3" required></label>
+        <button type="submit" class="button button--quiet">Сравнить с копией</button>
+      </form>
+      <p class="field-help">Используется ID из поля проверки выше. Нужна самостоятельная копия SQLite до 256 МиБ. Сравниваются первичные ключи строк.</p>
+      <div id="sqlite-copy-result" tabindex="-1" aria-labelledby="sqlite-copy-title" hidden>
+        <p id="sqlite-copy-outcome" class="proof__result" role="status"></p>
+        <table class="ledger">
+          <thead><tr><th scope="col">Показатель</th><th scope="col">Строки</th></tr></thead>
+          <tbody id="sqlite-copy-rows"></tbody>
+        </table>
+        <p id="sqlite-copy-ids" class="field-help" hidden></p>
+        <button id="sqlite-copy-download" type="button" class="button button--text">Скачать сравнение SQLite JSON</button>
+      </div>
+    </section>
     <section id="recovery" class="rehearsal" tabindex="-1" aria-labelledby="recovery-title" hidden>
       <div class="section-heading">
         <h2 id="recovery-title">Восстановление из старой копии</h2>

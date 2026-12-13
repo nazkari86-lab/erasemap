@@ -125,3 +125,28 @@ def test_failed_restored_control_withholds_return_even_when_probe_matches() -> N
     assert report["restored"] == restored
     assert report["returned"] is False
     assert report["comparison_issue"] == "control_failed"
+
+
+@pytest.mark.parametrize(
+    ("working_ids", "restored_ids", "expected"),
+    [(["1"], ["1", "2"], ["2"]), (["1"], ["1"], []), ([], ["1", "2"], ["1", "2"])],
+)
+def test_qdrant_detects_points_returned_after_partial_deletion(
+    working_ids: list[str], restored_ids: list[str], expected: list[str]
+) -> None:
+    def stage(ids: list[str]) -> dict[str, object]:
+        return {"status": "PRESENT" if ids else "NOT_DETECTED", "count": len(ids), "ids": ids}
+
+    report = audit.ExternalAudit._report(
+        "example", "qdrant", stage(working_ids), stage(restored_ids)
+    )
+    assert report["returned"] is bool(expected)
+    assert report["reappeared_sample_ids"] == expected
+
+
+def test_qdrant_does_not_infer_return_from_truncated_live_sample() -> None:
+    live = {"status": "PRESENT", "count": 21, "ids": [str(i) for i in range(20)]}
+    copy = {"status": "PRESENT", "count": 1, "ids": ["20"]}
+    report = audit.ExternalAudit._report("example", "qdrant", live, copy)
+    assert report["returned"] is False
+    assert "reappeared_sample_ids" not in report

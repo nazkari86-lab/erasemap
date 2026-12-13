@@ -488,6 +488,12 @@ function renderAudit(report) {
   notice.textContent = report.returned
     ? `${subject}: в восстановленной версии снова обнаружены ${finding}.`
     : `${subject}. Рабочая: ${auditStatus[live.status].toLowerCase()}. После восстановления: ${auditStatus[restored.status].toLowerCase()}.`;
+  if (kind === 'qdrant' && report.returned && live.count > 0) {
+    notice.textContent = `${subject}: в рабочей коллекции остались точки. В копии найдены дополнительные точки этого ID.`;
+  }
+  if (kind === 'qdrant' && live.count > 20 && restored.status === 'PRESENT') {
+    notice.textContent = `${subject}: в рабочей коллекции больше 20 точек. По этой выборке нельзя определить, какие точки вернулись.`;
+  }
   if (report.comparison_issue === 'control_failed') {
     notice.textContent = `${subject}: контрольный тест не пройден. Вывод о возврате отложен.`;
   }

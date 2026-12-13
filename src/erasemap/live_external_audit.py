@@ -220,11 +220,17 @@ class ExternalAudit:
         ):
             report["returned"] = False
             report["comparison_issue"] = "control_failed"
-        if kind == "qdrant" and live.get("count", 21) <= 20 and "ids" in restored:
+        if (
+            kind == "qdrant"
+            and live["status"] != "UNVERIFIED"
+            and restored["status"] != "UNVERIFIED"
+            and live.get("count", 21) <= 20
+            and "ids" in restored
+        ):
             seen = set(live["ids"])
-            report["reappeared_sample_ids"] = [
-                point for point in restored["ids"] if point not in seen
-            ]
+            reappeared = [point for point in restored["ids"] if point not in seen]
+            report["reappeared_sample_ids"] = reappeared
+            report["returned"] = bool(reappeared)
         return report
 
     def check_qdrant_schema(self, target: QdrantTarget) -> None:

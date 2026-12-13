@@ -148,7 +148,9 @@ dialog input {
     gap: .4rem;
   }
   #case-id, #case-id-label { display: none !important; }
-  .case-check { break-inside: avoid; margin-bottom: .45rem; }
-  .case-check dl { display: grid; grid-template-columns: 1fr 1fr; gap: .12rem .45rem; }
-  .case-check dt { margin: 0; }
+  .case-check { break-inside: avoid; margin: 0; padding: .4rem; font-size: 10pt; line-height: 1.24; }
+  .case-check h3 { font-size: 11.5pt; }
+  .case-check .field-help, .case-state { font-size: 9pt; }
+  .case-check dl { display: grid; grid-template-columns: 2fr 3fr; gap: .1rem .35rem; }
+  .case-check dt { margin: 0; font-size: 9pt; }
 }

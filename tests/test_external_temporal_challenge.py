@@ -364,3 +364,69 @@ def test_frozen_prediction_hash_is_required_and_checked(
     predictions.write_bytes(predictions.read_bytes() + b"\n")
     with pytest.raises(ValueError, match="frozen temporal predictions"):
         score(*args, predictions_sha256=frozen)
+
+
+def test_handoff_binds_source_and_protocol_and_keeps_answers_private(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from external_temporal_challenge import handoff
+
+    monkeypatch.setattr(handoff, "current_erasemap_commit", lambda: "a" * 40)
+    monkeypatch.setattr(
+        "external_temporal_challenge.runner.current_erasemap_commit", lambda: "a" * 40
+    )
+    authored = tmp_path / "suite.json"
+    authored.write_text(
+        json.dumps(
+            {
+                "schema_version": "erasemap-external-temporal-suite-v1",
+                "author": _author(),
+                "cases": [_case("safe", initial=[], expected="RSE_VERIFIED", cost=0)],
+            }
+        )
+    )
+    packet = tmp_path / "packet"
+    handoff.prepare(authored, packet, "a" * 40)
+    public, answers = packet / "public", packet / "private" / "answers.private.json"
+    assert {p.name for p in public.iterdir()} == {
+        "public-cases.json",
+        "commitment-manifest.json",
+        "freeze.json",
+    }
+    run_path = tmp_path / "run"
+    monkeypatch.setattr(handoff, "current_erasemap_commit", lambda: "b" * 40)
+    with pytest.raises(ValueError, match="agreed commit"):
+        handoff.predict(public, run_path)
+    assert not run_path.exists()
+    monkeypatch.setattr(handoff, "current_erasemap_commit", lambda: "a" * 40)
+    handoff.predict(public, run_path)
+    output = tmp_path / "score.json"
+    args = (public, run_path / "predictions.json", run_path / "receipt.json", answers, output)
+    report = handoff.grade(*args)
+    assert report["metrics"]["accuracy"] == 1.0
+    assert report["independence_status"] == "PENDING_EXTERNAL_REVIEW"
+    assert not report["passed"]
+    with pytest.raises(FileExistsError):
+        handoff.grade(*args)
+    different_protocol = tmp_path / "different-protocol.json"
+    different_protocol.write_bytes(handoff._PROTOCOL.read_bytes() + b"\n")
+    monkeypatch.setattr(handoff, "_PROTOCOL", different_protocol)
+    with pytest.raises(ValueError, match="Frozen"):
+        handoff.grade(*args)
+
+
+def test_sealing_rejects_invalid_labels_before_writing_output(tmp_path: Path) -> None:
+    authored = tmp_path / "suite.json"
+    authored.write_text(
+        json.dumps(
+            {
+                "schema_version": "erasemap-external-temporal-suite-v1",
+                "author": _author(),
+                "cases": [_case("safe", initial=[], expected="RSE_VERIFIED", cost=-1)],
+            }
+        )
+    )
+    output = tmp_path / "sealed"
+    with pytest.raises(ValueError, match="minimum_cost"):
+        seal(authored, output)
+    assert not output.exists()

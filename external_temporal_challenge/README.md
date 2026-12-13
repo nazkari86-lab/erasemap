@@ -45,3 +45,22 @@ human-verifiable repository history and evaluator identity to count as independe
 The kit is executable readiness, not independent evidence. Independence remains pending until an
 identifiable external author actually freezes, reveals, and submits a result against an unchanged
 EraSeMap commit.
+
+## Transferable packet
+
+The `handoff` module packages the same protocol as a three-command handoff. Keep all exchange
+directories outside the source checkout. The verifier first records the exact EraSeMap commit.
+
+```sh
+python -m external_temporal_challenge.handoff prepare authored.json packet --commit AGREED_COMMIT
+python -m external_temporal_challenge.handoff predict packet/public blind-run
+python -m external_temporal_challenge.handoff grade packet/public blind-run/predictions.json SAVED_RECEIPT.json packet/private/answers.private.json score.json
+```
+
+Send only `packet/public` to the person running EraSeMap. The verifier retains the original
+`freeze.json` and records its hash and the manifest hash before predictions. The verifier must
+receive and save `receipt.json` before releasing the answers. Use that saved file as
+`SAVED_RECEIPT.json` when grading. The tool checks the bytes of cases, manifest, protocol,
+predictions and answers. These hashes establish agreement with the recorded files and do not
+establish who recorded them or when. Confirm the verifier's identity and the order of the exchange
+through the agreed independent channel. Each command uses a new output directory or file.

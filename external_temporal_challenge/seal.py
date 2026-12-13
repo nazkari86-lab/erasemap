@@ -4,6 +4,7 @@ import argparse
 import secrets
 from pathlib import Path
 
+from erasemap.temporal import RSEVerdict
 from external_temporal_challenge.core import (
     ANSWERS_SCHEMA,
     MANIFEST_SCHEMA,
@@ -12,6 +13,7 @@ from external_temporal_challenge.core import (
     canonical_bytes,
     digest_bytes,
     read_object,
+    valid_cost,
     validate_public_suite,
 )
 
@@ -22,6 +24,8 @@ def seal(authored_path: Path, output: Path) -> dict[str, object]:
         raise ValueError("unsupported authored temporal suite schema")
     if set(authored) != {"schema_version", "author", "cases"}:
         raise ValueError("authored temporal suite fields do not match schema")
+    if not isinstance(authored["cases"], list):
+        raise ValueError("authored temporal cases must be an array")
     public_cases = []
     answers = []
     for item in authored["cases"]:
@@ -30,6 +34,12 @@ def seal(authored_path: Path, output: Path) -> dict[str, object]:
         expected = item["expected"]
         if not isinstance(expected, dict) or set(expected) != {"verdict", "minimum_cost"}:
             raise ValueError("invalid authored expected labels")
+        if not isinstance(expected["verdict"], str) or expected["verdict"] not in {
+            verdict.value for verdict in RSEVerdict if verdict is not RSEVerdict.STATE_LIMIT
+        }:
+            raise ValueError("unknown authored temporal verdict")
+        if expected["minimum_cost"] is not None and not valid_cost(expected["minimum_cost"]):
+            raise ValueError("authored minimum_cost must be null or a nonnegative integer")
         public_cases.append({key: value for key, value in item.items() if key != "expected"})
         answers.append(
             {

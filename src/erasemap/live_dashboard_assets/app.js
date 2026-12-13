@@ -258,6 +258,7 @@ get('confirm-form').addEventListener('submit', event => {
   }
   dialog.close();
   run('Удаляем записи и проверяем результат…', async () => {
+    clearSqliteCopy();
     lastDeletion = await request('delete', {
       subject: plan.subject, digest: plan.plan_digest, confirmation,
     });
@@ -285,6 +286,7 @@ get('download').addEventListener('click', () => {
   const report = {...(lastDeletion ?? current), recovery, model, signed};
   if (archiveCheck) report.archive_check = archiveCheck;
   if (missingArchiveCheck) report.missing_archive_check = missingArchiveCheck;
+  if (sqliteCopy?.subject === current.subject) report.sqlite_copy = sqliteCopy;
   for (const [name, result] of Object.entries(derived)) {
     if (result?.subject === current.subject) report[name] = result;
   }
@@ -370,7 +372,6 @@ function clearSqliteCopy() {
 input.addEventListener('input', clearSqliteCopy);
 get('sqlite-copy-store').addEventListener('change', clearSqliteCopy);
 get('sqlite-copy-file').addEventListener('change', clearSqliteCopy);
-input.addEventListener('input', renderCase);
 
 function fillLedger(id, rows) {
   get(id).replaceChildren(...rows.map(([label, ...values]) => {
@@ -403,7 +404,7 @@ get('sqlite-copy-form').addEventListener('submit', event => {
     showError('Файл копии превышает 256 МиБ.');
     return;
   }
-  run('Сравниваем первичные ключи SQLite…', async () => {
+  run('Сравниваем строки SQLite…', async () => {
     clearSqliteCopy();
     const response = await fetch('/api/sqlite-copy', {
       method: 'POST',
@@ -422,7 +423,7 @@ get('sqlite-copy-form').addEventListener('submit', event => {
     sqliteCopy = report;
     const outcome = get('sqlite-copy-outcome');
     outcome.textContent = sqliteCopyConclusion(report);
-    outcome.dataset.tone = report.returned_count || report.working_count ? 'warning' : 'success';
+    outcome.dataset.tone = sqliteCopyState(report) === 'checked' ? 'success' : 'warning';
     fillLedger('sqlite-copy-rows', [
       ['Рабочая таблица', report.working_count],
       ['Старая копия', report.copy_count],
@@ -433,6 +434,19 @@ get('sqlite-copy-form').addEventListener('submit', event => {
     const ids = get('sqlite-copy-ids');
     ids.hidden = !report.returned_sample.length;
     ids.textContent = `Ключи только в копии, до 20: ${report.returned_sample.map(key => key.value).join(', ')}`;
+    const fields = report.field_comparison;
+    const fieldOutcome = get('sqlite-fields-outcome');
+    fieldOutcome.textContent = sqliteFieldsConclusion(fields);
+    fieldOutcome.dataset.tone = fields?.status === 'PARTIAL' || fields?.changed_count
+      ? 'warning' : '';
+    get('sqlite-fields-table').hidden = !fields;
+    fillLedger('sqlite-fields-rows', (fields?.columns ?? []).map(row => [
+      row.column, row.compared_count, row.changed_count,
+    ]));
+    const changedIds = get('sqlite-fields-ids');
+    changedIds.hidden = !fields?.changed_sample.length;
+    changedIds.textContent = fields?.changed_sample.length
+      ? `Ключи строк с различиями, до 20: ${fields.changed_sample.map(key => key.value).join(', ')}` : '';
     get('sqlite-copy-result').hidden = false;
     get('sqlite-copy-result').focus();
   });

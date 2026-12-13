@@ -8,6 +8,25 @@ function sqliteCopyConclusion(report) {
     : `Строк только в копии нет. В рабочей таблице найдено: ${report.working_count}.`;
 }
 
+function sqliteFieldsConclusion(fields) {
+  if (!fields) return 'Сравнены ключи. Поля для просмотра не настроены.';
+  const message = fields.changed_count
+    ? `При восстановлении могут измениться значения в строках: ${fields.changed_count}.`
+    : 'В проверенных полях различий не найдено.';
+  if (fields.status !== 'PARTIAL') return message;
+  const missing = fields.missing_columns.length
+    ? ` В одной из версий отсутствуют поля: ${fields.missing_columns.join(', ')}.` : '';
+  return `${message} Строк с неполной сверкой полей: ${fields.unverified_count}.${missing}`;
+}
+
+function sqliteCopyState(report) {
+  const fields = report.field_comparison;
+  const finding = report.returned_count || report.working_count || fields?.changed_count;
+  return fields?.status === 'PARTIAL'
+    ? (finding ? 'partial_finding' : 'incomplete')
+    : (finding ? 'finding' : 'checked');
+}
+
 function recoveryConclusion(audit) {
   const {kind, live, restored, assessment} = audit;
   const reasons = {
@@ -60,11 +79,15 @@ function liveReport(subject, results, configured, generatedAt) {
 
   const sqliteCopy = results.sqlite_copy?.subject === subject ? results.sqlite_copy : null;
   if (sqliteCopy) {
-    add('sqlite_copy', 'Копия подключённой SQLite', sqliteCopy.returned_count ||
-      sqliteCopy.working_count ? 'finding' : 'checked', [
+    const fields = sqliteCopy.field_comparison;
+    add('sqlite_copy', 'Копия подключённой SQLite', sqliteCopyState(sqliteCopy), [
       ['Таблица', sqliteCopy.table],
       ['Строк в рабочей и старой копии', `${sqliteCopy.working_count} → ${sqliteCopy.copy_count}`],
       ['Вывод о возврате', sqliteCopyConclusion(sqliteCopy)],
+      ['Сравнение содержимого', sqliteFieldsConclusion(fields)],
+      ...(fields?.columns.map(row => [
+        row.column, `различаются ${row.changed_count} из ${row.compared_count} проверенных`,
+      ]) ?? []),
     ], sqliteCopy.observed_at);
   }
 

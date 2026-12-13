@@ -74,7 +74,7 @@
         <label>Файл копии SQLite<input id="sqlite-copy-file" type="file" accept=".db,.sqlite,.sqlite3" required></label>
         <button type="submit" class="button button--quiet">Сравнить с копией</button>
       </form>
-      <p class="field-help">Используется ID из поля проверки выше. Нужна самостоятельная копия SQLite до 256 МиБ. Сравниваются первичные ключи строк.</p>
+      <p class="field-help">Используется ID из поля проверки выше. Нужна отдельная копия SQLite до 256 МиБ. Сравниваются ключи строк и поля, разрешённые для просмотра.</p>
       <div id="sqlite-copy-result" tabindex="-1" aria-labelledby="sqlite-copy-title" hidden>
         <p id="sqlite-copy-outcome" class="proof__result" role="status"></p>
         <table class="ledger">
@@ -82,6 +82,12 @@
           <tbody id="sqlite-copy-rows"></tbody>
         </table>
         <p id="sqlite-copy-ids" class="field-help" hidden></p>
+        <p id="sqlite-fields-outcome" class="proof__result" role="status"></p>
+        <table id="sqlite-fields-table" class="ledger" hidden>
+          <thead><tr><th scope="col">Поле</th><th scope="col">Сверено</th><th scope="col">Различается</th></tr></thead>
+          <tbody id="sqlite-fields-rows"></tbody>
+        </table>
+        <p id="sqlite-fields-ids" class="field-help" hidden></p>
         <button id="sqlite-copy-download" type="button" class="button button--text">Скачать сравнение SQLite JSON</button>
       </div>
     </section>

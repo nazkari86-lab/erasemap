@@ -35,6 +35,7 @@ let lastDeletion = null;
 let recovery = null;
 let model = null;
 let signed = null;
+let checkpointDemo = null;
 const derived = {vector: null, learning: null};
 let plan = null;
 let busy = false;
@@ -327,6 +328,9 @@ function selectedSubject() {
 }
 
 function clearDerived() {
+  checkpointDemo = null;
+  get('checkpoint-demo-outcome').textContent = '';
+  get('checkpoint-demo-download').hidden = true;
   for (const name of Object.keys(derived)) {
     derived[name] = null;
     get(`${name}-result`).hidden = true;
@@ -398,6 +402,27 @@ get('vector').addEventListener('click', () =>
   checkDerived('vector', 'Проверяем векторный поиск…', renderVector));
 get('learning').addEventListener('click', () =>
   checkDerived('learning', 'Обучаем и сравниваем модели…', renderLearning));
+get('checkpoint-demo').addEventListener('click', () => {
+  if (!input.reportValidity()) return;
+  const subject = selectedSubject();
+  run('Восстанавливаем модель из сохранённой копии…', async () => {
+    const report = await request('model-checkpoint-demo', {subject});
+    if (selectedSubject() !== subject) return;
+    checkpointDemo = report;
+    const outcome = get('checkpoint-demo-outcome');
+    if (!report.live_stable || !report.returned) {
+      outcome.textContent = 'Возврат прогноза по этому тесту не подтверждён.';
+    } else {
+      const working = metric.format(report.live.probes[0].prediction);
+      const restored = metric.format(report.restored.probes[0].prediction);
+      outcome.textContent = `${subject}, прогноз прироста за ${report.test_year} год: рабочая модель ${working} %, копия ${restored} %. Рабочий прогноз сохранился. Порог теста выбран между этими прогнозами.`;
+    }
+    get('checkpoint-demo-download').hidden = false;
+  });
+});
+get('checkpoint-demo-download').addEventListener('click', () => {
+  if (checkpointDemo) downloadReport(checkpointDemo, `erasemap-checkpoint-${checkpointDemo.subject}.json`);
+});
 for (const name of Object.keys(derived)) {
   get(`${name}-download`).addEventListener('click', () => {
     const result = derived[name];
@@ -463,6 +488,9 @@ function renderAudit(report) {
   notice.textContent = report.returned
     ? `${subject}: в восстановленной версии снова обнаружены ${finding}.`
     : `${subject}. Рабочая: ${auditStatus[live.status].toLowerCase()}. После восстановления: ${auditStatus[restored.status].toLowerCase()}.`;
+  if (report.comparison_issue === 'control_failed') {
+    notice.textContent = `${subject}: контрольный тест не пройден. Вывод о возврате отложен.`;
+  }
   if (report.live_stable === false) {
     notice.textContent = `${subject}: рабочая версия изменилась или стала недоступна. Вывод о возврате отложен.`;
   }

@@ -214,6 +214,12 @@ class ExternalAudit:
             "restored": restored,
             "returned": live["status"] == "NOT_DETECTED" and restored["status"] == "PRESENT",
         }
+        if kind == "model" and any(
+            stage.get("controls_passed") != stage.get("controls_total")
+            for stage in (live, restored)
+        ):
+            report["returned"] = False
+            report["comparison_issue"] = "control_failed"
         if kind == "qdrant" and live.get("count", 21) <= 20 and "ids" in restored:
             seen = set(live["ids"])
             report["reappeared_sample_ids"] = [

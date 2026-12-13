@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "erasemap"
-version = "0.6.0.dev5"
+version = "0.6.0.dev6"
 description = "Proof-carrying and regeneration-safe auditing for biometric data erasure"
 readme = "README.md"
 license = "MIT"

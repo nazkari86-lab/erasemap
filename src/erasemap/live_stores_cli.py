@@ -16,6 +16,7 @@ from urllib.parse import urlencode
 from erasemap.live_audit_panel import MODEL_FIELDS, PROBE_FIELDS, QDRANT_FIELDS, AuditPanel
 from erasemap.live_derived_demo import model_comparison, vector_comparison
 from erasemap.live_external_audit import ExternalAudit, load_external_audit
+from erasemap.live_model_demo import model_checkpoint_demo
 from erasemap.live_recovery_demo import PopulationDemo
 from erasemap.live_research_demo import signed_demo, temporal_demo
 from erasemap.live_stores import (
@@ -143,6 +144,7 @@ def _serve(
                 "/api/signed": ("scenario",),
                 "/api/vector": ("subject",),
                 "/api/learning": ("subject",),
+                "/api/model-checkpoint-demo": ("subject",),
             }
         )
         guarded_routes.add("/api/reset")
@@ -173,6 +175,8 @@ def _serve(
                 return temporal_demo()
             if target == "/api/signed":
                 return signed_demo(demo.root)
+            if target == "/api/model-checkpoint-demo":
+                return model_checkpoint_demo(demo, arguments["subject"].upper())
             if target in {"/api/vector", "/api/learning"}:
                 subject = arguments["subject"].upper()
                 valid_subject(subject)

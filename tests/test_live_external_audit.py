@@ -116,3 +116,12 @@ def test_restore_rechecks_live_model_and_withholds_return_when_live_changes(
     assert report["live_stable"] is stable
     assert report["returned"] is stable
     assert report["live_before_restore"] != report["restored"]
+
+
+def test_failed_restored_control_withholds_return_even_when_probe_matches() -> None:
+    live = {"status": "NOT_DETECTED", "controls_passed": 1, "controls_total": 1}
+    restored = {"status": "PRESENT", "controls_passed": 0, "controls_total": 1}
+    report = audit.ExternalAudit._report("example", "model", live, restored)
+    assert report["restored"] == restored
+    assert report["returned"] is False
+    assert report["comparison_issue"] == "control_failed"

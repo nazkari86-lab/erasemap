@@ -155,6 +155,13 @@ outcomes. A cost-ordered exhaustive comparator used 3,209 checks. In a
 [separate paired timing study](docs/WITNESS_CUT_TIMING_RU.md), median paired elapsed time fell
 by 4.10% on the original inputs and by 5.35% after adding 128 inactive transitions per case.
 
+An optional [adaptive discovery planner](docs/DISCOVERY_TREE_RU.md) uses declared experiment
+costs and the possible traces of registered recovery graphs. Across 256 project-authored
+catalogues, it lowered the sum of worst-case costs from 3,121 to 2,948 compared with
+greedy separated pairs. At a budget of ten units per run, the policy optimized for that
+budget resolved 2,496 of 4,224 in-catalogue graphs to their full observable class.
+Exhaustive enumeration checked both objectives on 64 small catalogues.
+
 On three PostgreSQL recovery runs driven by [the published Twitter cache trace](docs/EXTERNAL_CACHE_RESTORE_REPORT.md),
 native restore returned all 32 requested records in each run. A one-time cleanup after restore still
 allowed 32, 11, and 32 records to return during replay. Applying the deletion journal at both restore

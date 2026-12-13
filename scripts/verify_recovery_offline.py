@@ -96,11 +96,22 @@ def main() -> int:
 def run_comparison(root: Path, args: argparse.Namespace) -> int:
     output = sys.stdout
     with redirect_stdout(sys.stderr if args.receipt_stdout else sys.stdout):
-        frozen_manifest = None if args.qdrant_only else kit_manifest(root)
+        frozen_manifest = kit_manifest(root)
         arch = docker_architecture()
         qdrant_image, redis_image = load_local_images(root / "images", arch)
         if args.qdrant_only:
-            print(json.dumps(verify_qdrant(qdrant_image, platform=f"linux/{arch}"), indent=2))
+            audit = verify_qdrant(qdrant_image, platform=f"linux/{arch}")
+            if kit_manifest(root) != frozen_manifest:
+                raise ValueError("Состав комплекта изменился во время проверки.")
+            if audit["erasemap_version"] != frozen_manifest["version"]:
+                raise ValueError("Версия запущенной программы отличается от комплекта.")
+            audit["source_commit"] = frozen_manifest["commit"]
+            data = json.dumps(audit, indent=2)
+            if args.output:
+                with args.output.open("x", encoding="utf-8") as stream:
+                    stream.write(data + "\n")
+            else:
+                print(data)
             return 0
         result = args.output
         if result is None:

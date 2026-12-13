@@ -111,11 +111,11 @@ async function request(action, body) {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(action === 'full-recovery-comparison' ? 320000 : 180000),
+    signal: AbortSignal.timeout(['full-recovery-comparison', 'qdrant-rehearsal'].includes(action) ? 320000 : 180000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(errors[data.error] ??
-    ((action.startsWith('audit-') || ['discovery', 'full-recovery-comparison'].includes(action)) &&
+    ((action.startsWith('audit-') || ['discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
       response.status === 409 ? data.error : null) ??
     'Операция не завершилась. Повторите проверку.');
   return data;
@@ -343,6 +343,7 @@ get('restart').addEventListener('click', () => {
     clearDerived();
     clearSqliteCopy();
     clearDiscovery();
+    clearLab();
     get('discovery-form').reset();
     get('model-outcome').textContent = '';
     get('signed-outcome').textContent = '';
@@ -697,6 +698,46 @@ function showChanges(report) {
   }
 }
 
+function renderContentComparison(report) {
+  const info = report.content_comparison;
+  const section = get('point-differences');
+  section.hidden = !report.content_requested;
+  if (section.hidden) return;
+  const rows = get('point-details');
+  rows.replaceChildren();
+  get('point-samples').hidden = !info?.samples.length;
+  const coverage = get('point-coverage');
+  const scope = get('point-scope');
+  if (!info) {
+    coverage.textContent = 'Содержимое не удалось сопоставить.';
+    scope.textContent = 'Проверьте доступность коллекций и полноту списка ID.';
+    return;
+  }
+  if (!info.checked_count) {
+    coverage.textContent = info.complete ? 'Общих ID нет.' : 'Среди проверенных точек общих ID нет.';
+    scope.textContent = 'Сравнить содержимое можно только при совпадении ID.';
+    return;
+  }
+  const counts = [];
+  if (info.vector_changed_count !== null) counts.push('вектор — ' + info.vector_changed_count);
+  for (const [name, value] of Object.entries(info.fields)) {
+    counts.push(`«${name}» — ${info.unobserved_fields.includes(name) ? 'поле не найдено' : value}`);
+  }
+  coverage.textContent = `Проверено точек: ${info.checked_count}. Число отличий по каждому признаку: ${counts.join(', ')}.`;
+  for (const item of info.samples) {
+    const row = document.createElement('tr');
+    const key = element('th', item.id);
+    key.scope = 'row';
+    const changed = [...(item.vector ? ['Вектор'] : []), ...item.fields.map(name => 'Поле «' + name + '»')];
+    row.append(key, element('td', changed.join(', ')));
+    rows.append(row);
+  }
+  const prefix = info.changed_count > info.samples.length ? 'Показаны первые 20 ID. ' : '';
+  scope.textContent = prefix + (info.changed_count
+    ? 'Копия содержит другие значения. Чтобы связать разницу с удалением, нужна история изменений.'
+    : info.complete ? 'В выбранных данных различий нет.' : 'Сверка неполная.');
+}
+
 function renderAudit(report) {
   showChanges(report);
   const {kind, live, restored, subject} = report;
@@ -716,6 +757,7 @@ function renderAudit(report) {
     base.push(['Рабочая версия до и после загрузки', stable, '—']);
   }
   if (kind === 'qdrant') {
+    renderContentComparison(report);
     fillLedger('audit-rows-qdrant', [
       ...base,
       ['Коллекция', ...stages.map(stage => stage.collection ?? '—')],
@@ -796,26 +838,54 @@ function applyAuditOptions(options) {
   configuredChecks.model = options.model;
   const description = [];
   if (options.qdrant.length) description.push(`Qdrant: ${options.qdrant.join(' → ')} · поле ${options.payload_field}`);
+  if (options.qdrant.length) {
+    const scope = [...(options.vectors ? ['векторы'] : []), ...(options.fields || [])];
+    description.push(scope.length ? 'Дополнительно сверяются ' + scope.join(', ') : 'Сверяются только ID');
+  }
   if (options.model) description.push('Настройки модели сохранены');
   get('audit-config-note').textContent = description.length
     ? description.join('. ') + '.' : 'Подключите рабочую коллекцию или модель.';
-  get('audit-qdrant').hidden = !options.compare_qdrant;
-  get('audit-model').hidden = !options.compare_model;
-  get('audit-model-tests').hidden = !options.panel_probes;
-  get('audit-restore-qdrant-box').hidden = !options.qdrant.length;
-  get('audit-restore-model-box').hidden = !options.restore_model;
+  const qdrantEdited = get('qdrant-connect').dataset.edited === 'true';
+  const modelEdited = get('model-connect').dataset.edited === 'true';
+  get('audit-qdrant').hidden = qdrantEdited || !options.compare_qdrant;
+  get('audit-model').hidden = modelEdited || !options.compare_model;
+  get('audit-model-tests').hidden = modelEdited || !options.panel_probes;
+  get('audit-restore-qdrant-box').hidden = qdrantEdited || !options.qdrant.length;
+  get('audit-restore-model-box').hidden = modelEdited || !options.restore_model;
   auditForm.hidden = !description.length;
   renderCase();
 }
 
 for (const kind of ['qdrant', 'model']) {
   const settingsForm = get(`${kind}-connect`);
+  settingsForm.addEventListener('input', () => {
+    clearAuditKind(kind);
+    if (configuredChecks[kind]) {
+      auditProgress.hidden = false;
+      auditProgress.textContent = 'Форма изменена. Подключитесь заново, чтобы применить новые настройки.';
+      get('audit-' + kind).hidden = true;
+      get('audit-restore-' + kind + '-box').hidden = true;
+      if (kind === 'model') get('audit-model-tests').hidden = true;
+      settingsForm.dataset.edited = 'true';
+    }
+  });
   settingsForm.addEventListener('submit', event => {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(settingsForm));
     for (const [name, value] of Object.entries(fields)) fields[name] = value.trim();
+    let route = `audit-connect-${kind}`;
+    if (kind === 'qdrant') {
+      if (fields.vectors || fields.fields) {
+        fields.vectors ||= 'no';
+        route += '-content';
+      } else {
+        delete fields.fields;
+      }
+    }
     auditRun('Подключаем…', async () => {
-      applyAuditOptions(await request(`audit-connect-${kind}`, fields));
+      const options = await request(route, fields);
+      delete settingsForm.dataset.edited;
+      applyAuditOptions(options);
       for (const secret of settingsForm.querySelectorAll('input[type=password]')) secret.value = '';
       clearAuditKind(kind);
       get(kind === 'model' ? 'audit-checkpoint' : 'audit-snapshot').value = '';
@@ -971,7 +1041,7 @@ if (auditEnabled && token) {
 const reportStates = {
   checked: 'Проверено',
   finding: 'Найден остаток или расхождение',
-  partial_finding: 'Найден возврат при неполной проверке',
+  partial_finding: 'Найдены различия при неполной проверке',
   incomplete: 'Неполная проверка',
   pending: 'Не запускалось',
   demo: 'Демонстрация',
@@ -1161,3 +1231,67 @@ get('discovery-print').addEventListener('click', () => {
   window.print();
 });
 window.addEventListener('afterprint', () => document.body.classList.remove('discovery-print'));
+
+let labReport = null;
+get('go-rehearsal').hidden = get('qdrant-lab').hidden = !fullComparisonEnabled;
+get('go-rehearsal').addEventListener('click', () => get('qdrant-lab').focus());
+
+function clearLab() {
+  labReport = null;
+  get('lab-progress').textContent = '';
+  get('lab-result').hidden = true;
+}
+
+function renderLab(data) {
+  const {cases, paginated, same_ids} = data;
+  const comparison = same_ids.content_comparison;
+  const ids = values => 'Только в копии — ID ' + values.join(', ');
+  const labels = {partial_delete: 'Удалили часть точек', complete_delete: 'Удалили все точки пользователя'};
+  const rows = cases.map(item => [
+    labels[item.scenario], item.live_point_count, item.restored_point_count, ids(item.returned_ids),
+  ]);
+  rows.push(['Больше одной страницы', paginated.live_checked, paginated.restored_checked, ids(paginated.returned_ids)]);
+  rows.push(['Изменили данные под прежними ID', same_ids.live_point_count, same_ids.restored_point_count,
+    'Иные значения у ID ' + comparison.sample_ids.join(', ')]);
+  fillLedger('lab-rows', rows);
+  const headings = get('lab-rows').closest('table').querySelectorAll('thead th');
+  for (const row of get('lab-rows').rows) {
+    for (const cell of row.cells) cell.dataset.label = headings[cell.cellIndex].textContent;
+  }
+  get('lab-outcome').textContent =
+    `При одинаковых ID содержимое различается у ${comparison.changed_count} из ${comparison.checked_count} точек`;
+  const details = comparison.samples.map(item => {
+    const fields = [...(item.vector ? ['вектор'] : []), ...item.fields.map(field => 'поле «' + field + '»')];
+    return `ID ${item.id} — ${fields.join(', ')}`;
+  });
+  get('lab-same').textContent = `В последнем опыте при проверке только по номерам совпали все ${same_ids.id_only.shared_count} ID. При проверке содержимого нашлись различия. ${details.join('. ')}. Без изменений — ID ${same_ids.unchanged_ids.join(', ')}.`;
+  get('lab-note').textContent =
+    `EraSeMap ${data.erasemap_version} · Qdrant ${data.qdrant_version}. В каждом опыте учтены точки одного тестового пользователя. Прямые запросы к Qdrant подтвердили результаты и сохранность рабочих данных.`;
+  labReport = data;
+  get('lab-result').hidden = false;
+  get('lab-result').focus();
+}
+
+get('run-lab').addEventListener('click', () => {
+  run('Проверяем снимки Qdrant…', async () => {
+    clearLab();
+    const message = get('lab-progress');
+    message.textContent = 'Запускаем Qdrant, восстанавливаем снимки и сверяем точки…';
+    try {
+      const data = await request('qdrant-rehearsal', {});
+      message.textContent = '';
+      renderLab(data);
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  });
+});
+get('lab-download').addEventListener('click', () => {
+  if (labReport) downloadReport(labReport, 'erasemap-qdrant-snapshots.json');
+});
+get('lab-print').addEventListener('click', () => {
+  if (!labReport) return;
+  document.body.classList.add('lab-print');
+  window.print();
+});
+window.addEventListener('afterprint', () => document.body.classList.remove('lab-print'));

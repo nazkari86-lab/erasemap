@@ -135,6 +135,19 @@ def dashboard() -> Iterator[tuple[str, dict[str, str]]]:
 
 
 def seed(address: str, *, collection_name: str = COLLECTION, target_count: int = 2) -> bytes:
+    points = [
+        {"id": 1, "vector": [1, 0], "payload": {"subject_id": SUBJECT}},
+        {"id": 2, "vector": [0.9, 0.1], "payload": {"subject_id": SUBJECT}},
+        {"id": 3, "vector": [0, 1], "payload": {"subject_id": CONTROL}},
+        *[
+            {"id": point, "vector": [0.1, 0.9], "payload": {"subject_id": SUBJECT}}
+            for point in range(4, target_count + 2)
+        ],
+    ]
+    return _seed_points(address, collection_name, points)
+
+
+def _seed_points(address: str, collection_name: str, points: list[dict[str, Any]]) -> bytes:
     collection = f"/collections/{collection_name}"
     call(address, collection, method="PUT", payload={"vectors": {"size": 2, "distance": "Cosine"}})
     call(
@@ -143,22 +156,7 @@ def seed(address: str, *, collection_name: str = COLLECTION, target_count: int =
         method="PUT",
         payload={"field_name": "subject_id", "field_schema": "keyword"},
     )
-    call(
-        address,
-        collection + "/points?wait=true",
-        method="PUT",
-        payload={
-            "points": [
-                {"id": 1, "vector": [1, 0], "payload": {"subject_id": SUBJECT}},
-                {"id": 2, "vector": [0.9, 0.1], "payload": {"subject_id": SUBJECT}},
-                {"id": 3, "vector": [0, 1], "payload": {"subject_id": CONTROL}},
-                *[
-                    {"id": point, "vector": [0.1, 0.9], "payload": {"subject_id": SUBJECT}}
-                    for point in range(4, target_count + 2)
-                ],
-            ]
-        },
-    )
+    call(address, collection + "/points?wait=true", method="PUT", payload={"points": points})
     snapshot = call(address, collection + "/snapshots?wait=true", method="POST")["result"]["name"]
     if "/" in snapshot or not snapshot.endswith(".snapshot"):
         raise RuntimeError("Qdrant did not return a collection snapshot name.")
@@ -248,6 +246,156 @@ def verify_paginated(qdrant: str, panel: str, headers: dict[str, str]) -> dict[s
         "returned_ids": report["reappeared_sample_ids"],
         "snapshot_sha256": report["recovery"]["snapshot_sha256"],
         "comparison_complete": True,
+    }
+
+
+def verify_same_ids(qdrant: str, panel: str, headers: dict[str, str]) -> dict[str, Any]:
+    collection = "erasemap_verification_same_ids"
+    sentinel = "synthetic-private-label-"
+
+    def point(ident: int, vector: list[float], label: str, owner: str = SUBJECT) -> dict[str, Any]:
+        return {
+            "id": ident,
+            "vector": vector,
+            "payload": {"subject_id": owner, "label": sentinel + label},
+        }
+
+    original = [
+        point(11, [1.0, 0.0], "vector"),
+        point(12, [-1.0, 0.0], "unchanged"),
+        point(13, [0.0, -1.0], "snapshot"),
+        point(14, [0.0, 1.0], "other", CONTROL),
+    ]
+    snapshot = _seed_points(qdrant, collection, original)
+    live = original.copy()
+    live[0] = point(11, [0.0, 1.0], "vector")
+    live[2] = point(13, [0.0, -1.0], "live")
+    call(
+        qdrant,
+        f"/collections/{collection}/points?wait=true",
+        method="PUT",
+        payload={"points": [live[0], live[2]]},
+    )
+    call(
+        panel,
+        "/api/audit-connect-qdrant-content",
+        method="POST",
+        headers=headers,
+        payload={
+            "url": qdrant,
+            "key": "",
+            "collection": collection,
+            "field": "subject_id",
+            "subject_type": "keyword",
+            "restored": "",
+            "vectors": "yes",
+            "fields": "label",
+        },
+    )
+    report = call(
+        panel,
+        "/api/audit-restore-qdrant",
+        method="POST",
+        payload=snapshot,
+        headers={
+            **headers,
+            "X-EraSeMap-Subject": SUBJECT,
+            "Content-Type": "application/octet-stream",
+        },
+    )
+    copy = report["recovery"]["collection"]
+    for name, expected_points in ((collection, live), (copy, original)):
+        result = call(
+            qdrant,
+            f"/collections/{name}/points/scroll",
+            method="POST",
+            payload={"limit": len(original) + 1, "with_payload": True, "with_vector": True},
+        )["result"]
+        actual = [
+            {key: row[key] for key in ("id", "vector", "payload")} for row in result["points"]
+        ]
+        if actual != expected_points or result.get("next_page_offset") is not None:
+            raise RuntimeError("Same-ID recovery differs from the expected Qdrant points.")
+
+    # Compare the same two collections with the default ID-only observation.
+    call(
+        panel,
+        "/api/audit-connect-qdrant",
+        method="POST",
+        headers=headers,
+        payload={
+            "url": qdrant,
+            "key": "",
+            "collection": collection,
+            "field": "subject_id",
+            "subject_type": "keyword",
+            "restored": copy,
+        },
+    )
+    baseline = call(
+        panel, "/api/audit-qdrant", method="POST", headers=headers, payload={"subject": SUBJECT}
+    )
+    if (
+        baseline["assessment"]["status"] != "RETURN_NOT_DETECTED"
+        or baseline["shared_count"] != 3
+        or baseline["returned_count"] != 0
+        or baseline["live_only_count"] != 0
+        or "content_comparison" in baseline
+        or "content_requested" in baseline
+    ):
+        raise RuntimeError("ID-only comparison gave unexpected results on the same collections.")
+
+    vectors = [row["vector"] for row in original + live]
+
+    def contains_vector(value: Any) -> bool:
+        if isinstance(value, dict):
+            return any(contains_vector(item) for item in value.values())
+        if isinstance(value, list):
+            return value in vectors or any(contains_vector(item) for item in value)
+        return False
+
+    if sentinel in json.dumps(report) or contains_vector(report):
+        raise RuntimeError("Same-ID recovery exposed a private label or vector.")
+
+    expected = {
+        "complete": True,
+        "checked_count": 3,
+        "changed_count": 2,
+        "vector_changed_count": 1,
+        "fields": {"label": 1},
+        "sample_ids": ["11", "13"],
+        "samples": [
+            {"id": "11", "vector": True, "fields": []},
+            {"id": "13", "vector": False, "fields": ["label"]},
+        ],
+    }
+    comparison = {key: report["content_comparison"][key] for key in expected}
+    if (
+        comparison != expected
+        or comparison["complete"] is not True
+        or report["assessment"]["status"] != "CONTENT_CHANGED"
+        or report["returned_count"] != 0
+        or report["live_stable"] is not True
+        or report["shared_count"] != 3
+        or report["live_only_count"] != 0
+        or not copy.startswith("erasemap_restore_")
+        or report["recovery"]["snapshot_sha256"] != sha256(snapshot).hexdigest()
+    ):
+        raise RuntimeError("Same-ID recovery report does not match the native snapshot.")
+    return {
+        "id_only": {
+            "status": baseline["assessment"]["status"],
+            "shared_count": baseline["shared_count"],
+            "returned_count": baseline["returned_count"],
+        },
+        "content_comparison": comparison,
+        "live_point_count": report["live"]["count"],
+        "restored_point_count": report["restored"]["count"],
+        "unchanged_ids": sorted(set(report["live"]["ids"]) - set(comparison["sample_ids"])),
+        "status": report["assessment"]["status"],
+        "returned_count": report["returned_count"],
+        "live_stable": report["live_stable"],
+        "snapshot_sha256": report["recovery"]["snapshot_sha256"],
     }
 
 
@@ -350,6 +498,7 @@ def verify(image: str = IMAGE, *, platform: str | None = None) -> dict[str, Any]
             )
         snapshot_sha = sha256(snapshot).hexdigest()
         paginated = verify_paginated(qdrant, panel, headers)
+        same_ids = verify_same_ids(qdrant, panel, headers)
     return {
         "erasemap_version": __version__,
         "qdrant_version": version,
@@ -359,6 +508,7 @@ def verify(image: str = IMAGE, *, platform: str | None = None) -> dict[str, Any]
         "snapshot_sha256": snapshot_sha,
         "cases": cases,
         "paginated": paginated,
+        "same_ids": same_ids,
         "invalid_snapshot_rejected": True,
         "foreign_origin_rejected": True,
     }

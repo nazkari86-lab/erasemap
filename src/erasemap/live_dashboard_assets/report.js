@@ -27,9 +27,33 @@ function sqliteCopyState(report) {
     : (finding ? 'finding' : 'checked');
 }
 
+function contentFacts(audit) {
+  const selected = audit.content_requested;
+  if (!selected) return [['Область проверки', 'Только ID точек']];
+  const names = [...(selected.vectors ? ['векторы'] : []), ...selected.fields];
+  const facts = [['Сверка по общим ID', names.join(', ')]];
+  const info = audit.content_comparison;
+  if (!info) return [...facts, ['Сравнение содержимого', 'Не завершено']];
+  if (!info.checked_count) {
+    facts.push(['Сравнение содержимого', info.complete ? 'Общих ID нет' : 'Общих ID в выборке нет']);
+  } else {
+    facts.push(['Точек с различиями из проверенных', `${info.changed_count} из ${info.checked_count}`]);
+    if (info.changed_count) {
+      facts.push(['Что означает различие', 'В копии другие значения. Для выяснения причины нужна история изменений.']);
+    }
+    if (selected.vectors) facts.push(['Различаются векторы', String(info.vector_changed_count)]);
+    for (const [key, count] of Object.entries(info.fields)) {
+      const value = info.unobserved_fields.includes(key) ? 'Поле не найдено' : String(count);
+      facts.push(['Различия в поле «' + key + '»', value]);
+    }
+  }
+  return facts;
+}
+
 function recoveryConclusion(audit) {
   const {kind, live, restored, assessment} = audit;
   const reasons = {
+    content_fields_missing: 'Часть выбранных полей не найдена ни у одной общей точки.',
     control_failed: 'Один из контрольных тестов модели не пройден.',
     working_changed: 'Рабочая версия изменилась во время проверки.',
     working_unverified: live.reason ?? 'Рабочую версию не удалось проверить.',
@@ -41,6 +65,13 @@ function recoveryConclusion(audit) {
   const hasResidue = live.status === 'PRESENT' || restored.status === 'PRESENT';
   if (assessment.status === 'UNVERIFIED') {
     return {state: 'incomplete', text: 'Возврат не установлен.', reason};
+  }
+  if (['CONTENT_CHANGED', 'PARTIAL_CONTENT_CHANGED'].includes(assessment.status)) {
+    const partial = assessment.status === 'PARTIAL_CONTENT_CHANGED';
+    const prefix = partial ? 'Сверка неполная.' : 'Новых ID в копии нет.';
+    const changed = audit.content_comparison.changed_count;
+    return {state: partial ? 'partial_finding' : 'finding',
+      text: `${prefix} Точек с другим содержимым в копии: ${changed}.`, reason};
   }
   if (assessment.status === 'RETURN_NOT_DETECTED') {
     const text = kind === 'qdrant' ? 'Дополнительные точки в копии не обнаружены.' :
@@ -54,7 +85,9 @@ function recoveryConclusion(audit) {
   const text = kind === 'qdrant'
     ? `${partial ? 'Точек только среди проверенных ID копии' : 'Точек только в копии'}: ${audit.returned_count}.`
     : `Тестов, сработавших только после восстановления: ${audit.model_test_changes.restored_only.length}.`;
-  return {state: partial ? 'partial_finding' : 'finding', text, reason};
+  const extra = audit.content_comparison?.changed_count;
+  const details = extra ? ` С тем же ID, но другим содержимым: ${extra}.` : '';
+  return {state: partial ? 'partial_finding' : 'finding', text: text + details, reason};
 }
 
 function liveReport(subject, results, configured, generatedAt) {
@@ -147,6 +180,7 @@ function liveReport(subject, results, configured, generatedAt) {
       ['Точек в обеих коллекциях по проверенным ID', String(audit.shared_count ?? 'не установлено')],
       ['Точек только в копии по проверенным ID', String(audit.returned_count ?? 'не установлено')],
       ['Точек только в рабочей коллекции', String(audit.live_only_count ?? 'не установлено')],
+      ...contentFacts(audit),
     ] : [
       ['Совпадений после удаления и в копии', `${live.hits ?? '—'} → ${restored.hits ?? '—'}`],
       ['Контрольные тесты, рабочая версия', `${live.controls_passed ?? '—'} из ${live.controls_total ?? '—'}`],

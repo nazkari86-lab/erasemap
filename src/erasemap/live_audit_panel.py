@@ -23,6 +23,7 @@ from erasemap.live_external_audit import (
     recovery_assessment,
 )
 from erasemap.live_stores import StoreError, _load_unique, valid_subject
+from erasemap.qdrant_content import ContentSelection
 
 QDRANT_FIELDS = ("url", "key", "collection", "field", "subject_type", "restored")
 MODEL_FIELDS = ("live_url", "live_key", "copy_url", "copy_key", "restore_url", "restore_key")
@@ -86,7 +87,16 @@ class AuditPanel:
             raise StoreError(
                 "Проверьте URL, ключ, имена коллекций и поле ID. Для удалённого URL нужен HTTPS."
             ) from None
-        candidate = replace(self.audit, qdrant=targets, payload_field=field, subject_type=kind)
+        content = None
+        if "vectors" in args:
+            if args["vectors"] not in ("yes", "no"):
+                raise StoreError("Выберите, нужно ли сравнивать векторы.")
+            raw = args["fields"].strip()
+            fields = tuple(name.strip() for name in raw.split(",")) if raw else ()
+            content = ContentSelection(args["vectors"] == "yes", fields)
+        candidate = replace(
+            self.audit, qdrant=targets, payload_field=field, subject_type=kind, content=content
+        )
         for target in targets.values():
             candidate.check_qdrant_schema(target)
         self.audit = candidate
@@ -195,12 +205,10 @@ class AuditPanel:
     def _verify_recovery(
         self, subject: str, kind: str, before: dict[str, Any], *, version: str = ""
     ) -> dict[str, object]:
-        report = self.audit.compare(subject, kind, expected_version=version)
-        live = report["live"]
-        restored = report["restored"]
-        assert isinstance(live, dict) and isinstance(restored, dict)
+        live = self.audit.observe(subject, kind, "live")
+        restored = self.audit.observe(subject, kind, "restored", version)
         fields = (
-            ("status", "count", "ids_sha256")
+            ("status", "count", "ids_sha256", "_point_content")
             if kind == "qdrant"
             else ("status", "version", "probes")
         )
@@ -212,7 +220,9 @@ class AuditPanel:
             if kind == "qdrant" and sightings_match and not live.get("ids_complete")
             else sightings_match
         )
+        report = self.audit._report(subject, kind, live, restored, self.audit.content)
         before.pop("_point_ids", None)
+        before.pop("_point_content", None)
         report["live_before_restore"] = before
         report["live_stable"] = stable
         if not stable:
@@ -224,6 +234,7 @@ class AuditPanel:
                 "live_only_count",
                 "live_only_sample_ids",
                 "model_test_changes",
+                "content_comparison",
             ):
                 report.pop(field, None)
             if kind == "qdrant":

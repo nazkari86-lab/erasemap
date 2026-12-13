@@ -43,6 +43,10 @@ identical prediction tests against current and restored model deployments. Open
 `erasemap live dashboard --open` to enter connection settings directly. A Qdrant snapshot
 is restored into a new collection. A model restore uses the operator's HTTP API and a separate
 slot. The dashboard highlights copy-only point IDs and newly matching test outputs.
+For common Qdrant IDs you can also compare vectors and up to 12 selected top-level payload
+fields. The report distinguishes copy-only IDs from changed values. It omits the field values,
+vectors and their individual digests. To reproduce the four snapshot cases with synthetic
+points, select **Опыт с Qdrant** in the full offline dashboard with Docker running.
 [Connection and recovery audit guide](docs/LIVE_QDRANT_MODEL_RU.md)
 For a configured SQLite table, upload a standalone backup to compare subject row keys against
 the live table and see which rows the copy would bring back. Configured preview fields are also

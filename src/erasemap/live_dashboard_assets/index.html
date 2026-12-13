@@ -25,6 +25,7 @@
     <nav id="quick-checks" aria-label="Перейти к проверке" hidden>
       <button type="button" class="button button--quiet" id="go-qdrant" aria-controls="qdrant-settings">Qdrant</button>
       <button type="button" class="button button--quiet" id="go-model" aria-controls="model-settings">Своя модель</button>
+      <button type="button" class="button button--quiet" id="go-rehearsal" aria-controls="qdrant-lab" hidden>Опыт с Qdrant</button>
       <button type="button" class="button button--quiet" id="go-discovery" aria-controls="discovery" hidden>Выбор проверок</button>
     </nav>
     <form id="lookup" class="lookup">
@@ -185,6 +186,27 @@
           <p id="signed-outcome" class="field-help" role="status"></p>
         </div>
       </div>
+      <section class="derived-check" id="qdrant-lab" aria-labelledby="lab-title" tabindex="-1" hidden>
+        <h3 id="lab-title">Что вернулось из копии Qdrant</h3>
+        <p>Временный контейнер с тестовыми точками. Нужен запущенный Docker. Подключённые коллекции не используются.</p>
+        <button type="button" class="button button--primary" id="run-lab" aria-controls="lab-result">Запустить опыт с Qdrant</button>
+        <p id="lab-progress" class="field-help" role="status"></p>
+        <section id="lab-result" aria-labelledby="lab-outcome" tabindex="-1" hidden>
+          <h4 id="lab-outcome"></h4>
+          <div class="table-scroll" role="region" aria-label="Четыре опыта восстановления Qdrant" tabindex="0">
+            <table class="ledger">
+              <thead><tr><th scope="col">Сценарий</th><th scope="col">В рабочей версии</th><th scope="col">В копии</th><th scope="col">Разница</th></tr></thead>
+              <tbody id="lab-rows"></tbody>
+            </table>
+          </div>
+          <p id="lab-same"></p>
+          <p id="lab-note" class="field-help"></p>
+          <div class="report-actions">
+            <button id="lab-print" type="button" class="button button--quiet">Печать опыта / PDF</button>
+            <button id="lab-download" type="button" class="button button--text">Скачать результаты опыта JSON</button>
+          </div>
+        </section>
+      </section>
       <section class="derived-check" id="discovery" aria-labelledby="discovery-title" tabindex="-1">
         <h3 id="discovery-title">Выбор проверок при ограниченном бюджете</h3>
         <p class="discovery-intro">Каждая проверка стоит от 1 до 12 условных единиц. Сравните, как четыре метода расходуют один и тот же бюджет на синтетических схемах.</p>
@@ -260,6 +282,14 @@
           <label>Поле ID в payload<input name="field" value="subject_id" required maxlength="128"></label>
           <label>Тип ID<select name="subject_type"><option value="keyword">Строка</option><option value="integer">Целое число</option></select></label>
           <label>Уже восстановленная коллекция, если есть<input name="restored" maxlength="128"></label>
+          <fieldset id="content-settings">
+            <legend>Что сравнить у точек с одинаковым ID</legend>
+            <div class="content-options">
+              <label class="content-vector"><input type="checkbox" name="vectors" value="yes"> Сравнить векторы</label>
+              <label>Поля из payload через запятую<input name="fields" maxlength="800" placeholder="Например, label, category" aria-describedby="content-help"></label>
+            </div>
+            <p class="field-help" id="content-help">По умолчанию сверяются только ID. Можно выбрать векторы и до 12 полей верхнего уровня. В отчёт попадут названия полей и ID точек. Значения полей и векторы в нём не сохраняются.</p>
+          </fieldset>
           <button class="button button--quiet" type="submit">Подключить и проверить коллекцию</button>
         </form>
       </details>
@@ -333,6 +363,15 @@
         <h3 id="audit-qdrant-title">Точки Qdrant</h3>
         <p id="audit-note-qdrant" class="proof__result"></p>
         <div id="audit-change-qdrant" class="audit-change" hidden></div>
+        <section id="point-differences" aria-labelledby="point-differences-title" hidden>
+          <h4 id="point-differences-title">Содержимое точек с одинаковым ID</h4>
+          <p id="point-coverage"></p>
+          <table id="point-samples" class="ledger">
+            <thead><tr><th scope="col">ID точки</th><th scope="col">Что отличается в копии</th></tr></thead>
+            <tbody id="point-details"></tbody>
+          </table>
+          <p id="point-scope" class="field-help"></p>
+        </section>
         <table class="ledger rehearsal__table">
           <thead><tr><th scope="col">Показатель</th><th scope="col">Рабочая после удаления</th><th scope="col">После восстановления</th></tr></thead>
           <tbody id="audit-rows-qdrant"></tbody>

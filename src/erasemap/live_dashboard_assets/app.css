@@ -160,6 +160,11 @@ dialog input {
   .case-check .field-help, .case-state { font-size: 9pt; }
   .case-check dl { display: grid; grid-template-columns: 2fr 3fr; gap: .1rem .35rem; }
   .case-check dt { margin: 0; font-size: 9pt; }
+  .case-check:only-child { grid-column: 1 / -1; padding: .8rem; font-size: 11pt; }
+  .case-check:only-child :is(dt, dd) { border-top: 1px solid var(--line); padding: .35rem 0; }
+  .case-check:only-child dt { font-size: 10pt; }
+  .case-check:only-child dl { gap: 0 .5rem; }
+  body.case-print #case-report-title::before { content: 'EraSeMap  /  '; color: var(--accent); }
 }
 
 #quick-checks { display: flex; flex-wrap: wrap; gap: .5rem; margin: -.25rem 0 1rem; }
@@ -205,4 +210,52 @@ dialog input {
   body.discovery-print #discovery h3 { font-size: 19pt; margin-bottom: .6rem; }
   body.discovery-print #discovery h3::before { content: 'EraSeMap  /  '; color: var(--accent); }
   body.discovery-print #discovery-result { outline: none; }
+}
+
+#content-settings { grid-column: 1 / -1; padding: .7rem 1rem 1rem; border-color: var(--line); }
+#content-settings legend { font-weight: 660; font-size: .92rem; padding-inline: .2rem; }
+.content-options { display: grid; grid-template-columns: 1fr 2fr; gap: .75rem; align-items: center; }
+#content-settings label { margin: 0; }
+#content-settings .content-vector { display: flex; align-items: center; gap: .5rem; cursor: pointer; min-height: 2.75rem; }
+#content-settings input[type="checkbox"] { margin: 0; width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+#point-differences { margin: 1rem 0; padding: .9rem 1rem; background: var(--paper); border-radius: .55rem; overflow-wrap: anywhere; }
+#point-differences h4 { margin: 0 0 .2rem; }
+#point-coverage { font-size: .91rem; }
+#point-samples { table-layout: fixed; margin-top: .6rem; }
+#point-samples :is(th,td) { text-align: left; }
+#point-samples th:first-child { width: 35%; }
+@media (max-width: 650px) {
+  .content-options { grid-template-columns: minmax(0,1fr); gap: .3rem; }
+  #content-settings { padding: .4rem .65rem .8rem; }
+  #point-differences { padding: .75rem; }
+}
+
+#qdrant-lab > p { margin: .45rem 0 .7rem; }
+#lab-outcome, #lab-same { margin: .9rem 0; }
+#lab-outcome { background: var(--warm); color: var(--warm-ink); padding: .8rem 1rem; border-radius: .55rem; }
+#lab-result .ledger { min-width: 33rem; table-layout: fixed; }
+#lab-result .ledger :is(th, td) { text-align: left; }
+#lab-result .ledger :is(th, td):nth-child(2) { width: 22%; text-align: center; }
+#lab-result .ledger :is(th, td):nth-child(3) { width: 14%; text-align: center; }
+#lab-result .report-actions { margin-top: .6rem; }
+@media print {
+  body.lab-print main > :not(#research), body.lab-print #research > :not(#qdrant-lab) { display: none !important; }
+  body.live-panel.lab-print #research { display: block !important; border: none; padding: 0; }
+  body.lab-print #qdrant-lab { print-color-adjust: exact; padding: 0; border: 0; }
+  body.lab-print #lab-title { font-size: 18pt; }
+  body.lab-print #lab-title::before { content: 'EraSeMap  /  '; color: var(--accent); }
+  body.lab-print #lab-result { outline: none; font-size: 12pt; }
+  body.lab-print #qdrant-lab > p { display: none; }
+  body.lab-print #lab-result .ledger :is(th, td) { font-size: 10.5pt; padding: .75rem .4rem; }
+  body.lab-print #lab-result .ledger thead th { color: var(--muted); }
+  body.lab-print #lab-same { margin-top: 1.5rem; }
+  body.lab-print #lab-note { font-size: 10pt; }
+}
+@media screen and (max-width: 650px) {
+  #lab-result .ledger, #lab-result .ledger tbody { display: block; min-width: 0; }
+  #lab-result .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #lab-result .ledger tr { display: block; border-bottom: 1px solid var(--line); padding: .35rem 0; }
+  #lab-result .ledger tr :is(th, td) { display: block; width: auto; text-align: left; border: none; padding: .2rem 0; }
+  #lab-result .ledger tr td:nth-child(-n+3) { width: auto; text-align: left; display: flex; justify-content: space-between; gap: .75rem; }
+  #lab-result .ledger td:nth-child(-n+3)::before { content: attr(data-label); color: var(--muted); font-weight: 400; }
 }

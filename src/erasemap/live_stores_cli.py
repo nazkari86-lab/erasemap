@@ -136,6 +136,9 @@ def _serve(
     external = AuditPanel(audit)
     panel_routes = {
         "/api/audit-connect-qdrant": (QDRANT_FIELDS, external.connect_qdrant),
+        "/api/audit-connect-qdrant-content": (
+            (*QDRANT_FIELDS, "vectors", "fields"), external.connect_qdrant
+        ),
         "/api/audit-connect-model": (MODEL_FIELDS, external.connect_model),
         "/api/audit-probes": (PROBE_FIELDS, external.save_probes),
         "/api/audit-probe-set": (("subject", "input_type", "tests"), external.save_probe_set),
@@ -167,7 +170,8 @@ def _serve(
         guarded_routes.update(("/api/reset", "/api/recovery-comparison", "/api/discovery"))
     if comparison_kit is not None:
         routes["/api/full-recovery-comparison"] = ()
-        guarded_routes.add("/api/full-recovery-comparison")
+        routes["/api/qdrant-rehearsal"] = ()
+        guarded_routes.update(("/api/full-recovery-comparison", "/api/qdrant-rehearsal"))
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
         if target == "/api/sqlite-copy-options":
@@ -207,7 +211,8 @@ def _serve(
                 return compare_discovery(int(budget), family, objective)
             finally:
                 comparison_lock.release()
-        if target == "/api/full-recovery-comparison":
+        if target in ("/api/full-recovery-comparison", "/api/qdrant-rehearsal"):
+            qdrant_only = target == "/api/qdrant-rehearsal"
             assert comparison_kit is not None
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Полное сравнение уже выполняется.")
@@ -221,7 +226,7 @@ def _serve(
                             "scripts.verify_recovery_offline",
                             "--output",
                             str(report),
-                            "--receipt-stdout",
+                            "--qdrant-only" if qdrant_only else "--receipt-stdout",
                         ],
                         cwd=comparison_kit,
                         capture_output=True,
@@ -236,13 +241,22 @@ def _serve(
                         raise StoreError(
                             "Полное сравнение не завершилось. Проверьте офлайн-комплект."
                         )
+                    if qdrant_only:
+                        if not report.is_file():
+                            raise StoreError("Обновите комплект для запуска проверки Qdrant.")
+                        data = json.loads(report.read_bytes())
+                        if not isinstance(data, dict) or "same_ids" not in data:
+                            raise StoreError("Нет результата сравнения содержимого Qdrant.")
+                        return data
                     return {
                         "report_json": report.read_bytes().decode("utf-8"),
                         "receipt_json": run.stdout.decode("utf-8"),
                     }
             except subprocess.TimeoutExpired:
                 raise StoreError("Истекло время полного сравнения.") from None
-            except OSError:
+            except StoreError:
+                raise
+            except (OSError, ValueError):
                 raise StoreError("Ошибка запуска или чтения отчёта сравнения.") from None
             finally:
                 comparison_lock.release()

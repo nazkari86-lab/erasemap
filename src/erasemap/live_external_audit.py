@@ -17,12 +17,17 @@ from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from erasemap.live_stores import StoreError, _load_unique, valid_subject
+from erasemap.qdrant_content import ContentSelection, PointDigest
 
 _STAGES = ("live", "restored")
 _MAX_BYTES = 1024 * 1024
 _QDRANT_PAGE_SIZE = 250
 _QDRANT_READ_LIMIT = 2_000
 _QDRANT_PREVIEW = 20
+
+
+class _LargeResponse(StoreError):
+    pass
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -105,11 +110,13 @@ def _service_request(
         with _OPENER.open(Request(url, data=data, headers=headers), timeout=timeout) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
-            raise ValueError
+            raise _LargeResponse("Сервис вернул слишком большой ответ.")
         result = json.loads(raw, object_pairs_hook=_load_unique, parse_constant=_bad_constant)
         if not isinstance(result, dict):
             raise ValueError
         return result
+    except _LargeResponse:
+        raise
     except HTTPError as error:
         error.close()
         raise StoreError(f"Сервис вернул HTTP {error.code}. Проверьте адрес и доступ.") from None
@@ -143,6 +150,8 @@ class ModelTarget:
 def recovery_assessment(
     report: dict[str, object], live: dict[str, Any], restored: dict[str, Any]
 ) -> dict[str, str]:
+    content = report.get("content_comparison")
+    changed = isinstance(content, dict) and bool(content["changed_count"])
     if report.get("live_stable") is False:
         reason = "working_unverified" if live["status"] == "UNVERIFIED" else "working_changed"
     elif report.get("comparison_issue") == "control_failed":
@@ -157,10 +166,16 @@ def recovery_assessment(
         reason = "working_inventory_partial"
     elif report.get("comparison_complete") is False:
         reason = "copy_inventory_partial"
+    elif isinstance(content, dict) and not content["complete"]:
+        reason = "content_fields_missing"
+    elif report["returned"]:
+        return {"status": "RETURN_DETECTED"}
     else:
-        return {"status": "RETURN_DETECTED" if report["returned"] else "RETURN_NOT_DETECTED"}
+        return {"status": "CONTENT_CHANGED" if changed else "RETURN_NOT_DETECTED"}
     return {
-        "status": "PARTIAL_RETURN_DETECTED" if report["returned"] else "UNVERIFIED",
+        "status": "PARTIAL_RETURN_DETECTED" if report["returned"] else (
+            "PARTIAL_CONTENT_CHANGED" if changed else "UNVERIFIED"
+        ),
         "reason": reason,
     }
 
@@ -173,6 +188,7 @@ class ExternalAudit:
     model: dict[str, ModelTarget]
     probe_file: Path | None
     panel_probes: dict[str, list[dict[str, Any]]] | None = None
+    content: ContentSelection | None = None
 
     def options(self) -> dict[str, object]:
         return {
@@ -180,6 +196,8 @@ class ExternalAudit:
             "payload_field": self.payload_field,
             "subject_type": self.subject_type,
             "model": bool(self.model),
+            "vectors": self.content.vectors if self.content else False,
+            "fields": list(self.content.fields) if self.content else [],
         }
 
     def compare(
@@ -191,11 +209,7 @@ class ExternalAudit:
     ) -> dict[str, object]:
         live = self.observe(subject, kind, "live")
         restored = self.observe(subject, kind, "restored", expected_version)
-        report = self._report(subject, kind, live, restored)
-        if kind == "qdrant":
-            for stage in (live, restored):
-                stage.pop("_point_ids", None)
-        return report
+        return self._report(subject, kind, live, restored, self.content)
 
     def observe(
         self,
@@ -235,7 +249,8 @@ class ExternalAudit:
 
     @staticmethod
     def _report(
-        subject: str, kind: str, live: dict[str, Any], restored: dict[str, Any]
+        subject: str, kind: str, live: dict[str, Any], restored: dict[str, Any],
+        content: ContentSelection | None = None,
     ) -> dict[str, object]:
         report: dict[str, object] = {
             "subject": subject,
@@ -289,8 +304,21 @@ class ExternalAudit:
                     live_only = [point for point in live_ids if point not in in_copy]
                     report["live_only_count"] = len(live_only)
                     report["live_only_sample_ids"] = live_only[:_QDRANT_PREVIEW]
+                if content is not None:
+                    report["content_comparison"] = content.compare(
+                        live["_point_content"], restored["_point_content"],
+                        complete=restored_complete, preview=_QDRANT_PREVIEW,
+                    )
             else:
                 report["comparison_issue"] = "live_inventory_truncated"
+        if kind == "qdrant":
+            for stage in (live, restored):
+                stage.pop("_point_ids", None)
+                stage.pop("_point_content", None)
+            if content is not None:
+                report["content_requested"] = {
+                    "vectors": content.vectors, "fields": list(content.fields)
+                }
         report["assessment"] = recovery_assessment(report, live, restored)
         return report
 
@@ -308,7 +336,8 @@ class ExternalAudit:
         )
         if type(found) is not int or found < 0:
             raise StoreError("Число точек и выборка расходятся. Повторите проверку.")
-        ids = _qdrant_point_ids(target, filter_value, found)
+        fingerprints: dict[str, PointDigest] = {}
+        ids = _qdrant_point_ids(target, filter_value, found, self.content, fingerprints)
         return {
             "status": "PRESENT" if found else "NOT_DETECTED",
             "count": found,
@@ -317,25 +346,41 @@ class ExternalAudit:
             "ids_complete": len(ids) == found,
             "ids_sha256": sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest(),
             "_point_ids": ids,
+            "_point_content": fingerprints,
             "collection": target.collection,
             "payload_field": self.payload_field,
             "subject_type": self.subject_type,
         }
 
 
-def _qdrant_point_ids(target: QdrantTarget, filter_value: dict[str, Any], count: int) -> list[str]:
+def _qdrant_point_ids(
+    target: QdrantTarget,
+    filter_value: dict[str, Any],
+    count: int,
+    content: ContentSelection | None = None,
+    fingerprints: dict[str, PointDigest] | None = None,
+) -> list[str]:
     query: dict[str, Any] = {
         "filter": filter_value,
-        "with_payload": False,
-        "with_vector": False,
+        "with_payload": list(content.fields) if content and content.fields else False,
+        "with_vector": bool(content and content.vectors),
     }
+    page_limit = min(_QDRANT_PAGE_SIZE, 16) if content else _QDRANT_PAGE_SIZE
     ids: list[str] = []
     seen: set[str] = set()
     offsets: set[str | int] = set()
     limit = min(_QDRANT_READ_LIMIT, count)
     while True:
-        page_size = max(1, min(_QDRANT_PAGE_SIZE, limit - len(ids)))
-        data = target.query("/points/scroll?timeout=5&consistency=all", limit=page_size, **query)
+        page_size = max(1, min(page_limit, limit - len(ids)))
+        try:
+            data = target.query(
+                "/points/scroll?timeout=5&consistency=all", limit=page_size, **query
+            )
+        except _LargeResponse:
+            if not content or page_size <= 1:
+                raise
+            page_limit = page_size // 2
+            continue
         points, offset = data.get("points"), data.get("next_page_offset")
         if not isinstance(points, list) or len(points) != min(page_size, limit - len(ids)):
             break
@@ -347,6 +392,10 @@ def _qdrant_point_ids(target: QdrantTarget, filter_value: dict[str, Any], count:
         new_ids = [str(point["id"]) for point in points]
         if len(set(new_ids)) != len(new_ids) or seen.intersection(new_ids):
             break
+        if content is not None:
+            assert fingerprints is not None
+            for key, point in zip(new_ids, points, strict=True):
+                fingerprints[key] = content.fingerprint(point)
         ids.extend(new_ids)
         seen.update(new_ids)
         if (offset is None) != (len(ids) == count):

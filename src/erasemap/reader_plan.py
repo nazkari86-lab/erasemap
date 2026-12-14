@@ -53,6 +53,7 @@ def frontier(
     blocked: Ring = (),
     *,
     matching: bool = False,
+    protect: bool = False,
 ) -> tuple[Choice, ...]:
     """All undominated points. Slot i connects order[i] and order[i+1]."""
     n = len(order)
@@ -91,6 +92,7 @@ def frontier(
                 and mid not in blocked
                 and left not in lost
                 and seq[j - 2] not in drop
+                and (not protect or (v not in blocked and seq[j - 2] not in blocked))
             ):
                 tile = Choice(seq[j - 2 : j + 1], ((mid, -1),), (left, i), counts[mid])
                 options.extend(p.append(tile) for p in dp[j - 2])
@@ -105,3 +107,62 @@ def select(options: tuple[Choice, ...], cap: int) -> Choice | None:
         key=lambda c: (c.cost, *c.point),
         default=None,
     )
+
+
+def check(
+    choice: Choice,
+    order: Ring,
+    counts: Ring,
+    drop: Ring,
+    lost: Ring,
+    blocked: Ring,
+    protect: bool,
+    cap: int,
+) -> None:
+    """Independently account for the observable span before any payload read."""
+    n = len(order)
+    total = [0] * n
+    adj: list[set[int]] = [set() for _ in order]
+    direct: set[int] = set()
+    if len(set(choice.files)) != len(choice.files):
+        raise ValueError("Repeated slot")
+    for i in choice.files:
+        if type(i) is not int or i not in range(n) or i in lost:
+            raise ValueError("Missing pair")
+        a, b = order[i], order[(i + 1) % n]
+        if a in drop or b in drop:
+            raise ValueError("Forbidden pair")
+        adj[a].add(b)
+        adj[b].add(a)
+        total[a] += 1
+        total[b] += 1
+    for i, factor in choice.raw:
+        if (
+            type(i) is not int
+            or i not in range(n)
+            or i in drop
+            or i in blocked
+            or i in direct
+            or type(factor) is not int
+            or factor not in (-1, 1)
+        ):
+            raise ValueError("Forbidden raw read")
+        total[i] += factor
+        direct.add(i)
+    if total != [int(i not in drop) for i in range(n)]:
+        raise ValueError("Wrong coverage")
+    if sum(counts[i] for i in direct) != choice.cost:
+        raise ValueError("Wrong row count")
+    visible = direct.copy()
+    todo = list(direct)
+    while todo:
+        fresh = adj[todo.pop()] - visible
+        todo.extend(fresh)
+        visible.update(fresh)
+    if (
+        len(visible) > cap
+        or sorted(visible) != sorted(choice.exposed)
+        or (protect
+        and not visible.isdisjoint(blocked))
+    ):
+        raise ValueError("Exposure exceeds agreement")

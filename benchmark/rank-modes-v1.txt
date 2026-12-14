@@ -1,0 +1,27 @@
+EraSeMap 2026-12-15. Internal follow-up fixed after observing rank-v1.
+The rank-v1 primary failed (tie on digits), and legitimate 3-step controls
+gave 231 alerts vs 31 in 2640 2-step controls for agreement-first. Do not
+replace or pool those results. Test a change in *decision rule* on new seeds.
+Same hand, digits, speech datasets and all 132 x 20 contexts of rank-v1 with
+seeds 2459,2473,2503 instead. Freeze design and selection at rank-v1 agreement
+policy; keep all arms as secondary controls. Reuse its retained-only points,
+four decimal places and 8 returned labels, one candidate substitution allowed.
+In each context save 20 clean calibration branches both with and without the
+extra update on batch 49; save matched clean and faulty candidates with 2
+and 3 steps. Do not rerank inputs after seeing new outcomes.
+
+Deployments that do not know if the extra batch ran have two legitimate
+regimes. Compare 2-step-only calibration (20), naive pooled rank (40),
+known matching mode rank (20; privileged) and maximum of mode-wise ranks
+(20+20; no access to mode). Latter alerts only if BOTH ranks are at most
+5%. The two samples can be dependent. No candidate or calibration label used
+to design the query points. Also compare 20+20 closed-world mismatch >1.
+Report clean and fault alerts separately by corpus, length, seed and owner.
+Summarize paired gains/losses vs single-mode and matching-mode calibration.
+Primary success requires strictly fewer alerts on shifted (3-step) clean
+examples than single-mode for each corpus and retaining at least 80% of the
+known-mode fault signals for each corpus and length (failure if denominator
+zero). Also show clean rates against nominal 5% descriptively. No IID claim.
+Report total calls and multiple fits separately. This is a new stress study
+on previously seen corpora, no independent data or participant validation.
+Rerun original generation and require identical decompressed payload.

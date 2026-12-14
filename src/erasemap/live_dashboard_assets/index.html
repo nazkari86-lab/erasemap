@@ -140,9 +140,37 @@
             </select></label>
           </div>
           <p class="field-help">Эксперимент с открытыми данными. Ваши хранилища и модели не используются.</p>
-          <button type="submit" class="button button--primary">Проверить пять удалений</button>
+          <div class="report-actions">
+            <button type="submit" class="button button--primary">Проверить пять удалений</button>
+            <button type="submit" id="plan-submit" class="button button--quiet" aria-describedby="plan-hint">Сравнить защиту копий</button>
+          </div>
+          <p id="plan-hint" class="field-help">Сравнение покажет, сколько обучения придётся повторить при потере одной копии на каждом шаге.</p>
         </form>
         <p id="stream-status" class="field-help" role="status" hidden></p>
+        <section id="plan-output" tabindex="-1" aria-labelledby="plan-title" hidden>
+          <div id="plan-summary">
+            <h3 id="plan-title"></h3>
+            <p id="plan-result"></p>
+          </div>
+          <p id="plan-context"></p>
+          <h3>Сколько шагов обучения потребовалось</h3>
+          <p class="field-help">Чем меньше, тем лучше. Для каждого варианта доступны четыре итоговых файла и до восьми дополнительных.</p>
+          <table id="plan-table" class="ledger">
+            <thead><tr><th scope="col">Как храним копии</th><th scope="col">Без сбоев</th><th scope="col">Со сбоями</th></tr></thead>
+            <tbody id="plan-rows"></tbody>
+          </table>
+          <p id="plan-finding"></p>
+          <h3>Как использован резервный файл</h3>
+          <p class="field-help">В варианте «По расчёту и с резервом» один из восьми дополнительных файлов помогает восстановить потерю. Выберите шаг для подробностей.</p>
+          <div id="plan-turns" role="group" aria-label="Выберите шаг для просмотра сбоя"></div>
+          <div id="plan-event" aria-live="polite" aria-atomic="true"></div>
+          <p id="plan-integrity" class="field-help"></p>
+          <p class="field-help">Считаем обновления весов. Время чтения, записи и обработки резервного файла не входит в сравнение. Проверка относится только к этой серии.</p>
+          <div class="report-actions">
+            <button id="plan-print" type="button" class="button button--quiet">Печать сравнения / PDF</button>
+            <button id="plan-save" type="button" class="button button--text">Скачать сравнение JSON</button>
+          </div>
+        </section>
         <section id="stream-output" tabindex="-1" aria-labelledby="stream-heading" hidden>
           <div id="stream-summary">
             <h3 id="stream-heading"></h3>

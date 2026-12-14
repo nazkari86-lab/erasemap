@@ -9,6 +9,89 @@
   const output = get('stream-output');
   const timeline = get('stream-timeline');
   let report = null;
+  const plan = get('plan-output');
+  const choices = get('plan-turns');
+  const variants = [
+    ['fixed', 'По фиксированным позициям'],
+    ['nominal', 'С расчётом на обычный режим'],
+    ['robust', 'С расчётом на потерю копии'],
+    ['fixed_xor', 'Фиксированные и резерв'],
+    ['planned_xor', 'По расчёту и с резервом']
+  ];
+  function resumed(r) {
+    const m = r.methods.planned_xor_fault;
+    return m.repaired && m.start[m.lost[0]] === m.lost[1];
+  }
+  function viewFault(r) {
+    for (const button of choices.children) {
+      button.setAttribute('aria-pressed', String(button.value === String(r.round)));
+    }
+    const m = r.methods.planned_xor_fault;
+    const event = get('plan-event');
+    const problem = r.mode === 'missing' ? 'пропал' : 'повреждён';
+    const lead = 'Шаг ' + r.round + ' · участник № ' + r.deleted.at(-1);
+    const loss = 'Файл ' + problem + ' в части ' + (m.lost[0] + 1) + ' после блока ' + m.lost[1] + '. ';
+    const repair = m.repaired ? 'Копия восстановлена из остальных файлов (' + m.xor_reads + '). ' +
+      (resumed(r) ? 'С неё продолжили обучение.' : 'Обучение продолжили с более поздней копии. На этом шаге восстановление не сэкономило вычислений.') :
+      'Копия содержала данные удалённого участника. Её не восстанавливали.';
+    event.replaceChildren(element('strong', lead), element('p', loss + repair),
+      element('p', 'Шагов обучения с резервом — ' + m.steps +
+        ', без сбоя при той же раскладке — ' + r.methods.planned_xor.steps +
+        '. Лишних записей — ' + m.rows + '.'));
+  }
+  function renderPlan(result) {
+    report = result;
+    const rounds = result.rounds;
+    const total = key => rounds.reduce((s, r) => s + r.methods[key].steps, 0);
+    const repaired = rounds.filter(r => r.methods.planned_xor_fault.repaired);
+    const used = rounds.filter(resumed);
+    const compared = (x, y) => x === y ? 'без изменений (' + x + ')' :
+      y + ' → ' + x + ' (' + (x < y ? '−' : '+') + Math.abs(x - y) + ')';
+    get('plan-summary').classList.toggle('stream-warning', !result.passed);
+    get('plan-title').textContent = result.passed ?
+      'Модель совпала с эталоном во всех пяти вариантах хранения' :
+      'Есть расхождения с полным обучением';
+    get('plan-result').textContent = 'Восстановлено копий — ' + repaired.length +
+      ' из 5. Обучение продолжилось с восстановленной копии на ' + used.length +
+      ' из 5 шагов. ' + (result.passed ? 'Состав данных, веса, память и ответы проверены на каждом шаге.' :
+        'Откройте отчёт и проверьте расхождения.');
+    get('plan-context').textContent = (result.dataset === 'emg' ? 'Жесты рук · UCI EMG' : 'Движения · UCI HAR') +
+      ' · начальные веса ' + result.seed + ' · порядок удаления ' + rounds.at(-1).deleted.join(' → ');
+    const best = Math.min(...variants.map(([key]) => total(key + '_fault')));
+    fillLedger('plan-rows', variants.map(([key, title]) => [title, total(key), total(key + '_fault')]));
+    Array.from(get('plan-rows').rows).forEach((row, index) => {
+      if (total(variants[index][0] + '_fault') === best) row.cells[2].classList.add('plan-best');
+    });
+    get('plan-finding').textContent =
+      'Переход от фиксированных позиций к расчёту с резервом. Шагов при сбоях — ' +
+      compared(total('planned_xor_fault'), total('fixed_fault')) +
+      ', без сбоев — ' + compared(total('planned_xor'), total('fixed')) + '.';
+    choices.replaceChildren(...rounds.map(r => {
+      const button = element('button', '');
+      button.type = 'button';
+      button.value = String(r.round);
+      button.append(element('strong', '№ ' + r.deleted.at(-1)),
+        element('span', resumed(r) ? 'Применена' : r.methods.planned_xor_fault.repaired ? 'Проверена' : 'Исключена'));
+      button.addEventListener('click', () => viewFault(r));
+      return button;
+    }));
+    viewFault(used[0] || repaired[0] || rounds[0]);
+    const max = Math.max(...rounds.map(r => r.methods.planned_xor_fault.payload_bytes));
+    get('plan-integrity').textContent = 'Максимум на версию — ' + (max / 1024).toLocaleString('ru-RU') +
+      ' КиБ для состояний и резерва. Подпись и описание файлов учитываются отдельно. Потеря и порча файла чередуются.';
+    plan.hidden = false;
+    plan.focus({preventScroll: true});
+    plan.scrollIntoView({block: 'start'});
+  }
+  get('plan-save').addEventListener('click', () => {
+    if (report && !plan.hidden) downloadReport(report, 'EraSeMap-' + report.dataset + '-resilience.json');
+  });
+  get('plan-print').addEventListener('click', () => {
+    if (!report || plan.hidden) return;
+    document.body.classList.add('har-print', 'stream-print');
+    window.print();
+  });
+
 
   for (const mode of ['single', 'stream']) {
     get(mode + '-mode').addEventListener('click', () => {
@@ -32,7 +115,7 @@
   data.addEventListener('change', orders);
   function clear() {
     report = null;
-    output.hidden = status.hidden = true;
+    plan.hidden = output.hidden = status.hidden = true;
   }
   form.addEventListener('change', clear);
 
@@ -111,6 +194,7 @@
 
   form.addEventListener('submit', event => {
     event.preventDefault();
+    const planning = event.submitter === get('plan-submit');
     run('Идёт проверка серии удалений…', async () => {
       clear();
       const fields = [data, order, seed];
@@ -119,7 +203,10 @@
       status.hidden = false;
       status.textContent = 'Пересчитываем модели и проверяем копии на пяти шагах…';
       try {
-        render(await request('stream', {dataset: data.value, start: order.value, seed: seed.value}));
+        const response = await request(planning ? 'resilience' : 'stream',
+          {dataset: data.value, start: order.value, seed: seed.value});
+        if (planning) renderPlan(response);
+        else render(response);
         status.hidden = true;
       } catch (error) {
         clear();

@@ -40,6 +40,11 @@ under CC BY 4.0. See [EMG_NOTICE.md](src/erasemap/EMG_NOTICE.md) for transformat
 Run `python3 -m experiments.run_stream --check benchmark/results/stream-v1.json`
 in the installed environment to reproduce 48 fixed sequences offline.
 
+Select **Сравнить защиту копий** in the same form for a paired comparison at
+a cap of twelve fixed-sized payloads, including parity. The [resilience study](docs/RESILIENCE_RU.md)
+separates next-request optimization, single-file repair and the cost of forfeiting one
+checkpoint. The original stream benchmark remains available unchanged.
+
 ## Run a local example
 
 Run the example from the repository root with Python 3.11 or newer.

@@ -36,6 +36,7 @@ from erasemap.live_stores import (
 )
 from erasemap.neural_state import SEEDS
 from erasemap.recovery_comparison import sqlite_comparison
+from erasemap.resilience_study import run_resilience
 from erasemap.sqlite_copy_audit import compare_sqlite_copy
 from erasemap.stream_study import run_stream
 from erasemap.training_audit import joint
@@ -154,6 +155,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/resilience": ("dataset", "seed", "start"),
             "/api/stream": ("dataset", "seed", "start"),
             "/api/training": ("start", "length", "seed", "budget", "damage", "vector"),
             "/api/audit-qdrant": ("subject",),
@@ -163,7 +165,7 @@ def _serve(
     )
     guarded_routes.update(
         (*panel_routes, "/api/audit-restore-model", "/api/continuation",
-         "/api/training", "/api/stream")
+         "/api/training", "/api/stream", "/api/resilience")
     )
     if demo:
         routes.update(
@@ -189,7 +191,7 @@ def _serve(
             guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
-        if target == "/api/stream":
+        if target in ("/api/stream", "/api/resilience"):
             dataset, seed, start = arguments["dataset"], arguments["seed"], arguments["start"]
             if (
                 dataset not in ("emg", "har") or seed not in {str(s) for s in SEEDS}
@@ -199,7 +201,8 @@ def _serve(
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Проверка уже идёт. Дождитесь результата.")
             try:
-                return run_stream(dataset, int(seed), int(start))
+                operation = run_stream if target == "/api/stream" else run_resilience
+                return operation(dataset, int(seed), int(start))
             except (OSError, ValueError, EOFError) as error:
                 raise StoreError(
                     "Ошибка истории обучения. Проверьте целостность комплекта."

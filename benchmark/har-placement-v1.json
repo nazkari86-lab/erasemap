@@ -1,0 +1,33 @@
+{
+  "scope": "Exploratory follow-up after observed v1 HAR neural comparison. Scenario frequencies are design choices. No independence or unseen-participant claim.",
+  "objective": "Minimize sum of replay SGD steps over requests under the single worst permanent loss of an intermediate checkpoint; secondarily minimize nominal sum, then canonical lexicographic layout. No fault or one file absent across the entire workload. Final serving state unaffected and free, initialization always available. Storage units are fixed-size model + velocity arrays; excluded headers and inventory.",
+  "policies": [
+    "no intermediate checkpoints",
+    "fixed even spacing per shard",
+    "nominal expected-step optimum",
+    "worst one-file-loss optimum",
+    "all checkpoints"
+  ],
+  "budgets": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "fit": "One occurrence of each of 20 cyclic shifts and deletion prefixes 1..5, 100 requests.",
+  "test": "Enumerate every remaining noncontiguous 2..5 participant subset exactly once; exclude sets used to fit. Same users, different requests. For each layout the worst permanent failure is recomputed on the held-out workload.",
+  "checks": "Compare dynamic program to enumeration of all 65536 layouts on fit, costs of held-out policies by direct per-request prefix computation, actually replay all retained participants at damaged boundary for all intermediate keys as missing and corrupt cases at seed 17. Do not count models' first creation, I/O or oracle costs as savings. Cost unit is one mini-batch step."
+}

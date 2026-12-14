@@ -37,14 +37,30 @@
         <h2 id="continuation-title">Машинное забывание</h2>
         <button type="button" class="button button--text" id="continuation-close">Свернуть</button>
       </div>
-      <p>Удалите данные участника, восстановите старую копию и проверьте, как модель распознаёт движения после дообучения.</p>
+      <p>Проверьте, как удаление и восстановление из копии изменят ответы нейросети и линейной модели при следующем обучении.</p>
       <form id="continuation-form">
+        <div id="mlp-examples" role="group" aria-label="Примеры проверки">
+          <button type="button" class="button button--quiet" id="mlp-example-visible">Ответы изменились</button>
+          <button type="button" class="button button--quiet" id="mlp-example-latent">Скрытая ошибка</button>
+          <button type="button" class="button button--quiet" id="mlp-example-recovery">Потеря копии</button>
+        </div>
         <div class="audit-grid">
           <label>Первый участник<select id="har-start"></select></label>
           <label>Сколько участников удалить<select id="har-length"></select></label>
           <button type="submit" class="button button--primary">Удалить и проверить модель</button>
         </div>
         <label id="har-vector-choice" hidden><input type="checkbox" id="har-vector"> Также восстановить снимок Qdrant в отдельном контейнере Docker</label>
+        <details id="mlp-options">
+          <summary>Память нейросети и сбой копии</summary>
+          <div class="audit-grid">
+            <label>Промежуточные копии<select id="mlp-budget"></select></label>
+            <label>Начальные веса<select id="mlp-seed">
+              <option value="17">Набор 1 · 17</option><option value="41">Набор 2 · 41</option><option value="83">Набор 3 · 83</option>
+            </select></label>
+          </div>
+          <label id="mlp-damage-label"><input id="mlp-damage" type="checkbox"> Повредить одну промежуточную копию</label>
+          <p class="field-help">У каждой стратегии отключится самая дорогая для восстановления копия по расчёту на 100 запросах. Удаление выбранного участника может её не затронуть.</p>
+        </details>
         <p id="har-selection" class="field-help" aria-live="polite"></p>
         <p class="field-help">Каждый запуск меняет только временную копию открытых данных UCI HAR. Подключённые хранилища и ваши модели остаются без изменений.</p>
       </form>
@@ -57,7 +73,30 @@
         <h3 id="har-people"></h3>
         <dl id="har-storage"></dl>
         <p id="har-vector-result" hidden></p>
-        <h3>Сколько ответов отличается от эталона</h3>
+        <section id="mlp-audit" aria-labelledby="mlp-title">
+          <h3 id="mlp-title">Нейросеть</h3>
+          <p id="mlp-description" class="field-help"></p>
+          <table class="ledger" aria-label="Нейросеть и память оптимизатора">
+            <thead><tr><th scope="col">Память оптимизатора</th><th scope="col">Сейчас</th><th scope="col">После дообучения</th><th scope="col">Состояние</th></tr></thead>
+            <tbody id="mlp-rows"></tbody>
+          </table>
+          <p id="mlp-finding"></p>
+          <p id="mlp-accuracy" class="field-help"></p>
+          <h3>Сколько шагов обучения потребовалось</h3>
+          <div id="mlp-work"></div>
+          <p id="mlp-replay" class="field-help"></p>
+          <details id="mlp-checks">
+            <summary>Где осталась старая память</summary>
+            <p id="mlp-probes" class="field-help"></p>
+            <div id="mlp-shards"></div>
+            <p class="field-help">На копии каждой части делаем один шаг с нулевым градиентом. Если веса изначально равны, различие после шага показывает разницу в накопленном направлении обновления.</p>
+            <p id="mlp-layout" class="field-help"></p>
+          </details>
+          <p class="field-help">Опыт на UCI HAR · CC BY 4.0. Проверены четыре небольшие сети с фиксированным порядком обучения. Совпадение не доказывает удаление данных во всех системах.</p>
+        </section>
+        <section id="ridge-audit" aria-labelledby="ridge-title">
+        <h3 id="ridge-title">Линейная модель Ridge</h3>
+        <p id="ridge-note"></p>
         <p id="har-reference" class="field-help"></p>
         <table class="ledger" id="har-table" aria-label="Сравнение с обучением с нуля">
           <thead><tr><th scope="col">Вариант модели</th><th scope="col">Сейчас</th><th scope="col">После дообучения</th><th scope="col">Статистика обучения</th></tr></thead>
@@ -65,7 +104,7 @@
         </table>
         <p id="har-accuracy" class="field-help"></p>
         <details id="har-details">
-          <summary>Какие проверки обнаружили различия</summary>
+          <summary>Сравнение проверок</summary>
           <p class="field-help">Парная проверка сравнивает два обновления с разными метками. Расширенная проверка меняет ещё и признаки. В последнем столбце указано, в скольких из 20 копий разошлись коэффициенты.</p>
           <table class="ledger" aria-label="Сравнение методов контроля">
             <thead><tr><th scope="col">Вариант модели</th><th scope="col">Число строк</th><th scope="col">Парная проверка</th><th scope="col">Расширенная</th></tr></thead>
@@ -74,6 +113,7 @@
           <p id="har-insight" class="field-help"></p>
         </details>
         <p class="field-help">Проверена линейная модель Ridge с 18 признаками и 6 видами движений. Совпадение модели само по себе не подтверждает удаление строк. Источник — UCI HAR, CC BY 4.0.</p>
+        </section>
         <div class="report-actions">
           <button type="button" id="har-save" class="button button--quiet">Скачать расчёт JSON</button>
           <button type="button" id="har-print" class="button button--quiet">Печать опыта / PDF</button>
@@ -239,11 +279,19 @@
         </div>
       </div>
       <section class="derived-check" id="qdrant-lab" aria-labelledby="lab-title" tabindex="-1" hidden>
-        <h3 id="lab-title">Что вернулось из копии Qdrant</h3>
-        <p>Временный контейнер с тестовыми точками. Нужен запущенный Docker. Подключённые коллекции не используются.</p>
+        <h3 id="lab-title">Что вернулось в Qdrant и в модель</h3>
+        <p>Восстановите векторы и прогноз для Казахстана на данных Всемирного банка. Нужен Docker. Для опыта создаются отдельные временные сервисы.</p>
         <button type="button" class="button button--primary" id="run-lab" aria-controls="lab-result">Запустить опыт с Qdrant</button>
         <p id="lab-progress" class="field-help" role="status"></p>
         <section id="lab-result" aria-labelledby="lab-outcome" tabindex="-1" hidden>
+          <section id="lab-joint" aria-labelledby="lab-joint-title" hidden>
+            <h4 id="lab-joint-title">Казахстан · после удаления → из старой копии</h4>
+            <div class="audit-grid">
+              <div><p>Векторы за 2000–2024 годы</p><strong id="lab-points"></strong></div>
+              <div><p>Прогноз прироста за 2024 год</p><strong id="lab-growth"></strong></div>
+            </div>
+            <p id="lab-meaning"></p>
+          </section>
           <h4 id="lab-outcome"></h4>
           <div class="table-scroll" role="region" aria-label="Четыре опыта восстановления Qdrant" tabindex="0">
             <table class="ledger">
@@ -479,7 +527,18 @@
           <p class="field-help">Версия загружается через указанный API в отдельное развёртывание.</p>
         </div>
       </div>
+      <div id="audit-both-actions" hidden>
+        <button type="button" id="audit-restore-both" class="button button--primary"
+          aria-controls="audit-both-summary" aria-describedby="audit-both-help">Восстановить обе копии и проверить</button>
+        <p class="field-help" id="audit-both-help">Обе проверки используют один ID. Сохраните тесты модели перед запуском. Копии останутся на ваших серверах.</p>
+      </div>
       <p id="audit-progress" class="field-help" role="status" hidden></p>
+      <section id="audit-both-summary" class="derived-check" tabindex="-1" aria-labelledby="audit-both-title" hidden>
+        <h3 id="audit-both-title">Что вернулось из копий</h3>
+        <p class="field-help">Рабочая версия после удаления → восстановленная копия</p>
+        <div id="audit-both-list"></div>
+        <p class="field-help">Проверки идут по очереди. Изменение ответа модели само по себе не доказывает, что она запомнила запись.</p>
+      </section>
       <section id="audit-results-qdrant" class="derived-check" tabindex="-1" aria-labelledby="audit-qdrant-title" hidden>
         <h3 id="audit-qdrant-title">Точки Qdrant</h3>
         <p id="audit-note-qdrant" class="proof__result"></p>

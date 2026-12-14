@@ -16,6 +16,11 @@
   const start = get('har-start');
   const length = get('har-length');
   const vector = get('har-vector');
+  const budget = get('mlp-budget');
+  const seed = get('mlp-seed');
+  const damage = get('mlp-damage');
+  const checks = get('mlp-checks');
+  for (let n = 0; n <= 16; ++n) budget.add(new Option(String(n), String(n), n === 8, n === 8));
   get('har-vector-choice').hidden = !harVectorEnabled;
   const output = get('har-result');
   const info = get('har-busy');
@@ -40,10 +45,24 @@
   function clear() {
     report = null;
     output.hidden = info.hidden = true;
-    details.open = false;
+    details.open = checks.open = false;
+    if (budget.value === '0') damage.checked = false;
+    damage.disabled = budget.value === '0';
     const first = start.selectedIndex;
     const selected = ids.concat(ids).slice(first, first + Number(length.value));
     get('har-selection').textContent = 'Выбраны для удаления — № ' + selected.join(', ');
+  }
+  for (const [id, person, failure] of [['visible', 1, false], ['latent', 3, false], ['recovery', 22, true]]) {
+    get('mlp-example-' + id).addEventListener('click', () => {
+      start.value = String(person);
+      length.value = '1';
+      budget.value = '8';
+      seed.value = '17';
+      damage.checked = failure;
+      get('mlp-options').open = failure;
+      clear();
+      form.querySelector('button[type="submit"]').focus();
+    });
   }
   form.addEventListener('change', clear);
   form.addEventListener('reset', () => queueMicrotask(clear));
@@ -64,16 +83,79 @@
     });
     body.append(tr);
   }
+  function renderNetwork(n) {
+    const {results, placement, work, test_rows: total} = n;
+    const {stale, replay} = results;
+    const {nominal, robust} = placement.policies;
+    get('mlp-description').textContent =
+      `Во всех трёх вариантах начальные веса одинаковы. Память оптимизатора хранит направление предыдущих шагов обучения. В таблице показано число ответов из ${total}, которые отличаются от обучения с нуля без удалённых записей.`;
+    get('mlp-rows').replaceChildren();
+    for (const [title, row] of [['Из старой копии', stale], ['Обнулена', results.reset], ['После повтора обучения', replay]]) {
+      appendRow('mlp-rows', title, [[row.now, row.now > 0], [row.after, row.after > 0],
+        [row.exact ? 'Совпало' : 'Отличается', !row.exact]]);
+    }
+    const changed = stale.all_probes.changed;
+    const parts = changed.map(x => x + 1).join(', ');
+    const finding = get('mlp-finding');
+    finding.textContent = stale.after > 0
+      ? `Если вернуть только правильные веса, старая память всё ещё влияет на результат. После повтора обучения расхождений с эталоном — ${replay.after}.`
+      : stale.future_gap.weights > 1e-8
+        ? 'Все ответы совпали, но после дообучения веса сети различаются. Проверьте накопленную память.'
+        : `Ответы совпали, хотя в сети осталась старая память. Данные для дообучения получила только часть 1. Части со старой памятью — ${parts}.`;
+    const accuracy = count => (100 * count / total).toLocaleString('ru-RU', {maximumFractionDigits: 1}) + '%';
+    get('mlp-accuracy').textContent = `Верных ответов до удаления — ${accuracy(n.before_correct)}, у эталона после удаления — ${accuracy(n.clean_correct)}, после дообучения — ${accuracy(n.future_correct)}. Изменившийся ответ может быть верным.`;
+    const bars = get('mlp-work');
+    bars.replaceChildren();
+    for (const [name, value] of [['С нуля', work.full], ['Затронутые части', work.affected],
+      ['Обычный выбор копий', nominal.steps], ['С учётом потери копии', robust.steps],
+      ['Все копии доступны', work.replay]]) {
+      const row = document.createElement('div');
+      const bar = document.createElement('progress');
+      bar.setAttribute('aria-label', name);
+      bar.max = work.full;
+      bar.value = value;
+      row.append(element('span', name), bar, element('strong', String(value)));
+      bars.append(row);
+    }
+    const damaged = placement.damage
+      ? 'У каждой стратегии отключена одна копия. ' : 'Все выбранные копии исправны. ';
+    get('mlp-replay').textContent = `Промежуточных копий — ${placement.budget} из 16. ${damaged}Один шаг обрабатывает до 32 записей. Стоимость проверки и чтения копий здесь не учитывается.`;
+    get('mlp-probes').textContent =
+      `Начальные веса · ${n.seed}. После удаления в обучении осталось ${n.training_rows} записей. Ещё ${n.update_rows} примера поступили только в часть 1. Проверка одного обновления ${stale.single_probe.status === 'DIFFERENT' ? 'обнаружила различие' : 'не дала подтверждения'}.`;
+    const shards = get('mlp-shards');
+    shards.replaceChildren();
+    for (const item of robust.trace) {
+      const mismatch = changed.includes(item.shard);
+      const block = document.createElement('div');
+      block.className = mismatch ? 'mlp-flag' : '';
+      block.append(element('strong', 'Часть ' + (item.shard + 1)),
+        element('span', mismatch ? 'Память отличается' : 'Память совпала'),
+        element('span', 'Шагов повтора · ' + item.steps));
+      shards.append(block);
+    }
+    const loss = policy => policy.unavailable
+      ? `часть ${policy.unavailable[0] + 1}, копия ${policy.unavailable[1]}` : 'нет';
+    const disabled = placement.damage
+      ? ` Отключённые копии для обычной и устойчивой стратегий — ${loss(nominal)} и ${loss(robust)}.`
+      : '';
+    get('mlp-layout').textContent =
+      `Для 100 запросов суммарное число шагов при потере одной наиболее важной копии составит ${nominal.worst_total} при обычном выборе и ${robust.worst_total} при учёте сбоя. Шаги по частям показаны для устойчивого выбора.${disabled}`;
+  }
   function render(data) {
     const {comparisons, rows, test_windows: n, clean, continued} = data;
     const {old, one, replay, subtraction} = comparisons;
-    const matches = [replay, subtraction].every(x => x.status === 'MATCH_WITHIN_TEST');
+    const network = data.neural;
+    renderNetwork(network);
+    const matches = network.passed && [replay, subtraction].every(x => x.status === 'MATCH_WITHIN_TEST');
     get('har-headline').textContent = matches
-      ? 'После повтора удаления модель совпала с эталоном'
+      ? 'После повтора удаления обе модели совпали с эталоном'
       : 'Совпадение с эталоном не подтверждено';
     get('har-summary').classList.toggle('har-warning', !matches);
+    const affected = network.results.stale.after;
+    get('har-message').textContent = `После дообучения со старой памятью у нейросети ${affected} расхождений из ${n}, у линейной модели — ${old.next_changed_labels}.`;
+    get('ridge-title').textContent = 'Линейная модель Ridge · № ' + data.deleted.join(', ');
     const now = old.changed_labels ? `Вначале отличалось ответов — ${old.changed_labels} из ${n}.` : `Все ${n} ответов модели со старой статистикой совпадали с эталоном.`;
-    get('har-message').textContent =
+    get('ridge-note').textContent =
       `${now} После дообучения число расхождений выросло до ${old.next_changed_labels}. После очистки и такого же дообучения осталось ${replay.next_changed_labels}.`;
     get('har-people').textContent = 'Записи в SQLite · ' +
       (data.deleted.length === 1 ? 'участник № ' : 'участники № ') + data.deleted.join(', ');
@@ -122,18 +204,22 @@
     event.preventDefault();
     run('Проверяем восстановление и обучение…', async () => {
       clear();
-      start.disabled = length.disabled = vector.disabled = true;
+      for (const field of [start, length, vector, seed, budget, damage]) field.disabled = true;
       info.textContent = vector.checked ?
-        'Запускаем Qdrant в Docker, восстанавливаем снимок и пересчитываем модель…' : 'Готовим эталон и сравниваем шесть вариантов модели…';
+        'Запускаем Qdrant в Docker, восстанавливаем снимок и пересчитываем модель…' : 'Восстанавливаем SQLite и сравниваем две модели с обучением с нуля…';
       info.hidden = false;
       try {
-        const data = await request(vector.checked ? 'continuation-vector' : 'continuation', {start: start.value, length: length.value});
+        const data = await request('training', {
+          start: start.value, length: length.value, seed: seed.value, budget: budget.value,
+          damage: damage.checked ? 'yes' : 'no', vector: vector.checked ? 'yes' : 'no'
+        });
         info.hidden = true;
         render(data);
       } catch (error) {
         info.textContent = error.message;
       } finally {
-        start.disabled = length.disabled = vector.disabled = false;
+        for (const field of [start, length, vector, seed, budget]) field.disabled = false;
+        damage.disabled = budget.value === '0';
       }
     });
   });
@@ -142,14 +228,14 @@
   });
   get('har-print').addEventListener('click', () => {
     if (!report) return;
-    expanded = details.open;
-    details.open = true;
+    expanded = [details.open, checks.open];
+    details.open = checks.open = true;
     document.body.classList.add('har-print');
     window.print();
   });
   window.addEventListener('afterprint', () => {
     if (expanded === null) return;
-    details.open = expanded;
+    [details.open, checks.open] = expanded;
     expanded = null;
     document.body.classList.remove('har-print');
   });

@@ -14,6 +14,7 @@ from typing import Any
 from erasemap.continuation import ATOL, FAULTS, INPUT_DIGEST, RESULTS, SCHEMA, TRAIN, Study
 from erasemap.proof_bundle import canonical_json, commitment
 from erasemap.ridge_state import gap
+from erasemap.training_audit import joint
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "benchmark"
@@ -191,12 +192,19 @@ def main() -> None:
         ids = report["deleted"]
         if not isinstance(ids, list) or not ids:
             raise ValueError("No deletion prefix")
-        replay = Study().run(ids[0], len(ids))
+        if report.get("schema") == "erasemap.joint.v1":
+            neural = report["neural"]
+            settings = neural["placement"]
+            replay = joint(ids[0], len(ids), neural["seed"], settings["budget"], settings["damage"])
+        else:
+            replay = Study().run(ids[0], len(ids))
         if "vector_replay" in report:
             check_vector(replay, report.pop("vector_replay"))
             print("Qdrant counts and state digests consistent. Snapshot provenance not verified.")
         compare(replay, report)
-        print("Matched SQLite replay, all six model states and continuation tests.")
+        if "neural" in report:
+            print("Matched neural training branches and checkpoint placement.")
+        print("Matched SQLite replay, all six ridge states and continuation tests.")
         return
     result = run(args.reference)
     if args.write:

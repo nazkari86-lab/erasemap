@@ -192,6 +192,7 @@ def serve_dashboard(
     error_handler: Callable[[Exception], tuple[HTTPStatus, str] | None] | None = None,
     body_limits: dict[str, int] | None = None,
     snapshot_upload: Callable[[str, BinaryIO, int], dict[str, object]] | None = None,
+    joint_upload: Callable[[str, str, str, BinaryIO, int], dict[str, object]] | None = None,
     sqlite_upload: Callable[[str, str, BinaryIO], dict[str, object]] | None = None,
 ) -> tuple[ThreadingHTTPServer, str, str]:
     """Serve static local assets and fixed JSON commands behind a per-session capability."""
@@ -326,7 +327,7 @@ def serve_dashboard(
             self._error(HTTPStatus.BAD_REQUEST, f"Expected string fields: {', '.join(fields)}.")
             return None
 
-        def _upload_snapshot(self, *, sqlite: bool = False) -> None:
+        def _upload_snapshot(self, *, sqlite: bool = False, joint: bool = False) -> None:
             if self.headers.get_all("Content-Type") != ["application/octet-stream"]:
                 self._error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Use application/octet-stream.")
                 return
@@ -335,6 +336,15 @@ def serve_dashboard(
                 self._error(HTTPStatus.BAD_REQUEST, "Invalid subject header.")
                 return
             store = ""
+            if joint:
+                versions = self.headers.get_all("X-EraSeMap-Checkpoint") or []
+                revisions = self.headers.get_all("X-EraSeMap-Revision") or []
+                if any(
+                    len(values) != 1 or not 1 <= len(values[0]) <= 120 or not values[0].isascii()
+                    for values in (versions, revisions)
+                ):
+                    self._error(HTTPStatus.BAD_REQUEST, "Invalid checkpoint or revision.")
+                    return
             if sqlite:
                 stores = self.headers.get_all("X-EraSeMap-Store") or []
                 if len(stores) != 1 or not 1 <= len(stores[0]) <= 128 or not stores[0].isascii():
@@ -361,6 +371,9 @@ def serve_dashboard(
                     if sqlite:
                         assert sqlite_upload is not None
                         result = sqlite_upload(ids[0], store, snapshot)
+                    elif joint:
+                        assert joint_upload is not None
+                        result = joint_upload(ids[0], versions[0], revisions[0], snapshot, length)
                     else:
                         assert snapshot_upload is not None
                         result = snapshot_upload(ids[0], snapshot, length)
@@ -384,14 +397,15 @@ def serve_dashboard(
             target = self._request_target()
             route = routes.get(target)
             upload = target == "/api/audit-restore-qdrant" and snapshot_upload is not None
+            joint = target == "/api/audit-restore-both" and joint_upload is not None
             sqlite = target == "/api/sqlite-copy" and sqlite_upload is not None
-            if (upload or sqlite or target in origin_required) and self.headers.get_all(
+            if (upload or joint or sqlite or target in origin_required) and self.headers.get_all(
                 "Origin"
             ) != [origin]:
                 self._error(HTTPStatus.FORBIDDEN, "Use the local dashboard URL.")
                 return
-            if upload or sqlite:
-                self._upload_snapshot(sqlite=sqlite)
+            if upload or joint or sqlite:
+                self._upload_snapshot(sqlite=sqlite, joint=joint)
                 return
             if route is None:
                 self._error(HTTPStatus.NOT_FOUND, "Dashboard operation not found.")

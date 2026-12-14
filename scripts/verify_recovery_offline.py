@@ -100,7 +100,10 @@ def run_comparison(root: Path, args: argparse.Namespace) -> int:
         arch = docker_architecture()
         qdrant_image, redis_image = load_local_images(root / "images", arch)
         if args.qdrant_only:
+            from scripts.verify_joint_recovery import verify as verify_joint
+
             audit = verify_qdrant(qdrant_image, platform=f"linux/{arch}")
+            audit["joint"] = verify_joint(root, qdrant_image, f"linux/{arch}")
             if kit_manifest(root) != frozen_manifest:
                 raise ValueError("Состав комплекта изменился во время проверки.")
             if audit["erasemap_version"] != frozen_manifest["version"]:

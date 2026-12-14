@@ -113,7 +113,7 @@ class Checkpoint:
 
 
 def store_replay(
-    data: Cohort, deleted: tuple[int, ...]
+    data: Cohort, deleted: tuple[int, ...], *, recovered_rows: list[tuple[int, Row]] | None = None
 ) -> tuple[Checkpoint, Checkpoint, Statistics, dict[str, int]]:
     """Persist, erase, restore, and erase again *from the restored data* in SQLite."""
     with (
@@ -190,6 +190,13 @@ def store_replay(
         )
         if before <= 0 or raw != before or counts["after"] or counts["protected"]:
             raise ValueError("Unexpected restore counts")
+        if recovered_rows is not None:
+            recovered_rows.extend(
+                (owner, tuple(json.loads(sample)))
+                for owner, sample in restored.execute(
+                    "SELECT owner,sample FROM windows ORDER BY id"
+                )
+            )
         return live, replay, archived, counts
 
 
@@ -268,11 +275,19 @@ class Study:
         return self.predictions[model]
 
     def run(
-        self, start: int, length: int, *, with_weights: bool = False, basis: bool = True
+        self,
+        start: int,
+        length: int,
+        *,
+        with_weights: bool = False,
+        basis: bool = True,
+        recovered_rows: list[tuple[int, Row]] | None = None,
     ) -> dict[str, Any]:
         deleted = schedule(start, length)
         data = self.data
-        live, replayed, archived, counts = store_replay(data, deleted)
+        live, replayed, archived, counts = store_replay(
+            data, deleted, recovered_rows=recovered_rows
+        )
         others = [owner for owner in TRAIN if owner not in deleted]
         kept = tuple(chain.from_iterable(data.people[o] for o in others))
         lost = tuple(chain.from_iterable(data.people[o] for o in deleted))

@@ -115,18 +115,18 @@ async function request(action, body) {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(['continuation-vector', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action) ? 320000 : 180000),
+    signal: AbortSignal.timeout(['training', 'continuation-vector', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action) ? 320000 : 180000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(errors[data.error] ??
-    ((action.startsWith('audit-') || ['continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
+    ((action.startsWith('audit-') || ['training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
       response.status === 409 ? data.error : null) ??
     'Операция не завершилась. Повторите проверку.');
   return data;
 }
 
 async function run(message, operation) {
-  if (busy || !token) return;
+  if (busy || !token || get('audit-form').dataset.running === 'true') return;
   busy = true;
   for (const button of document.querySelectorAll('button')) button.disabled = true;
   get('error').hidden = true;
@@ -650,6 +650,9 @@ const auditForm = get('audit-form');
 const auditSubject = get('audit-subject');
 const auditProgress = get('audit-progress');
 const auditResults = {qdrant: null, model: null};
+const bothSummary = get('audit-both-summary');
+let savedTestsFor = null;
+let auditRevision = '';
 const configuredChecks = {stores: storesEnabled, recovery: recoveryEnabled, qdrant: false, model: false};
 const auditStatus = {
   PRESENT: 'Обнаружено',
@@ -663,6 +666,7 @@ function formatPrediction(value) {
 }
 
 function clearAudit() {
+  bothSummary.hidden = true;
   for (const kind of Object.keys(auditResults)) {
     auditResults[kind] = null;
     get(`audit-results-${kind}`).hidden = true;
@@ -816,11 +820,13 @@ function renderAudit(report) {
 }
 
 async function auditRun(message, operation) {
-  if (auditForm.dataset.running === 'true') return;
+  if (auditForm.dataset.running === 'true' || busy || !token) return;
   auditForm.dataset.running = 'true';
   get('external-audit').setAttribute('aria-busy', 'true');
   auditSubject.readOnly = true;
-  const editable = get('external-audit').querySelectorAll('input:not(#audit-subject), select, textarea');
+  const editable = get('external-audit').querySelectorAll(
+    'input:not(#audit-subject):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)'
+  );
   for (const field of editable) field.disabled = true;
   auditProgress.hidden = false;
   auditProgress.textContent = message;
@@ -833,6 +839,7 @@ async function auditRun(message, operation) {
     get('external-audit').removeAttribute('aria-busy');
     auditSubject.readOnly = false;
     for (const field of editable) field.disabled = false;
+    updateAuditTestCount();
     renderCase();
   }
 }
@@ -846,7 +853,17 @@ function showAuditResult(report) {
   auditProgress.hidden = true;
 }
 
+function updateBothActions() {
+  const single = get('audit-restore-qdrant-box').hidden || get('audit-restore-model-box').hidden;
+  get('audit-both-actions').hidden = single;
+  for (const id of ['audit-restore-qdrant', 'audit-restore-model']) {
+    get(id).classList.toggle('button--primary', single);
+    get(id).classList.toggle('button--quiet', !single);
+  }
+}
+
 function applyAuditOptions(options) {
+  auditRevision = options.revision;
   configuredChecks.qdrant = options.qdrant.length > 0;
   configuredChecks.model = options.model;
   const description = [];
@@ -865,6 +882,7 @@ function applyAuditOptions(options) {
   get('audit-model-tests').hidden = modelEdited || !options.panel_probes;
   get('audit-restore-qdrant-box').hidden = qdrantEdited || !options.qdrant.length;
   get('audit-restore-model-box').hidden = modelEdited || !options.restore_model;
+  updateBothActions();
   auditForm.hidden = !description.length;
   renderCase();
 }
@@ -878,6 +896,7 @@ for (const kind of ['qdrant', 'model']) {
       auditProgress.textContent = 'Форма изменена. Подключитесь заново, чтобы применить новые настройки.';
       get('audit-' + kind).hidden = true;
       get('audit-restore-' + kind + '-box').hidden = true;
+      updateBothActions();
       if (kind === 'model') get('audit-model-tests').hidden = true;
       settingsForm.dataset.edited = 'true';
     }
@@ -898,6 +917,7 @@ for (const kind of ['qdrant', 'model']) {
     auditRun('Подключаем…', async () => {
       const options = await request(route, fields);
       delete settingsForm.dataset.edited;
+      if (kind === 'model') savedTestsFor = null;
       applyAuditOptions(options);
       for (const secret of settingsForm.querySelectorAll('input[type=password]')) secret.value = '';
       clearAuditKind(kind);
@@ -911,9 +931,18 @@ for (const kind of ['qdrant', 'model']) {
   });
 }
 
-auditSubject.addEventListener('input', clearAudit);
-get('audit-snapshot').addEventListener('change', () => clearAuditKind('qdrant'));
-get('audit-checkpoint').addEventListener('input', () => clearAuditKind('model'));
+auditSubject.addEventListener('input', () => {
+  auditSubject.setCustomValidity('');
+  auditProgress.hidden = true;
+  clearAudit();
+});
+get('audit-probe-form').addEventListener('input', invalidateTests);
+for (const [id, event, kind] of [['audit-snapshot', 'change', 'qdrant'], ['audit-checkpoint', 'input', 'model']]) {
+  get(id).addEventListener(event, () => {
+    auditProgress.hidden = true;
+    clearAuditKind(kind);
+  });
+}
 const auditTestList = get('audit-test-list');
 const addTestButtons = {subject: get('audit-add-subject'), control: get('audit-add-control')};
 let nextAuditTest = 3;
@@ -947,11 +976,13 @@ for (const [role, button] of Object.entries(addTestButtons)) {
     remove.type = 'button';
     remove.className = 'button button--text';
     remove.addEventListener('click', () => {
+      invalidateTests();
       fieldset.remove();
       updateAuditTestCount();
       button.focus();
     });
     fieldset.append(remove);
+    invalidateTests();
     auditTestList.append(fieldset);
     updateAuditTestCount();
     name.focus();
@@ -960,7 +991,7 @@ for (const [role, button] of Object.entries(addTestButtons)) {
 
 get('audit-probe-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (!auditSubject.reportValidity()) return;
+  if (!validAuditSubject()) return;
   const tests = Array.from(auditTestList.children, group => ({
     name: group.querySelector('[name="test_name"]')?.value ?? group.dataset.name,
     role: group.dataset.role,
@@ -970,7 +1001,10 @@ get('audit-probe-form').addEventListener('submit', event => {
   }));
   const input_type = event.currentTarget.elements.input_type.value;
   auditRun('Сохраняем тесты…', async () => {
-    await request('audit-probe-set', {input_type, tests: JSON.stringify(tests), subject: auditSubject.value.trim()});
+    const subject = auditSubject.value.trim();
+    const saved = await request('audit-probe-set', {input_type, tests: JSON.stringify(tests), subject});
+    auditRevision = saved.revision;
+    savedTestsFor = subject;
     clearAuditKind('model');
     auditProgress.textContent = 'Тесты модели сохранены для этого ID.';
     get('audit-model-tests').open = false;
@@ -982,6 +1016,7 @@ auditForm.addEventListener('submit', event => {
   const action = event.submitter;
   if (!action || action.hidden) return;
   const kind = action.id === 'audit-qdrant' ? 'qdrant' : 'model';
+  if (!validAuditSubject() || (kind === 'model' && !readyForModel())) return;
   auditRun('Проверяем обе версии…', async () => {
     clearAuditKind(kind);
     showAuditResult(await request(`audit-${kind}`, {subject: auditSubject.value.trim()}));
@@ -989,46 +1024,154 @@ auditForm.addEventListener('submit', event => {
 });
 
 function clearAuditKind(kind) {
+  bothSummary.hidden = true;
   auditResults[kind] = null;
   get(`audit-results-${kind}`).hidden = true;
   renderCase();
 }
 
-get('audit-restore-qdrant').addEventListener('click', () => {
-  if (!auditSubject.reportValidity()) return;
+function validAuditSubject() {
+  const value = auditSubject.value.trim();
+  auditSubject.setCustomValidity(/^[A-Za-z0-9][A-Za-z0-9._:@+-]{0,127}$/.test(value) ? '' :
+    'Начните с латинской буквы или цифры. Допустимы также . _ : @ + -');
+  return auditSubject.reportValidity();
+}
+
+function readyForModel() {
+  if (get('audit-model-tests').hidden || savedTestsFor === auditSubject.value.trim()) return true;
+  const tests = get('audit-model-tests');
+  tests.open = true;
+  auditProgress.hidden = false;
+  auditProgress.textContent = 'Сохраните тесты модели для этого ID перед запуском.';
+  tests.querySelector('textarea').focus();
+  return false;
+}
+
+function invalidateTests() {
+  savedTestsFor = null;
+  auditProgress.hidden = true;
+  clearAuditKind('model');
+}
+
+function readSnapshot() {
   const file = get('audit-snapshot').files[0];
-  if (!file || !file.size || file.size > 2 * 1024**3) {
-    auditProgress.hidden = false;
-    auditProgress.textContent = 'Выберите файл снимка размером до 2 ГиБ.';
-    return;
+  if (file && file.size && file.size <= 2 * 1024**3) return file;
+  auditProgress.hidden = false;
+  auditProgress.textContent = 'Выберите непустой файл снимка размером до 2 ГиБ.';
+  get('audit-snapshot').focus();
+  return null;
+}
+
+function readCheckpoint() {
+  const checkpoint = get('audit-checkpoint').value.trim();
+  if (/^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(checkpoint)) return checkpoint;
+  auditProgress.hidden = false;
+  auditProgress.textContent = 'Укажите ID версии из латинских букв, цифр и знаков . _ : -';
+  get('audit-checkpoint').focus();
+  return null;
+}
+
+async function uploadSnapshot(file, checkpoint) {
+  const headers = {
+    Authorization: 'Bearer ' + token, 'Content-Type': 'application/octet-stream',
+    'X-EraSeMap-Subject': auditSubject.value.trim(),
+  };
+  if (checkpoint) {
+    headers['X-EraSeMap-Checkpoint'] = checkpoint;
+    headers['X-EraSeMap-Revision'] = auditRevision;
   }
+  const response = await fetch(checkpoint ? '/api/audit-restore-both' : '/api/audit-restore-qdrant',
+    {method: 'POST', headers, body: file});
+  const report = await response.json();
+  if (!response.ok) throw new Error(response.status === 409 ? report.error :
+    'Загрузка прервана. Проверьте состояние копий перед повтором.');
+  return report;
+}
+
+function showBoth(result) {
+  applyAuditOptions(result.options);
+  const rows = get('audit-both-list');
+  rows.replaceChildren();
+  for (const [kind, title] of [['qdrant', 'Qdrant'], ['model', 'Модель']]) {
+    const report = result.reports[kind];
+    const row = document.createElement('div');
+    row.append(element('h4', title));
+    if (!report) {
+      row.dataset.state = 'incomplete';
+      row.append(element('strong', 'Проверка не завершена'), element('p', result.errors[kind]));
+    } else {
+      auditResults[kind] = report;
+      renderAudit(report);
+      const panel = get('audit-results-' + kind);
+      panel.hidden = false;
+      const conclusion = recoveryConclusion(report);
+      row.dataset.state = conclusion.state;
+      const left = kind === 'qdrant' ? report.live.count : report.live.hits;
+      const right = kind === 'qdrant' ? report.restored.count : report.restored.hits;
+      const unit = kind === 'qdrant' ? 'Точек' : 'Совпадений в тестах';
+      const titleText = conclusion.state === 'incomplete' ? 'Проверка не завершена' :
+        unit + '  ' + (left ?? '—') + ' → ' + (right ?? '—');
+      row.append(element('strong', titleText),
+        element('p', [conclusion.text, conclusion.reason].filter(Boolean).join(' ')));
+      if (report.reappeared_sample_ids?.length) {
+        row.append(element('p', 'ID только в копии (до 20) — ' + report.reappeared_sample_ids.join(', ')));
+      }
+      if (kind === 'model' && report.model_output_changes) {
+        const {changed_count, checked_count} = report.model_output_changes;
+        const names = report.model_output_changes.changed_tests;
+        if (changed_count) {
+          for (const name of names.slice(0, 3)) {
+            const before = report.live.probes.find(item => item.name === name);
+            const after = report.restored.probes.find(item => item.name === name);
+            row.append(element('p', name + ' · ' + formatPrediction(before.prediction) + ' → ' + formatPrediction(after.prediction)));
+          }
+        }
+        if (!changed_count || checked_count > 1) {
+          row.append(element('p', 'Изменилось ответов — ' + changed_count + ' из ' + checked_count + '.'));
+        }
+      }
+      const link = element('button', 'Подробнее о проверке ' + (kind === 'qdrant' ? 'Qdrant' : 'модели'));
+      link.type = 'button';
+      link.className = 'button button--text';
+      link.addEventListener('click', () => panel.focus());
+      row.append(link);
+    }
+    rows.append(row);
+  }
+  get('audit-both-title').textContent = 'Что вернулось из копий · ID ' + result.subject;
+  auditProgress.hidden = true;
+  bothSummary.hidden = false;
+  bothSummary.focus({preventScroll: true});
+  bothSummary.scrollIntoView({block: 'start'});
+}
+
+get('audit-restore-both').addEventListener('click', () => {
+  if (!validAuditSubject() || !readyForModel()) return;
+  const file = readSnapshot();
+  if (!file) return;
+  const checkpoint = readCheckpoint();
+  if (!checkpoint) return;
+  auditRun('Восстанавливаем снимок Qdrant и версию модели в отдельных копиях…', async () => {
+    clearAudit();
+    showBoth(await uploadSnapshot(file, checkpoint));
+  });
+});
+
+get('audit-restore-qdrant').addEventListener('click', () => {
+  if (!validAuditSubject()) return;
+  const file = readSnapshot();
+  if (!file) return;
   auditRun('Загружаем снимок и проверяем новую коллекцию…', async () => {
     clearAuditKind('qdrant');
-    const response = await fetch('/api/audit-restore-qdrant', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/octet-stream',
-        'X-EraSeMap-Subject': auditSubject.value.trim(),
-      },
-      body: file,
-    });
-    const report = await response.json();
-    if (!response.ok) throw new Error(response.status === 409 ? report.error : 'Загрузка снимка не завершилась.');
-    showAuditResult(report);
+    showAuditResult(await uploadSnapshot(file));
     applyAuditOptions(await request('audit-options', {}));
   });
 });
 
 get('audit-restore-model').addEventListener('click', () => {
-  if (!auditSubject.reportValidity()) return;
-  const checkpoint = get('audit-checkpoint').value.trim();
-  if (!checkpoint) {
-    auditProgress.hidden = false;
-    auditProgress.textContent = 'Укажите ID сохранённой версии.';
-    get('audit-checkpoint').focus();
-    return;
-  }
+  if (!validAuditSubject() || !readyForModel()) return;
+  const checkpoint = readCheckpoint();
+  if (!checkpoint) return;
   auditRun('Восстанавливаем модель и запускаем тесты…', async () => {
     clearAuditKind('model');
     const report = await request('audit-restore-model', {subject: auditSubject.value.trim(), checkpoint});
@@ -1256,7 +1399,15 @@ function clearLab() {
 }
 
 function renderLab(data) {
-  const {cases, paginated, same_ids} = data;
+  const {cases, paginated, same_ids, joint} = data;
+  get('lab-joint').hidden = !joint;
+  if (joint) {
+    const report = joint.reports.qdrant;
+    get('lab-points').textContent = report.live.count + ' → ' + report.restored.count;
+    get('lab-growth').textContent = joint.growth_percent.map(n => metric.format(n) + ' %').join(' → ');
+    get('lab-meaning').textContent = 'В рабочей коллекции сохранились все ' + joint.control_points_retained +
+      ' точек других стран. Старая модель обучалась с данными Казахстана. Порог 2,45 % выбран по известным прогнозам и служит для проверки восстановления.';
+  }
   const comparison = same_ids.content_comparison;
   const ids = values => 'Только в копии — ID ' + values.join(', ');
   const labels = {partial_delete: 'Удалили часть точек', complete_delete: 'Удалили все точки пользователя'};
@@ -1277,9 +1428,9 @@ function renderLab(data) {
     const fields = [...(item.vector ? ['вектор'] : []), ...item.fields.map(field => 'поле «' + field + '»')];
     return `ID ${item.id} — ${fields.join(', ')}`;
   });
-  get('lab-same').textContent = `В последнем опыте при проверке только по номерам совпали все ${same_ids.id_only.shared_count} ID. При проверке содержимого нашлись различия. ${details.join('. ')}. Без изменений — ID ${same_ids.unchanged_ids.join(', ')}.`;
+  get('lab-same').textContent = `В последней строке при проверке только по номерам совпали все ${same_ids.id_only.shared_count} ID. При проверке содержимого нашлись различия. ${details.join('. ')}. Без изменений — ID ${same_ids.unchanged_ids.join(', ')}.`;
   get('lab-note').textContent =
-    `EraSeMap ${data.erasemap_version} · Qdrant ${data.qdrant_version}. В каждом опыте учтены точки одного тестового пользователя. Прямые запросы к Qdrant подтвердили результаты и сохранность рабочих данных.`;
+    `EraSeMap ${data.erasemap_version} · Qdrant ${data.qdrant_version}. В таблице приведены отдельные опыты с тестовыми точками. Прямые запросы к Qdrant подтвердили результаты и сохранность рабочих данных.`;
   labReport = data;
   get('lab-result').hidden = false;
   get('lab-result').focus();

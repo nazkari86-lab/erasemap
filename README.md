@@ -11,12 +11,21 @@ recovery controls, and checks their effect under a declared scope.
 
 ## Deletion, snapshot replay and future training
 
+For your own services, use **Qdrant** and **Своя модель** in the dashboard, save two
+tests for one ID and select **Восстановить обе копии и проверить**. The panel sends a
+snapshot to a new collection and asks a compatible model API to create an isolated
+deployment. The copies remain on your servers. See [connections, limits and a local Docker
+example](docs/LIVE_QDRANT_MODEL_RU.md). No hand-written JSON is required in the UI.
+
 Run `erasemap live dashboard --open` and select **Машинное забывание**. A disposable
 SQLite database holds training records and an update checkpoint. Compare live subtraction,
 an old snapshot, and replayed deletion against full refits before and after new training.
-The portable kit can repeat the same experiment in a disposable Qdrant container.
-See [the checks, assumptions and counterexamples](docs/CONTINUATION_RU.md). This is a local
-engineering test of a fixed-feature ridge model. It cannot certify forgetting by an arbitrary model.
+The same operation retrains a four-part neural ensemble from eligible checkpoints, then
+compares stale, reset and replayed SGD momentum to the same ensemble trained from scratch.
+An optional Qdrant run in the portable kit feeds recovered points to both models in ID order.
+[Neural replay and checkpoint placement](docs/NEURAL_REPLAY_RU.md) documents the experiment,
+the one-file-loss optimization and results on held-out deletion sets.
+See [the checks, assumptions and counterexamples](docs/CONTINUATION_RU.md). Both local experiments use fixed features. They cannot certify forgetting by an arbitrary model.
 
 The wheel includes 18 rounded features from [UCI HAR](https://doi.org/10.24432/C54S4K)
 by Jorge Reyes-Ortiz, Davide Anguita, Alessandro Ghio, Luca Oneto and Xavier Parra,

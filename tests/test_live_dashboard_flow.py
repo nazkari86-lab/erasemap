@@ -155,6 +155,17 @@ def test_continuation_and_upload_boundaries(monkeypatch, source):
         api("continuation", 409, start="30", length="1")
         api("continuation", 400, start=1, length="1")
         api("continuation-vector", 404, **args)
+        settings = dict(start="1", length="1", seed="17", budget="8", damage="no", vector="no")
+        api("training", 403, headers={"Origin": "https://invalid.example"}, **settings)
+        for field, value in (
+            ("seed", "3"),
+            ("budget", "17"),
+            ("damage", "invalid"),
+            ("vector", "yes"),
+        ):
+            api("training", 409, **{**settings, field: value})
+        network = api("training", **settings)["neural"]
+        assert network["passed"] and network["results"]["stale"]["after"] == 8
         assert api("continuation", **args)["comparisons"]["old"]["next_changed_labels"] == 50
         assert len(api("sqlite-copy-options")["stores"]) == 2
         original = (source.parent / ARCHIVES["world_bank"]).read_bytes()
@@ -247,3 +258,75 @@ def test_cli_confirm_and_reject(monkeypatch, source, capsys):
     assert main(execute) == 0
     assert main(execute) == 2
     assert main([*args, "inspect", "KAZ"]) == 0
+
+
+@pytest.mark.parametrize("failure", ["qdrant", "model", "both", "neither"])
+def test_combined_restore_keeps_partial_reports_and_declines_stale_request(
+    monkeypatch, source, failure
+):
+    from erasemap.live_audit_panel import AuditPanel
+    from erasemap.live_external_audit import ExternalAudit
+    from erasemap.live_stores import StoreError
+
+    calls = []
+
+    def snapshot(self, subject, reader, size):
+        assert reader.read() == b"old" and size == 3
+        calls.append(("qdrant", subject))
+        if failure in {"qdrant", "both"}:
+            raise StoreError("Snapshot failed")
+        return {"subject": subject}
+
+    def model(self, subject, checkpoint):
+        assert checkpoint == "v1"
+        calls.append(("model", subject))
+        if failure in {"model", "both"}:
+            raise RuntimeError("private remote exception")
+        return {"subject": subject}
+
+    monkeypatch.setattr(ExternalAudit, "check_qdrant_schema", lambda *_: None)
+    monkeypatch.setattr(AuditPanel, "restore_qdrant", snapshot)
+    monkeypatch.setattr(AuditPanel, "restore_model", model)
+    with session(monkeypatch, source) as (api, _):
+        api(
+            "audit-connect-qdrant", url="http://127.0.0.1:6333", collection="live", key="",
+            field="owner", subject_type="integer", restored="",
+        )
+        options = api(
+            "audit-connect-model", live_url="http://127.0.0.1:8001/predict",
+            restore_url="http://127.0.0.1:8001/restore", live_key="", restore_key="",
+            copy_url="", copy_key="",
+        )
+        headers = {
+            "Content-Type": "application/octet-stream",
+            "X-EraSeMap-Subject": "7",
+            "X-EraSeMap-Checkpoint": "v1",
+            "X-EraSeMap-Revision": options["revision"],
+        }
+
+        def execute(status, **override):
+            return api("audit-restore-both", status, headers={**headers, **override}, data=b"old")
+
+        execute(403, Origin="https://invalid.example")
+        execute(401, Authorization="Bearer invalid")
+        execute(400, **{"X-EraSeMap-Revision": ""})
+        execute(409)
+        saved = api(
+            "audit-probes", subject="7", input_type="text",
+            target="target", target_rule="equals", target_value="yes",
+            control="control", control_rule="equals", control_value="ok",
+        )
+        execute(409)
+        headers["X-EraSeMap-Revision"] = saved["revision"]
+        execute(409, **{"X-EraSeMap-Subject": "abc"})
+        execute(409, **{"X-EraSeMap-Checkpoint": "../v1"})
+        assert not calls
+        result = execute(200)
+        assert "private remote exception" not in str(result)
+        for kind in ("model", "qdrant"):
+            if failure in (kind, "both"):
+                assert kind in result["errors"] and kind not in result["reports"]
+            else:
+                assert result["reports"][kind]["subject"] == "7"
+        execute(409)
+        assert calls == [("qdrant", "7"), ("model", "7")]

@@ -89,6 +89,21 @@ dialog input {
 #audit-test-list { margin-top: .65rem; align-items: start; }
 #external-audit .proof__result, #audit-config-note, #audit-progress { overflow-wrap: anywhere; }
 #audit-snapshot { min-width: 0; }
+#audit-both-actions { margin-top: 1rem; }
+.audit-recovery > div { min-width: 0; align-self: start; }
+#audit-both-actions p { margin-top: .45rem; }
+#audit-both-summary { overflow-wrap: anywhere; scroll-margin-top: 1rem; }
+#audit-both-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+  margin: 1rem 0;
+}
+#audit-both-list > div { border-top: 3px solid var(--warm-ink); padding-top: .6rem; }
+#audit-both-list [data-state="checked"] { border-color: var(--accent); }
+#audit-both-list h4 { margin: 0; color: var(--muted); font-size: .96rem; }
+#audit-both-list strong { display: block; margin: .3rem 0; font-size: 1.19rem; font-variant-numeric: tabular-nums; }
+#audit-both-list p { margin: .25rem 0; }
 .research-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -106,7 +121,7 @@ dialog input {
   #derived:not(:has(#vector-result:not([hidden]), #learning-result:not([hidden]))),
   #external-audit:not(:has(section:not([hidden]))),
   #derived .derived-check:not(:has([tabindex="-1"]:not([hidden]))),
-  #audit-form, #audit-progress, .audit-settings, .audit-recovery { display: none !important; }
+  #audit-form, #audit-progress, #audit-both-actions, .audit-settings, .audit-recovery { display: none !important; }
   .derived-check { break-inside: avoid; }
   #recovery table { min-width: 0; }
   .rehearsal, .conclusion { margin-top: .5rem; }
@@ -231,6 +246,11 @@ dialog input {
 }
 
 #qdrant-lab > p { margin: .45rem 0 .7rem; }
+#lab-joint { margin: .8rem 0; }
+#lab-joint .audit-grid { align-items: start; margin: .7rem 0; }
+#lab-joint .audit-grid div { border-top: 2px solid var(--accent); padding-top: .5rem; }
+#lab-joint strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+#lab-meaning { font-size: .91rem; color: var(--muted); }
 #lab-outcome, #lab-same { margin: .9rem 0; }
 #lab-outcome { background: var(--warm); color: var(--warm-ink); padding: .8rem 1rem; border-radius: .55rem; }
 #lab-result .ledger { min-width: 33rem; table-layout: fixed; }
@@ -354,3 +374,43 @@ dialog input {
 #har-vector-choice input { accent-color: var(--forest); }
 #har-vector-result { padding: .6rem .8rem; margin-top: .55rem; color: var(--forest); background: var(--paper); font-size: .88rem; }
 @media print { #har-vector-result { font-size: 9pt; padding: .4rem; } }
+
+#mlp-options { margin-top: .6rem; }
+#mlp-damage-label { display: block; margin: .5rem 0; font-size: .9rem; }
+#mlp-damage { accent-color: var(--forest); }
+#mlp-audit h3, #ridge-title { margin-top: 1.2rem; font-size: 1.08rem; }
+#mlp-finding, #ridge-note { margin-top: .6rem; font-size: .94rem; }
+#mlp-shards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .65rem; margin: .55rem 0; }
+#mlp-shards > div { display: flex; flex-direction: column; font-size: .84rem; border-top: 2px solid var(--control); padding-top: .4rem; }
+#mlp-shards .mlp-flag { color: var(--danger); border-color: var(--danger); }
+#mlp-work { display: grid; gap: .35rem; margin: .6rem 0; }
+#mlp-work > div { display: grid; grid-template-columns: 13rem 1fr 3rem; align-items: center; font-size: .9rem; column-gap: .7rem; }
+#mlp-work progress { height: .9rem; width: 100%; accent-color: var(--accent); }
+#mlp-work > div:first-child progress { accent-color: var(--control); }
+#mlp-work strong { font-variant-numeric: tabular-nums; text-align: right; }
+#ridge-audit { border-top: 1px solid var(--line); margin-top: 1.4rem; }
+@media screen and (max-width: 690px) {
+  #mlp-work > div { grid-template-columns: 1fr 3rem; }
+  #mlp-work progress { grid-column: 1 / -1; grid-row: 2; }
+  #mlp-shards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media print {
+  #ridge-audit { break-before: page; border: none; margin: 0; }
+  #ridge-title::before { content: 'EraSeMap  /  '; color: var(--accent); }
+  #mlp-audit h3, #ridge-title { margin: 5pt 0 0; font-size: 11pt; }
+  #mlp-shards { gap: 6pt; }
+  #mlp-shards > div, #mlp-work > div { font-size: 8pt; }
+  #mlp-finding { font-size: 9pt; margin-top: 4pt; }
+  #mlp-work { gap: 1pt; margin: 4pt 0; }
+  #mlp-work progress { height: 7pt; }
+  #mlp-checks summary { list-style: none; font-size: 10pt; }
+}
+
+#mlp-examples { display: flex; gap: .55rem; flex-wrap: wrap; margin: 0 0 1rem; }
+#mlp-examples button { font-size: .85rem; min-height: 2.35rem; }
+#continuation summary { max-width: 100%; overflow-wrap: anywhere; }
+#mlp-checks { margin-top: .4rem; }
+@media screen and (max-width: 470px) {
+  #mlp-examples { gap: .35rem; }
+  #mlp-examples button { padding-inline: .55rem; white-space: normal; text-align: left; }
+}

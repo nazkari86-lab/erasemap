@@ -34,8 +34,10 @@ from erasemap.live_stores import (
     preview,
     valid_subject,
 )
+from erasemap.neural_state import SEEDS
 from erasemap.recovery_comparison import sqlite_comparison
 from erasemap.sqlite_copy_audit import compare_sqlite_copy
+from erasemap.training_audit import joint
 from erasemap.workspace_dashboard import serve_dashboard
 
 
@@ -151,12 +153,15 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/training": ("start", "length", "seed", "budget", "damage", "vector"),
             "/api/audit-qdrant": ("subject",),
             "/api/audit-model": ("subject",),
             "/api/audit-restore-model": ("subject", "checkpoint"),
         }
     )
-    guarded_routes.update((*panel_routes, "/api/audit-restore-model", "/api/continuation"))
+    guarded_routes.update(
+        (*panel_routes, "/api/audit-restore-model", "/api/continuation", "/api/training")
+    )
     if demo:
         routes.update(
             {
@@ -181,7 +186,7 @@ def _serve(
             guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
-        if target in ("/api/continuation", "/api/continuation-vector"):
+        if target in ("/api/continuation", "/api/continuation-vector", "/api/training"):
             start, length = arguments["start"], arguments["length"]
             if start not in {str(i) for i in TRAIN} or length not in {"1", "2", "3", "4", "5"}:
                 raise StoreError("Выберите участника из списка и число удалений от 1 до 5.")
@@ -190,6 +195,27 @@ def _serve(
             try:
                 if target == "/api/continuation":
                     return Study().run(int(start), int(length))
+                flags = []
+                if target == "/api/training":
+                    seed, budget = arguments["seed"], arguments["budget"]
+                    damage, vector = arguments["damage"], arguments["vector"]
+                    if (
+                        seed not in {str(v) for v in SEEDS}
+                        or budget not in {str(v) for v in range(17)}
+                        or (budget == "0" and damage == "yes")
+                        or damage not in {"yes", "no"}
+                        or vector not in {"yes", "no"}
+                    ):
+                        raise StoreError("Проверьте настройки обучения и число сохранённых копий.")
+                    if vector == "no":
+                        return joint(
+                            int(start), int(length), int(seed), int(budget), damage == "yes"
+                        )
+                    if "/api/continuation-vector" not in routes:
+                        raise StoreError("Для опыта Qdrant запустите полный комплект.")
+                    flags = ["--seed", seed, "--budget", budget]
+                    if damage == "yes":
+                        flags.append("--damage")
                 assert comparison_kit is not None
                 with TemporaryDirectory(prefix="erasemap-har-") as tmp:
                     record = Path(tmp) / "case.json"
@@ -198,6 +224,7 @@ def _serve(
                             sys.executable,
                             "-m",
                             "experiments.run_har_qdrant",
+                            *flags,
                             "--start",
                             start,
                             "--length",
@@ -216,7 +243,7 @@ def _serve(
                             "Также можно проверить модель только через SQLite."
                         )
                     outcome: dict[str, object] = json.loads(record.read_bytes())
-                    if "vector_replay" not in outcome:
+                    if "vector_replay" not in outcome or (flags and "neural" not in outcome):
                         raise StoreError("Подтверждение от Qdrant отсутствует.")
                     return outcome
             except subprocess.TimeoutExpired:
@@ -369,6 +396,12 @@ def _serve(
         with external.lock:
             return external.restore_qdrant(subject, snapshot, size)
 
+    def restore_both(
+        subject: str, checkpoint: str, revision: str, snapshot: BinaryIO, size: int
+    ) -> dict[str, object]:
+        with external.lock:
+            return external.restore_both(subject, checkpoint, revision, snapshot, size)
+
     def compare_copy(subject: str, name: str, snapshot: BinaryIO) -> dict[str, object]:
         with write_lock:
             active = demo.active if demo is not None else stores
@@ -420,6 +453,7 @@ def _serve(
             "/api/audit-probe-set": 1024 * 1024,
         },
         snapshot_upload=restore_snapshot,
+        joint_upload=restore_both,
         sqlite_upload=compare_copy if "/api/sqlite-copy-options" in routes else None,
     )
     with server:

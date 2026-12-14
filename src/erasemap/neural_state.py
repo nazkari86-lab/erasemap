@@ -38,7 +38,7 @@ def steps(rows: int) -> int:
 
 
 def distance(a: Sequence[float], b: Sequence[float]) -> float:
-    if not a or not all(map(math.isfinite, b)):
+    if not a or not all(map(math.isfinite, a)) or not all(map(math.isfinite, b)):
         raise ValueError("Nonfinite or empty state")
     return max(abs(x - y) for x, y in zip(a, b, strict=True))
 

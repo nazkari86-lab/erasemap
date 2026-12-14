@@ -52,10 +52,21 @@ class Archive:
         blob = self.entries.get(key)
         if not blob or self.inventory.get(key) != sha256(blob).hexdigest():
             return None
-        fields = json.loads(blob)
-        if fields[:-2] != [SCHEMA, INPUT_DIGEST, seed, shard, list(ASSIGNMENT[shard][:position])]:
+        try:
+            fields = json.loads(blob)
+        except (ValueError, RecursionError):
             return None
-        return Network(tuple(fields[-2]), tuple(fields[-1]))
+        if (
+            not isinstance(fields, list)
+            or len(fields) != 7
+            or fields[:-2]
+            != [SCHEMA, INPUT_DIGEST, seed, shard, list(ASSIGNMENT[shard][:position])]
+        ):
+            return None
+        try:
+            return Network(tuple(fields[-2]), tuple(fields[-1]))
+        except (TypeError, ValueError):
+            return None
 
 
 def recover(
@@ -165,10 +176,19 @@ class NeuralStudy:
         return len(self.truth) - differences(labels, self.truth)
 
     def run(
-        self, start: int, length: int, *, reference: dict[str, Any] | None = None
+        self,
+        start: int,
+        length: int,
+        *,
+        reference: dict[str, Any] | None = None,
+        recovered: dict[int, Samples] | None = None,
     ) -> dict[str, Any]:
         deleted = schedule(start, length)
         kept = {p: rows for p, rows in self.people.items() if p not in deleted}
+        if recovered is not None:
+            if recovered != kept:
+                raise ValueError("Recovered rows differ in ownership, order or contents")
+            kept = recovered
         clean = fresh(self.seed, kept)
         reloaded, trace = recover(self.seed, kept, self.archive)
         steps_full = sum(steps(len(rows)) for rows in kept.values())

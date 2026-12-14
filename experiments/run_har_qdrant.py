@@ -13,6 +13,7 @@ from erasemap import __version__
 from erasemap.continuation import FEATURES, Study, differences, summarize
 from erasemap.live_audit_panel import AuditPanel
 from erasemap.ridge_state import Row
+from erasemap.training_audit import run_neural
 from scripts.verify_qdrant_recovery import call, qdrant_container
 from scripts.verify_recovery_offline import docker_architecture, load_local_images
 from scripts.verify_recovery_receipt import kit_manifest
@@ -52,7 +53,14 @@ def read_points(address: str, name: str) -> Records:
     raise ValueError("Incomplete Qdrant scan")
 
 
-def check(address: str, start: int, length: int) -> dict[str, Any]:
+def check(
+    address: str,
+    start: int,
+    length: int,
+    seed: int | None = None,
+    budget: int = 8,
+    damage: bool = False,
+) -> dict[str, Any]:
     study = Study()
     case = study.run(start, length)
     owners = case["deleted"]
@@ -153,11 +161,19 @@ def check(address: str, start: int, length: int) -> dict[str, Any]:
         "checked_points": len(source),
         "observations": observations,
     }
+    if seed is not None:
+        case["neural"] = run_neural(
+            study, case, [protected[k] for k in sorted(protected)], seed, budget, damage
+        )
+        case["schema"] = "erasemap.joint.v1"
     return case
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, choices=[17, 41, 83])
+    parser.add_argument("--budget", type=int, choices=range(17), default=8)
+    parser.add_argument("--damage", action="store_true")
     parser.add_argument("--start", type=int, default=1)
     parser.add_argument("--length", type=int, default=1)
     parser.add_argument("--output", required=True, type=Path)
@@ -168,7 +184,7 @@ def main() -> None:
     arch = docker_architecture()
     image, _ = load_local_images(ROOT / "images", arch)
     with qdrant_container(image, platform=f"linux/{arch}") as address:
-        result = check(address, args.start, args.length)
+        result = check(address, args.start, args.length, args.seed, args.budget, args.damage)
     if kit_manifest(ROOT) != manifest:
         raise ValueError("Installation changed during replay")
     result["vector_replay"].update(commit=manifest["commit"], platform=f"linux/{arch}", image=image)

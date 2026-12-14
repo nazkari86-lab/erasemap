@@ -56,12 +56,14 @@ class AuditPanel:
     def __init__(self, audit: ExternalAudit | None) -> None:
         self.audit = audit or ExternalAudit({}, "", "", {}, None)
         self.lock = Lock()
+        self.revision = token_hex(16)
         self.restore_target: ModelTarget | None = None
         self.restored_version = ""
 
     def options(self) -> dict[str, object]:
         return {
             **self.audit.options(),
+            "revision": self.revision,
             "restore_model": self.restore_target is not None,
             "compare_qdrant": "restored" in self.audit.qdrant,
             "compare_model": "restored" in self.audit.model,
@@ -101,6 +103,7 @@ class AuditPanel:
         for target in targets.values():
             candidate.check_qdrant_schema(target)
         self.audit = candidate
+        self.revision = token_hex(16)
         return self.options()
 
     def connect_model(self, args: dict[str, str]) -> dict[str, object]:
@@ -129,6 +132,7 @@ class AuditPanel:
         self.audit = replace(self.audit, model=model, panel_probes={})
         self.restore_target = restore
         self.restored_version = ""
+        self.revision = token_hex(16)
         return self.options()
 
     def save_probes(self, args: dict[str, str]) -> dict[str, object]:
@@ -198,7 +202,8 @@ class AuditPanel:
             raise StoreError("Лимит сессии — 32 набора тестов. Перезапустите панель.")
         probes[subject] = rows
         self.audit = replace(self.audit, panel_probes=probes)
-        return {"saved": True}
+        self.revision = token_hex(16)
+        return {"saved": True, "revision": self.revision}
 
     def compare(self, subject: str, kind: str) -> dict[str, object]:
         version = self.restored_version if kind == "model" else ""
@@ -294,10 +299,50 @@ class AuditPanel:
                 raise StoreError("Qdrant не подтвердил восстановление.")
         except StoreError as error:
             raise StoreError(f"{error} Проверьте статус коллекции {isolated.collection}.") from None
+        self.revision = token_hex(16)
         self.audit = replace(self.audit, qdrant={**self.audit.qdrant, "restored": isolated})
         return {
             **self._verify_recovery(subject, "qdrant", live),
             "recovery": {"collection": isolated.collection, "snapshot_sha256": checksum},
+        }
+
+    def restore_both(
+        self, subject: str, checkpoint: str, revision: str, file: BinaryIO, length: int
+    ) -> dict[str, object]:
+        """One session lock, two isolated restores. Never retry an external write."""
+        valid_subject(subject)
+        if not revision or revision != self.revision:
+            raise StoreError("Настройки изменились. Обновите страницу и проверьте подключения.")
+        if "live" not in self.audit.qdrant or self.restore_target is None:
+            raise StoreError("Подключите Qdrant и API восстановления модели.")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,119}", checkpoint):
+            raise StoreError("Укажите ID сохранённой версии модели.")
+        if self.audit.subject_type == "integer" and (
+            not re.fullmatch(r"0|[1-9][0-9]{0,18}", subject) or int(subject) > 2**63 - 1
+        ):
+            raise StoreError("Укажите целочисленный ID владельца в Qdrant.")
+        if subject not in (self.audit.panel_probes or {}):
+            raise StoreError("Сохраните тесты модели для выбранного ID.")
+        self.revision = token_hex(16)
+        reports: dict[str, dict[str, object]] = {}
+        errors: dict[str, str] = {}
+        for kind in ("qdrant", "model"):
+            try:
+                reports[kind] = (
+                    self.restore_qdrant(subject, file, length)
+                    if kind == "qdrant"
+                    else self.restore_model(subject, checkpoint)
+                )
+            except StoreError as error:
+                errors[kind] = str(error)
+            except Exception:
+                # Do not discard a completed report or expose a raw remote exception.
+                errors[kind] = "Проверка прервана. Перед повтором проверьте состояние сервиса."
+        return {
+            "subject": subject,
+            "reports": reports,
+            "errors": errors,
+            "options": self.options(),
         }
 
     def restore_model(self, subject: str, checkpoint: str) -> dict[str, object]:
@@ -342,6 +387,7 @@ class AuditPanel:
         self.audit = replace(
             self.audit, model={**self.audit.model, "restored": ModelTarget(endpoint, target.key)}
         )
+        self.revision = token_hex(16)
         self.restored_version = checkpoint
         return {
             **self._verify_recovery(

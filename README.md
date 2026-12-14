@@ -17,6 +17,14 @@ snapshot to a new collection and asks a compatible model API to create an isolat
 deployment. The copies remain on your servers. See [connections, limits and a local Docker
 example](docs/LIVE_QDRANT_MODEL_RU.md). No hand-written JSON is required in the UI.
 
+For **Машинное забывание → Только ответы**, choose a participant and compare
+a stale optimizer with legitimate updates using just the predicted classes.
+Switch the candidate budget or inspect an individual sequence. For two connected
+classifiers, open **Сравнить классы двух версий** and enter numeric pairs.
+The panel sends intermediate inputs only on request. A difference does not identify
+its cause. See [protocol, results and limitations](docs/LABELS_RU.md).
+The kit command `python3 run.py --verify-labels` checks all five saved studies.
+
 For **Машинное забывание → Память Adam**, choose a participant on HAR or EMG.
 The panel compares checkpoint replay with a clean refit, tests another training step,
 and illustrates a synthetic sensitivity limit for two signed probes. No external

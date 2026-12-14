@@ -23,6 +23,7 @@ from erasemap.live_external_audit import (
     recovery_assessment,
     validate_control_inputs,
 )
+from erasemap.live_label_audit import compare_labels
 from erasemap.live_stores import StoreError, _load_unique, valid_subject
 from erasemap.qdrant_content import ContentSelection
 
@@ -134,6 +135,9 @@ class AuditPanel:
         self.restored_version = ""
         self.revision = token_hex(16)
         return self.options()
+
+    def label_pairs(self, args: dict[str, str]) -> dict[str, object]:
+        return compare_labels(self.audit.model, self.restored_version, args, self.revision)
 
     def save_probes(self, args: dict[str, str]) -> dict[str, object]:
         subject = args["subject"]

@@ -14,6 +14,7 @@
   <script src="/stream.js" defer></script>
   <script src="/missing.js" defer></script>
   <script src="/adam.js" defer></script>
+  <script src="/labels.js" defer></script>
 </head>
 <body class="live-panel">
   <a class="skip-link" href="#main">К рабочей области</a>
@@ -43,8 +44,65 @@
       <div id="unlearning-choice" role="group" aria-label="Режим проверки">
         <button type="button" id="single-mode" aria-pressed="true" aria-controls="single-check">Одно удаление</button>
         <button type="button" id="adam-mode" aria-pressed="false" aria-controls="adam-check">Память Adam</button>
+        <button type="button" id="label-mode" aria-pressed="false" aria-controls="label-check">Только ответы</button>
         <button type="button" id="stream-mode" aria-pressed="false" aria-controls="stream-check">Серия из 5 удалений</button>
         <button type="button" id="missing-mode" aria-pressed="false" aria-controls="missing-check">Если часть данных потеряна</button>
+      </div>
+      <div id="label-check" hidden>
+        <p>Можно ли заметить старую память Adam, если модель сообщает только класс? Исключим участника, восстановим веса и сравним ответы после одного шага обучения.</p>
+        <form id="label-form">
+          <div class="audit-grid">
+            <label>Набор данных<select id="label-data">
+              <option value="har">Движения · UCI HAR</option>
+              <option value="emg">Жесты рук · UCI EMG</option>
+            </select></label>
+            <label>Кого исключить<select id="label-owner"></select></label>
+            <label>Начальные веса<select id="label-seed">
+              <option>17</option><option>41</option><option>83</option>
+            </select></label>
+          </div>
+          <button class="button button--primary" id="label-run" type="submit">Проверить по ответам</button>
+          <p class="field-help">Опыт на копии открытых данных. Подключённые хранилища и ваша модель остаются без изменений.</p>
+        </form>
+        <p id="label-status" role="status" hidden></p>
+        <section id="label-result" tabindex="-1" aria-labelledby="label-title" hidden>
+          <div class="label-lead">
+            <h3 id="label-title"></h3>
+            <p id="label-context"></p>
+          </div>
+          <h3>Где ответы изменились</h3>
+          <p>Берём два примера с разными ответами. Делим отрезок между ними пополам 12 раз, каждый раз сохраняя разные классы на концах. Так получаем два близких примера у границы решения.</p>
+          <div id="label-signal"></div>
+          <p id="label-control"></p>
+          <h3>Если следующий шаг неизвестен</h3>
+          <p id="label-policy"></p>
+          <div class="audit-grid">
+            <label>Сколько примеров дать модели<select id="label-budget">
+              <option>4</option><option>8</option><option selected>16</option>
+            </select></label>
+            <label>Как считать расхождения<select id="label-criterion">
+              <option value="outside">Точные ответы</option>
+              <option value="robust">С запасом на одну ошибку</option>
+            </select></label>
+          </div>
+          <p id="label-summary" role="status" aria-atomic="true"></p>
+          <div id="label-chart"></div>
+          <p id="label-cost" class="field-help"></p>
+          <details id="label-inspect">
+            <summary>Посмотреть ответы для отдельного шага</summary>
+            <div class="audit-grid">
+              <label>Способ выбора<select id="label-method"></select></label>
+              <label>Данные для следующего шага<select id="label-arm"></select></label>
+            </div>
+            <p id="label-nearest" role="status"></p>
+            <div id="label-pattern"></div>
+          </details>
+          <p class="field-help">Совпадение оставляет вопрос открытым. Расхождение исключает только перечисленные варианты обучения. Установить причину по классам нельзя.</p>
+          <div class="report-actions">
+            <button class="button button--quiet" type="button" id="label-print">Печать или PDF</button>
+            <button class="button button--text" type="button" id="label-json">Скачать данные</button>
+          </div>
+        </section>
       </div>
       <div id="adam-check" hidden>
         <p>Adam запоминает прошлые шаги обучения. Что произойдёт, если удалить записи участника, исправить веса сети и оставить эту память?</p>
@@ -649,7 +707,20 @@
           <label>Токен API восстановления, если нужен<input name="restore_key" type="password" autocomplete="off" maxlength="1024"></label>
           <button class="button button--quiet" type="submit">Сохранить подключение модели</button>
         </form>
-        <p class="field-help">Для загрузки старой версии укажите управляющий API. Для уже запущенной версии достаточно URL предсказаний.</p>
+        <p class="field-help">Для загрузки старой версии укажите управляющий API. Для уже запущенной версии достаточно URL предсказаний. Если обе модели возвращают классы, после подключения откройте «Сравнить классы двух версий».</p>
+      </details>
+      <details class="audit-settings" id="label-external" hidden>
+        <summary>Сравнить классы двух версий</summary>
+        <p>Укажите от одной до восьми пар примеров. В каждой паре рабочая модель должна выдавать разные классы. Подходят только числовые признаки, между которыми можно брать промежуточные значения.</p>
+        <form id="label-live-form" class="audit-grid">
+          <label>Один пример в строке, числа через запятую<textarea id="label-pairs" rows="4" maxlength="76000" placeholder="0, 0&#10;1, 1" required spellcheck="false" autocomplete="off"></textarea></label>
+          <label>Делений пополам<select id="label-depth">
+            <option>4</option><option>8</option><option selected>12</option><option>16</option>
+          </select></label>
+          <button class="button button--quiet" type="submit">Сравнить классы</button>
+        </form>
+        <p class="field-help">При запуске обе модели получат введённые и промежуточные примеры. Мы повторим проверку в обратном порядке. Используйте только разрешённые данные.</p>
+        <div id="label-live-output" tabindex="-1" role="status" hidden></div>
       </details>
       <details class="audit-settings" id="onnx-settings">
         <summary>Сравнить файлы моделей ONNX</summary>

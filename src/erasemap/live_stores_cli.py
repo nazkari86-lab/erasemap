@@ -20,9 +20,11 @@ from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
 from erasemap.discovery_comparison import MAX_BUDGET, compare_discovery
 from erasemap.discovery_study import FAMILIES
+from erasemap.label_shadow import live_trial
 from erasemap.live_audit_panel import MODEL_FIELDS, PROBE_FIELDS, QDRANT_FIELDS, AuditPanel
 from erasemap.live_derived_demo import model_comparison, vector_comparison
 from erasemap.live_external_audit import ExternalAudit, load_external_audit
+from erasemap.live_label_audit import FIELDS as LABEL_FIELDS
 from erasemap.live_model_demo import model_checkpoint_demo
 from erasemap.live_recovery_demo import PopulationDemo
 from erasemap.live_research_demo import signed_demo, temporal_demo
@@ -150,6 +152,7 @@ def _serve(
             (*QDRANT_FIELDS, "vectors", "fields"),
             external.connect_qdrant,
         ),
+        "/api/audit-labels": (LABEL_FIELDS, external.label_pairs),
         "/api/audit-connect-model": (MODEL_FIELDS, external.connect_model),
         "/api/audit-probes": (PROBE_FIELDS, external.save_probes),
         "/api/audit-probe-set": (("subject", "input_type", "tests"), external.save_probe_set),
@@ -159,6 +162,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/labels": ("dataset", "seed", "owner"),
             "/api/adam": ("dataset", "seed", "owner"),
             "/api/missing": ("dataset", "start", "first", "second"),
             "/api/restricted": ("dataset", "seed", "start", "source", "target"),
@@ -172,7 +176,7 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/adam", "/api/missing", "/api/audit-restore-model",
+        (*panel_routes, "/api/labels", "/api/adam", "/api/missing", "/api/audit-restore-model",
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
          "/api/restricted")
     )
@@ -203,7 +207,7 @@ def _serve(
             guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
-        if target == "/api/adam":
+        if target in ("/api/labels", "/api/adam"):
             dataset, seed, owner = arguments["dataset"], arguments["seed"], arguments["owner"]
             owners = TRAIN if dataset == "har" else tuple(range(1, 25))
             if (
@@ -214,6 +218,8 @@ def _serve(
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Проверка уже идёт. Дождитесь результата.")
             try:
+                if target == "/api/labels":
+                    return live_trial(dataset, int(seed), int(owner))
                 return run_adam(dataset, int(seed), int(owner))
             except (OSError, ValueError, ArithmeticError, EOFError) as error:
                 raise StoreError("Проверка Adam прервана. Проверьте файлы набора.") from error
@@ -517,6 +523,7 @@ def _serve(
                 "application/json",
             ),
             "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
+            "/labels.js": ("live_dashboard_assets/labels.js", "text/javascript"),
             "/adam.js": ("live_dashboard_assets/adam.js", "text/javascript"),
             "/missing.js": ("live_dashboard_assets/missing.js", "text/javascript"),
             "/stream.js": ("live_dashboard_assets/stream.js", "text/javascript"),

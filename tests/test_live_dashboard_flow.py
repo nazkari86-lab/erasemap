@@ -391,3 +391,37 @@ def test_adam_panel(monkeypatch, source):
         row = api("adam", **request)
         assert row["passed"] and row["owner"] == 17 and row["after_changes"] == 0
         assert row["sensitivity"][1]["calibrated"] == 306
+
+
+def test_label_panel(monkeypatch, source):
+    from erasemap import live_label_audit
+
+    def service(url, header, key, body, **kwargs):
+        old = ":8002/" in url
+        return dict(
+            model_version="copy" if old else "new",
+            predictions=[int(x[0] >= (0.51 if old else 0.5)) for x in body["inputs"]],
+        )
+
+    monkeypatch.setattr(live_label_audit, "_service_json", service)
+    with session(monkeypatch, source) as (api, origin):
+        assert b"label-" in call(origin, "/labels.js")
+        args = dict(dataset="har", seed="17", owner="7")
+        api("labels", 403, headers={"Origin": "https://invalid.example"}, **args)
+        row = api("labels", **args)
+        assert row["base"]["changes"]["stale"] == []
+        assert row["design"]["results"]["4"]["shadow"]["outside"] == 8
+        options = api(
+            "audit-connect-model", live_url="http://127.0.0.1:8001/predict",
+            copy_url="http://127.0.0.1:8002/predict", restore_url="",
+            live_key="", copy_key="", restore_key="",
+        )
+        fields = dict(revision=options["revision"], depth="12", pairs="0,0\n1,1")
+        api("audit-labels", 403, headers={"Origin": "https://invalid.example"}, **fields)
+        for edit in (dict(depth="3"), dict(pairs="0\n0.1"), dict(revision="wrong")):
+            api("audit-labels", 409, **{**fields, **edit})
+        audit = api("audit-labels", **fields)
+        assert audit["raw"] == 0 and audit["refined"] == 1
+        assert audit["differences"][0]["numerator"] == 2048
+        assert (audit["live_calls"], audit["copy_calls"]) == (15, 2)
+        assert "inputs" not in audit and "revision" not in audit

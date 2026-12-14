@@ -33,7 +33,8 @@
   function toggle(open) {
     button.setAttribute('aria-expanded', String(open));
     section.hidden = !open;
-    const first = !get('adam-check').hidden ? get('adam-data') :
+    const first = !get('label-check').hidden ? get('label-data') :
+      !get('adam-check').hidden ? get('adam-data') :
       !get('missing-check').hidden ? get('loss-data') :
       get('single-check').hidden ? get('stream-dataset') : start;
     (open ? first : button).focus({preventScroll: true});

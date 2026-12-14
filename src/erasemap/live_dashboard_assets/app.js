@@ -118,11 +118,11 @@ async function request(action, body) {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(['stream', 'resilience', 'catchup', 'restricted', 'missing', 'adam', 'isolated-replay', 'training', 'continuation-vector', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action) ? 320000 : 180000),
+    signal: AbortSignal.timeout(['stream', 'resilience', 'catchup', 'restricted', 'missing', 'labels', 'adam', 'isolated-replay', 'training', 'continuation-vector', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action) ? 320000 : 180000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(errors[data.error] ??
-    ((action.startsWith('audit-') || ['stream', 'resilience', 'catchup', 'restricted', 'missing', 'adam', 'isolated-replay', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
+    ((action.startsWith('audit-') || ['stream', 'resilience', 'catchup', 'restricted', 'missing', 'labels', 'adam', 'isolated-replay', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
       response.status === 409 ? data.error : null) ??
     'Операция не завершилась. Повторите проверку.');
   return data;
@@ -354,6 +354,8 @@ get('restart').addEventListener('click', () => {
     get('onnx-form').reset();
     get('continuation-form').reset();
     get('adam-form').reset();
+    get('label-form').reset();
+    get('label-live-form').reset();
     get('discovery-form').reset();
     get('model-outcome').textContent = '';
     get('signed-outcome').textContent = '';
@@ -670,6 +672,7 @@ function formatPrediction(value) {
 }
 
 function clearAudit() {
+  get('label-live-output').hidden = true;
   bothSummary.hidden = true;
   for (const kind of Object.keys(auditResults)) {
     auditResults[kind] = null;
@@ -884,6 +887,8 @@ function applyAuditOptions(options) {
   get('audit-qdrant').hidden = qdrantEdited || !options.compare_qdrant;
   get('audit-model').hidden = modelEdited || !options.compare_model;
   get('audit-model-tests').hidden = modelEdited || !options.panel_probes;
+  get('label-external').hidden = modelEdited || !options.compare_model;
+  get('label-live-output').hidden = true;
   get('audit-restore-qdrant-box').hidden = qdrantEdited || !options.qdrant.length;
   get('audit-restore-model-box').hidden = modelEdited || !options.restore_model;
   updateBothActions();
@@ -901,7 +906,10 @@ for (const kind of ['qdrant', 'model']) {
       get('audit-' + kind).hidden = true;
       get('audit-restore-' + kind + '-box').hidden = true;
       updateBothActions();
-      if (kind === 'model') get('audit-model-tests').hidden = true;
+      if (kind === 'model') {
+        get('audit-model-tests').hidden = true;
+        get('label-external').hidden = true;
+      }
       settingsForm.dataset.edited = 'true';
     }
   });
@@ -1028,6 +1036,7 @@ auditForm.addEventListener('submit', event => {
 });
 
 function clearAuditKind(kind) {
+  if (kind === 'model') get('label-live-output').hidden = true;
   bothSummary.hidden = true;
   auditResults[kind] = null;
   get(`audit-results-${kind}`).hidden = true;

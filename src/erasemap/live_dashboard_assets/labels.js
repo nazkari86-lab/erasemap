@@ -1,0 +1,189 @@
+'use strict';
+
+(() => {
+  const data = get('label-data'), seed = get('label-seed'), owner = get('label-owner');
+  const form = get('label-form'), result = get('label-result'), status = get('label-status');
+  const budget = get('label-budget'), criterion = get('label-criterion');
+  const method = get('label-method'), arm = get('label-arm');
+  const names = {
+    random:'Случайная выборка', round_robin:'По очереди', reset:'Сброс памяти',
+    shadow:'Три вида сбоев', shadow3:'Три сбоя с запасом'
+  };
+  let current = null;
+  const amount = n => n.toLocaleString('ru-RU');
+  function participants() {
+    const ids = data.value === 'har' ? Array.from(get('har-start').options, o => o.value)
+      : Array.from({length:24}, (_, i) => String(i+1));
+    owner.replaceChildren(...ids.map(id => new Option('№ ' + id, id, id === '7', id === '7')));
+  }
+  function clear() {
+    current = null;
+    result.hidden = status.hidden = true;
+    get('label-inspect').open = false;
+  }
+  participants();
+  data.addEventListener('change', participants);
+  form.addEventListener('change', clear);
+  form.addEventListener('reset', () => { clear(); queueMicrotask(participants); });
+  function line(parent, name, value, count) {
+    const row = element('div', '');
+    const meter = document.createElement('meter');
+    meter.max = count;
+    meter.value = value;
+    meter.setAttribute('aria-label', name);
+    meter.setAttribute('aria-valuetext', value + ' из ' + count);
+    row.append(element('span',name),element('b',value + ' из ' + amount(count)),meter);
+    parent.append(row);
+  }
+  function explain() {
+    if (!current) return;
+    const d = current.design, b = Number(budget.value), i = Number(arm.value);
+    const ids = d.orders[method.value].slice(0,b);
+    const actual = ids.map(j => d.stale[i][j]);
+    const distances = d.clean.map(row => ids.filter(j => row[j] !== d.stale[i][j]).length);
+    const min = Math.min(...distances), closest = distances.indexOf(min);
+    const expected = ids.map(j => d.clean[closest][j]);
+    const matches = distances.filter(v => v === min).length;
+    const text = min === 0 ? 'Есть допустимое совпадение.' :
+      min > 2 ? 'Даже одна ошибка в ответах не скроет расхождение.' :
+      'Расхождение видно в точных ответах. Запаса на одну ошибку нет.';
+    get('label-nearest').textContent = text + ' Ближайший вариант — ' +
+      arm.options[closest].text + '. Различий — ' + min + ' из ' + ids.length +
+      '. Вариантов на таком расстоянии — ' + matches + '.';
+    const view = get('label-pattern');
+    view.replaceChildren();
+    for (const [title, labels] of [['Старая память',actual],['Ближайший вариант',expected]]) {
+      const row = element('div','');
+      row.append(element('span',title));
+      for (let j=0; j<labels.length; j++) {
+        const node = element('b',labels[j]);
+        if (expected[j] !== actual[j]) node.className = 'label-diff';
+        row.append(node);
+      }
+      view.append(row);
+    }
+  }
+  function plot() {
+    if (!current) return;
+    const d = current.design, b = budget.value, robust = criterion.value === 'robust';
+    const chart = get('label-chart');
+    chart.replaceChildren();
+    for (const [key,name] of Object.entries(names)) {
+      line(chart,name,d.results[b][key][criterion.value],d.allowed);
+    }
+    get('label-summary').textContent = 'Сколько сбоев удалось отличить от допустимых шагов при бюджете ' +
+      b + '. ' + (robust ? 'Требуем хотя бы три различия с каждым вариантом. Тогда даже после одной ошибки останутся хотя бы два.' :
+        'Достаточно одного различия с каждым вариантом.');
+    get('label-cost').textContent = 'Имитируем сброс памяти, повтор и пропуск обучения. В варианте с запасом ищем до трёх различий для каждой пары моделей. Примеров в наборе — ' + d.points +
+      '. При проверке всех примеров видны ' + d.ceiling.outside + ' из ' + d.allowed +
+      ' сбоев при точных ответах. Подготовка набора потребовала ' + amount(d.plan_inputs) +
+      ' входов для допустимых моделей и ещё ' + amount(d.shadow_inputs) +
+      ' для имитации сбоев, без учёта поиска исходных пар.';
+    explain();
+  }
+  for (const f of [budget,criterion]) f.addEventListener('change',plot);
+  for (const f of [method,arm]) f.addEventListener('change',explain);
+  function render(report) {
+    current = report;
+    const {base:r,policy,design} = report;
+    const y = r.labels['12'];
+    const count = key => y[key].slice(0,16).filter((x,i) => x !== y.reference[i]).length;
+    get('label-title').textContent = 'После шага со старой памятью различий — ' + count('stale') + ' из 16';
+    get('label-context').textContent = 'UCI ' + r.dataset.toUpperCase() + ' · исключён участник № ' + r.owner +
+      ' · начальные веса ' + r.seed + '. До шага ответы совпадали. После шага сравниваем с моделью, обученной без этого участника.';
+    const signal = get('label-signal');
+    signal.replaceChildren();
+    line(signal,'Все исходные примеры',r.changes.stale.length,r.pool);
+    line(signal,'У границы решения',count('stale'),16);
+    get('label-control').textContent = 'Контроль без старой памяти. Если обучить модель на другой разрешённой порции данных, тоже меняются ответы — ' +
+      count('other') + ' из 16. Поэтому одной разницы с эталоном недостаточно.';
+    get('label-policy').textContent = 'Сравним всю последовательность ответов с каждым из ' +
+      design.allowed + ' допустимых шагов. Для каждого шага отдельно проверим сбой со старой памятью. Выбираем примеры до получения ответов проверяемой модели.';
+    arm.replaceChildren(...policy.arms.map((a,i) => new Option('№ ' + a.owner + ' · сеанс ' +
+      a.session + ' · ' + ({first:'первые 32',last:'последние 32',short:'первые 30'}[a.position]), i)));
+    method.replaceChildren(...Object.entries(names).map(([key,name]) => new Option(name,key)));
+    method.value = 'shadow';
+    budget.value = '16';
+    criterion.value = 'outside';
+    plot();
+    status.hidden = true;
+    result.hidden = false;
+    result.focus({preventScroll:true});
+    result.scrollIntoView({block:'start'});
+  }
+  form.addEventListener('submit',e => {
+    e.preventDefault();
+    run('Сравниваем ответы…',async () => {
+      clear();
+      status.hidden = false;
+      status.textContent = 'Переобучаем сеть и подбираем примеры у границы решения…';
+      for (const f of [data,owner,seed]) f.disabled = true;
+      try {
+        render(await request('labels',{dataset:data.value,seed:seed.value,owner:owner.value}));
+      } catch (err) {
+        status.textContent = err.message;
+        throw err;
+      } finally {
+        for (const f of [data,owner,seed]) f.disabled = false;
+      }
+    });
+  });
+  get('label-json').addEventListener('click',() => {
+    if (current) downloadReport(current,'EraSeMap-labels-' + current.base.dataset + '-' +
+      current.base.owner + '-' + current.base.seed + '.json');
+  });
+  get('label-print').addEventListener('click',() => {
+    if (!current) return;
+    document.body.classList.add('har-print','label-print');
+    window.print();
+  });
+  window.addEventListener('afterprint',() => {
+    if (document.body.classList.contains('label-print')) document.body.classList.remove('har-print','label-print');
+  });
+
+  const external = get('label-live-form'), out = get('label-live-output');
+  function hide() { out.hidden = true; out.replaceChildren(); }
+  external.addEventListener('input',hide);
+  get('audit-subject').addEventListener('input',hide);
+  get('audit-checkpoint').addEventListener('input',hide);
+  external.addEventListener('reset',hide);
+  get('model-connect').addEventListener('input',hide);
+  external.addEventListener('submit',e => {
+    e.preventDefault();
+    auditRun('Сравниваем версии модели…',async () => {
+      out.hidden = false;
+      out.replaceChildren(element('p','Ждём ответы обеих моделей…'));
+      try {
+        const r = await request('audit-labels',{pairs:get('label-pairs').value,depth:get('label-depth').value,
+          revision:auditRevision});
+        const n = 2*r.pairs;
+        out.replaceChildren(element('h3',r.differences.length ? 'Модели ответили по-разному' : 'Различий на этих примерах нет'),
+          element('p','Рабочая версия — ' + r.live + '. Копия — ' + r.copy + '.'));
+        line(out,'Различия на исходных примерах',r.raw,n);
+        line(out,'Различия у границы решения',r.refined,n);
+        if (r.differences.length) {
+          const details = document.createElement('details');
+          details.append(element('summary','Где изменился класс'));
+          for (const item of r.differences) {
+            details.append(element('p','Пара ' + item.pair + ' · ' + (item.synthetic ?
+              'у границы' : 'исходная точка') + ' · доля пути ' + item.numerator + '/' + (2**r.depth) +
+              '. Рабочая модель — ' + item.live + '. Копия — ' + item.copy + '.'));
+          }
+          out.append(details);
+        }
+        out.append(element('p','С повтором в обратном порядке — ' + r.live_calls + ' запросов к рабочей модели и ' +
+          r.copy_calls + ' к копии. По ответам нельзя установить причину различий или подтвердить удаление.'));
+        const save = element('button','Скачать сравнение');
+        save.type = 'button';
+        save.className = 'button button--quiet';
+        save.addEventListener('click',() => downloadReport(r,'EraSeMap-classes.json'));
+        out.append(save);
+        auditProgress.hidden = true;
+      } catch (err) {
+        out.replaceChildren(element('p',err.message));
+        auditProgress.hidden = true;
+      }
+      out.focus();
+    });
+  });
+})();

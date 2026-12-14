@@ -15,6 +15,7 @@ from threading import Lock
 from typing import BinaryIO
 from urllib.parse import urlencode
 
+from erasemap import gap_replay, live_gap
 from erasemap.adam_study import run_adam
 from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
@@ -155,6 +156,7 @@ def _serve(
             (*QDRANT_FIELDS, "vectors", "fields"),
             external.connect_qdrant,
         ),
+        "/api/audit-gap": (live_gap.FIELDS, external.gap),
         "/api/audit-labels": (LABEL_FIELDS, external.label_pairs),
         "/api/audit-neighbours": (LABEL_FIELDS, external.neighbours),
         "/api/audit-connect-model": (MODEL_FIELDS, external.connect_model),
@@ -166,6 +168,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/gap": gap_replay.FIELDS,
             "/api/step-check": STEP_FIELDS,
             "/api/step-policy": (*STEP_FIELDS, "mode"),
             "/api/labels": ("dataset", "seed", "owner"),
@@ -182,7 +185,8 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/step-check", "/api/step-policy", "/api/labels", "/api/adam",
+        (*panel_routes, "/api/gap", "/api/step-check", "/api/step-policy", "/api/labels",
+         "/api/adam",
          "/api/missing", "/api/audit-restore-model",
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
          "/api/restricted")
@@ -215,6 +219,11 @@ def _serve(
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
         nonlocal example
+        if target == "/api/gap":
+            try:
+                return gap_replay.inspect_case(arguments)
+            except (ValueError, EOFError, OSError) as error:
+                raise StoreError("Проверьте параметры опыта и целостность файлов.") from error
         if target in ("/api/step-check", "/api/step-policy"):
             with comparison_lock:
                 if example is None:
@@ -543,6 +552,7 @@ def _serve(
                 "application/json",
             ),
             "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
+            "/gap.js": ("live_dashboard_assets/gap.js", "text/javascript"),
             "/labels.js": ("live_dashboard_assets/labels.js", "text/javascript"),
             "/adam.js": ("live_dashboard_assets/adam.js", "text/javascript"),
             "/missing.js": ("live_dashboard_assets/missing.js", "text/javascript"),

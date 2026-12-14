@@ -14,9 +14,16 @@ FIELDS = ("pairs", "depth", "revision")
 
 
 def parse_pairs(raw: str) -> Inputs:
+    inputs = parse_inputs(raw)
+    if len(inputs) % 2:
+        raise ValueError("Expected pairs")
+    return inputs
+
+
+def parse_inputs(raw: str) -> Inputs:
     lines = [line for line in raw.splitlines() if line.strip()]
-    if not 2 <= len(lines) <= 16 or len(lines) % 2:
-        raise ValueError("Expected 1-8 vector pairs")
+    if not 1 <= len(lines) <= 16:
+        raise ValueError("Expected 1-16 vectors")
     result = []
     for line in lines:
         columns = line.split(",")

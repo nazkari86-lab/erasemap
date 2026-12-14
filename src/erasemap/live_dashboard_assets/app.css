@@ -748,3 +748,33 @@ dialog input {
  #paired-chart>div,#label-live-output>div { grid-template-columns:minmax(0,1fr); }
  #step-panel #step-method { font-size:.89rem; padding-inline:.3rem; }
 }
+
+/* Finite alternatives after a missing batch. */
+#gap-check, #gap-external { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+:is(#gap-check,#gap-external) h3 { font-size:1.16rem; line-height:1.34; margin:1.1rem 0 .45rem; }
+:is(#gap-check,#gap-external) p { line-height:1.48; margin:.5rem 0; max-width:78ch; }
+:is(#gap-check,#gap-external) .audit-grid { margin:.95rem 0; }
+:is(#gap-check,#gap-external) .audit-grid > * { min-width:0; }
+:is(#gap-check,#gap-external) select { min-height:44px; }
+#gap-form details { margin:.45rem 0 .85rem; }
+:is(#gap-check,#gap-external) summary { color:var(--forest); cursor:pointer; font-weight:650; padding:.42rem 0; }
+#gap-change { width:1.15rem; height:1.15rem; accent-color:var(--forest); vertical-align:middle; }
+.gap-result { padding-top:.3rem; margin-top:1rem; border-top:1px solid var(--line); }
+.gap-arm { margin:.8rem 0; padding:.8rem 1rem; border-left:4px solid var(--accent); background:var(--soft); }
+.gap-arm.UNVERIFIED { background:var(--warm); border-color:var(--warm-ink); }
+.gap-arm.INCONSISTENT { background:#f9eee4; border-color:#944521; }
+.gap-arm h4 { margin:0; display:inline-block; font-size:1.04rem; margin-right:.9rem; }
+.gap-arm > span { display:block; font-size:.91rem; margin-top:.2rem; color:var(--muted); }
+.gap-arm.INCONSISTENT strong { color:#873813; }
+.gap-row { display:grid; grid-template-columns:9rem minmax(0,1fr) 11rem; gap:.42rem; align-items:center; border-top:1px solid var(--line); padding:.4rem 0; }
+.gap-seq { display:flex; gap:.2rem; flex-wrap:wrap; }
+.gap-seq span { line-height:1.55rem; width:1.55rem; text-align:center; font-weight:600; background:var(--white); border-radius:.2rem; }
+.gap-seq .diff { text-decoration:underline; color:#8e321a; }
+.gap-seq .chosen { box-shadow:inset 0 0 0 2px currentColor; }
+#gap-external textarea { resize:vertical; }
+@media(max-width:760px){
+ .gap-row { grid-template-columns:minmax(0,1fr); }
+ .gap-arm { padding:.68rem; }
+ .gap-arm h4 { display:block; }
+ #gap-check .audit-grid, #gap-external .audit-grid { grid-template-columns:minmax(0,1fr); }
+}

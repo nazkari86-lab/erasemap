@@ -63,8 +63,9 @@ The authors and repository do not endorse this work.
 Zohar Jackson and contributors, [Free Spoken Digit Dataset](https://github.com/Jakobovski/free-spoken-digit-dataset/tree/v1.0.10)
 at commit d6938f9bf1545aa66d8489fc9f1385a7abd64282. Credit and source details
 are preserved in the unmodified archive benchmark/fsdd-v1.0.10.zip. The dataset
-and accompanying derived FSDD evaluation data in benchmark/results/speaker-torch-v1.json.gz
-and benchmark/results/paired-v1.json are provided under
+and accompanying derived FSDD evaluation data in benchmark/results/speaker-torch-v1.json.gz,
+benchmark/results/paired-v1.json, src/erasemap/gap-torch-v1.json.gz
+and benchmark/results/gap-v1.json are provided under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 Changes include per-recording spectral features, speaker-wise exclusions, synthetic
 interpolations and model-response summaries. No endorsement is implied.

@@ -1,0 +1,85 @@
+"""Read-only label audit on a fixed, explicitly ordered set of numeric inputs."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict
+
+from erasemap.gap_audit import assess
+from erasemap.label_pairs import Inputs, Label
+from erasemap.live_external_audit import ModelTarget
+from erasemap.live_label_audit import Reader, parse_inputs
+from erasemap.live_stores import StoreError
+from erasemap.proof_bundle import commitment
+
+FIELDS = ("inputs", "alternatives", "scope", "errors", "revision")
+
+
+def parse_paths(text: str, width: int) -> list[list[int]]:
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if len(lines) > 255:
+        raise ValueError("Too many alternatives")
+    result = []
+    for line in lines:
+        cols = [s.strip() for s in line.split(",")]
+        if len(cols) != width or any(re.fullmatch("[0-9]", s) is None for s in cols):
+            raise ValueError("Invalid class sequence")
+        result.append(list(map(int, cols)))
+    return result
+
+
+def _classes(values: tuple[Label, ...]) -> list[int]:
+    if any(type(y) is not int or not 0 <= y < 10 for y in values):
+        raise StoreError("Для этой проверки нужны номера классов от 0 до 9.")
+    return [int(y) for y in values]
+
+
+def _read(reader: Reader, inputs: Inputs) -> list[int]:
+    first = _classes(reader(inputs))
+    if _classes(reader(inputs[::-1]))[::-1] != first:
+        raise StoreError("Ответы модели изменились при повторе. Вывод не сделан.")
+    return first
+
+
+def compare_paths(
+    targets: dict[str, ModelTarget], checkpoint: str, fields: dict[str, str], revision: str
+) -> dict[str, object]:
+    if (
+        set(fields) != set(FIELDS)
+        or not revision
+        or fields["revision"] != revision
+        or set(targets) != {"live", "restored"}
+        or targets["live"].endpoint == targets["restored"].endpoint
+    ):
+        raise StoreError("Проверьте подключения двух версий и обновите панель.")
+    try:
+        inputs = parse_inputs(fields["inputs"])
+        paths = parse_paths(fields["alternatives"], len(inputs))
+        if fields["scope"] not in ("complete", "open") or fields["errors"] not in ("0", "1"):
+            raise ValueError("Invalid assumptions")
+    except ValueError:
+        raise StoreError(
+            "Введите от 1 до 16 разных примеров одинаковой длины. Для каждого варианта "
+            "укажите по одной цифре от 0 до 9 на пример через запятую. До 255 вариантов."
+        ) from None
+    live = Reader(targets["live"])
+    restored = Reader(targets["restored"], checkpoint)
+    matrix = [_read(live, inputs), *paths]
+    observed = _read(restored, inputs)
+    if live.version == restored.version:
+        raise StoreError("Версии моделей совпали. Выберите отдельную копию.")
+    complete = fields["scope"] == "complete"
+    tolerance = int(fields["errors"])
+    verdict = assess(observed, matrix, tolerance, complete=complete)
+    return dict(
+        schema="erasemap.live-gap.v1",
+        live=live.version,
+        copy=restored.version,
+        input_digest=commitment(inputs),
+        observed=observed,
+        matrix=matrix,
+        complete=complete,
+        tolerance=tolerance,
+        calls=live.calls + restored.calls,
+        **asdict(verdict),
+    )

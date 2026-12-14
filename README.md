@@ -17,6 +17,15 @@ snapshot to a new collection and asks a compatible model API to create an isolat
 deployment. The copies remain on your servers. See [connections, limits and a local Docker
 example](docs/LIVE_QDRANT_MODEL_RU.md). No hand-written JSON is required in the UI.
 
+**Проверить допустимые ответы копии** compares your restored integer classifier
+against the working version and your own permitted output sequences. It abstains
+by default if the sequence inventory may be incomplete. In **Машинное забывание →
+Пробел в журнале** try the separate FSDD and OptDigits replays. At eight labels
+the zero-gradient hypothesis failed on speech. In a follow-up, a joint before/after
+policy on digit images detected 1,749/2,048 cases vs 1,741 for passive observation.
+See [experiments, exact evidence and limitations](docs/GAP_RU.md). Use
+`python3 run.py --verify-gap` in the offline kit to rescore both prediction banks.
+
 **Проверить соседние точки** compares the two connected classifiers on nearby
 inputs. It reports how many class changes remain even allowing one erroneous label
 per service. It never uploads the speech corpus. For a separate experiment on

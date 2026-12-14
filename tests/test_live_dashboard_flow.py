@@ -451,3 +451,33 @@ def test_label_panel(monkeypatch, source):
         assert rich["stability"]["mismatches"] == 1 and rich["stability"]["lower"] == 0
         assert "inputs" not in rich and "revision" not in rich
         assert "inputs" not in audit and "revision" not in audit
+
+
+def test_partial_log_and_gap_endpoints(monkeypatch, source):
+    from erasemap import live_label_audit
+
+    def service(url, header, key, body, **kwargs):
+        old = url.endswith("copy")
+        return dict(
+            model_version="copy" if old else "live",
+            predictions=[int(old)] * len(body["inputs"]),
+        )
+
+    monkeypatch.setattr(live_label_audit, "_service_json", service)
+    with session(monkeypatch, source) as (api, _origin):
+        fields = dict(seed="1877", speaker="4", first="6", second="5", source="stale",
+                      scope="gap", budget="8", change="0")
+        api("gap", 403, headers={"Origin": "https://invalid.example"}, **fields)
+        api("gap", 409, **dict(fields, first="0"))
+        assert api("gap", **fields)["arms"][1]["witness"] == [0, 1, 5, 6]
+        options = api(
+            "audit-connect-model", live_url="http://127.0.0.1:8001/live",
+            copy_url="http://127.0.0.1:8002/copy", restore_url="",
+            live_key="", copy_key="", restore_key="",
+        )
+        args = dict(revision=options["revision"], errors="1", inputs="0\n1",
+                    scope="complete", alternatives="")
+        api("audit-gap", 403, headers={"Origin": "https://invalid.example"}, **args)
+        api("audit-gap", 409, **dict(args, revision="replaced"))
+        assert api("audit-gap", **args)["witness"] == [0, 1]
+        assert api("audit-gap", **dict(args, scope="open"))["witness"] is None

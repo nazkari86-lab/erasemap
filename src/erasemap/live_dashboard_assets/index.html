@@ -15,6 +15,7 @@
   <script src="/missing.js" defer></script>
   <script src="/adam.js" defer></script>
   <script src="/labels.js" defer></script>
+  <script src="/gap.js" defer></script>
 </head>
 <body class="live-panel">
   <a class="skip-link" href="#main">К рабочей области</a>
@@ -45,8 +46,54 @@
         <button type="button" id="single-mode" aria-pressed="true" aria-controls="single-check">Одно удаление</button>
         <button type="button" id="adam-mode" aria-pressed="false" aria-controls="adam-check">Память Adam</button>
         <button type="button" id="label-mode" aria-pressed="false" aria-controls="label-check">Только ответы</button>
+        <button type="button" id="gap-mode" aria-pressed="false" aria-controls="gap-check">Пробел в журнале</button>
         <button type="button" id="stream-mode" aria-pressed="false" aria-controls="stream-check">Серия из 5 удалений</button>
         <button type="button" id="missing-mode" aria-pressed="false" aria-controls="missing-check">Если часть данных потеряна</button>
+      </div>
+      <div id="gap-check" hidden>
+        <h3>Если из журнала пропала одна запись</h3>
+        <p>Из обучения исключили записи диктора или группу изображений. После переобучения сделали ещё два шага. Первую порцию данных знаем. Какая из восьми порций на втором шаге может объяснить ответы?</p>
+        <form id="gap-form">
+          <div class="audit-grid">
+            <label>Набор данных<select id="gap-data">
+              <option value="fsdd">Речь · FSDD</option>
+              <option value="optdigits">Цифры · OptDigits</option>
+            </select></label>
+            <label>Проверяемая копия<select id="gap-source">
+              <option value="stale">Вернулась память Adam</option>
+              <option value="clean">После переобучения</option>
+            </select></label>
+            <label>Что известно проверяющему<select id="gap-scope">
+              <option value="gap">8 возможных порций</option>
+              <option value="known">Точная порция</option>
+              <option value="incomplete">Список неполный</option>
+            </select></label>
+            <label>Лимит ответов на способ<select id="gap-budget">
+              <option>4</option><option selected>8</option><option>16</option>
+            </select></label>
+          </div>
+          <details>
+            <summary>Выбрать данные и шаги</summary>
+            <div class="audit-grid">
+              <label><span id="gap-unit">Диктор</span><select id="gap-speaker"></select></label>
+              <label>Начальные веса<select id="gap-seed"></select></label>
+              <label>Первая порция<select id="gap-first"></select></label>
+              <label>Вторая порция в опыте<select id="gap-second"></select></label>
+            </div>
+            <label><input type="checkbox" id="gap-change"> Испортить первый ответ каждой копии</label>
+          </details>
+          <button type="submit" id="gap-run" class="button button--primary">Сравнить четыре способа</button>
+          <button type="reset" class="button button--text">Вернуть пример</button>
+          <p class="field-help">Повторяем опыт по сохранённым ответам на открытых данных. Каждый способ допускает одну ошибку. Ваши модели не участвуют.</p>
+        </form>
+        <section id="gap-result" class="gap-result" aria-labelledby="gap-title" tabindex="-1" hidden>
+          <p id="gap-context" class="field-help"></p>
+          <h3 id="gap-title"></h3>
+          <p id="gap-reason"></p>
+          <div id="gap-arms"></div>
+          <p class="field-help">Способы используют разные входы. Нулевой градиент даёт накопленной памяти сдвинуть веса без новых данных. Обычный шаг использует ещё 32 разрешённых примера. Оба шага выполнялись на отдельных копиях.</p>
+          <button class="button button--quiet" id="gap-save" type="button">Скачать расчёт</button>
+        </section>
       </div>
       <div id="label-check" hidden>
         <p>Можно ли заметить старую память Adam, если модель сообщает только класс? Исключим участника, восстановим веса и сравним ответы после одного шага обучения.</p>
@@ -795,6 +842,30 @@
         <p class="field-help">При запуске обе модели получат введённые и промежуточные примеры. Мы повторим проверку в обратном порядке. Используйте только разрешённые данные.</p>
         <p class="field-help" id="neighbour-info" hidden>Дополнительно проверим два промежуточных значения рядом с каждым краем найденного отрезка. Обе версии получат ещё по три запроса. Рабочие данные останутся без изменений.</p>
         <div id="label-live-output" tabindex="-1" role="status" hidden></div>
+      </details>
+      <details id="gap-external" class="audit-settings" hidden>
+        <summary>Проверить допустимые ответы копии</summary>
+        <p>Когда после удаления разрешили дообучение, копия может законно отвечать иначе. Сравним её с рабочей версией и с другими вариантами, которые вы укажете.</p>
+        <form id="gap-live-form">
+          <div class="audit-grid">
+            <label>Входы для обеих версий<textarea id="gap-inputs" rows="4" placeholder="0, 0&#10;1, 1&#10;0, 1" required maxlength="76000" spellcheck="false" aria-describedby="gap-in-help"></textarea></label>
+            <label>Другие допустимые ответы<textarea id="gap-paths" rows="4" placeholder="0, 1, 0&#10;0, 1, 1" maxlength="12000" spellcheck="false" aria-describedby="gap-path-help"></textarea></label>
+          </div>
+          <p class="field-help" id="gap-in-help">В первом поле укажите от 1 до 16 примеров. Один пример на строку, числа через запятую. Каждая версия получит примеры дважды, в прямом и обратном порядке.</p>
+          <p class="field-help" id="gap-path-help">Второе поле необязательно. Каждая строка — полный вариант ответов в том же порядке. По одной цифре от 0 до 9 на пример, через запятую. Ответы рабочей версии учитываются всегда.</p>
+          <div class="audit-grid">
+            <label>Полнота списка<select id="gap-live-scope">
+              <option value="open">Не уверен</option>
+              <option value="complete">Все варианты учтены</option>
+            </select></label>
+            <label>Ошибки в ответах копии<select id="gap-errors">
+              <option value="1">Одну</option><option value="0">Ни одной</option>
+            </select></label>
+            <button class="button button--quiet" type="submit">Проверить варианты</button>
+          </div>
+          <p class="field-help">Нужны два классификатора с целыми классами от 0 до 9 и одинаковым порядком признаков. Проверка не запускает обучение.</p>
+        </form>
+        <div class="gap-result" id="gap-live-output" tabindex="-1" role="status" hidden></div>
       </details>
       <details class="audit-settings" id="onnx-settings">
         <summary>Сравнить файлы моделей ONNX</summary>

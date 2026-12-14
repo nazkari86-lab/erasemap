@@ -69,3 +69,13 @@ and benchmark/results/gap-v1.json are provided under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 Changes include per-recording spectral features, speaker-wise exclusions, synthetic
 interpolations and model-response summaries. No endorsement is implied.
+
+### Motion Capture Hand Postures
+
+A. Gardner, R. Selmic, and J. Kanno (2014), [Motion Capture Hand Postures](https://doi.org/10.24432/C5TG86),
+UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The original archive benchmark/hand-postures.zip is unchanged. The consensus
+study uses 100 records per gesture per eligible user, sorted marker features,
+participant-wise exclusions and artificial test points. Model responses in
+src/erasemap/consensus-v1.json.gz and derived evaluations in benchmark/results
+are provided with the same attribution. No endorsement is implied.

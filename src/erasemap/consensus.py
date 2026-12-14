@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 from dataclasses import dataclass
+from functools import cache
+from hashlib import sha256
+from pathlib import Path
 from typing import Any
 
 from erasemap.adaptive_labels import Router
@@ -126,6 +131,30 @@ def guaranteed(plan: Plan, clean: list[list[int]], row: list[int]) -> bool:
             required = 3 if key == truth else 2
             for r in clean:
                 distance = (key[0] != r[order[0]]) + (key[1] != r[order[1]])
+                # Tail corruptions cannot erase a disagreement already in the prefix.
+                if distance >= 2:
+                    continue
                 if distance + sum(row[j] != r[j] for j in order[2:]) < required:
                     return False
     return True
+
+
+BANK_HASH = "854013eb0ccf024a55665c6118e50ae1ade14c1e339110acffae8cefd0ddcb8f"
+LOCK = "6dab4f7542fccfb0279abb08a81a8f30bec3445ac7d4a5822585523e7472813a"
+HAND = "285e0ebefbb501342fd8cf431f88591cb253045920a98e97766da1d07d6e35a8"
+BANK = Path(__file__).with_name("consensus-v1.json.gz")
+
+
+@cache
+def records(path: Path = BANK) -> list[dict[str, Any]]:
+    raw = gzip.decompress(path.read_bytes())
+    if sha256(raw).hexdigest() != BANK_HASH:
+        raise ValueError("Changed hand study")
+    study = json.loads(raw)
+    rows: list[dict[str, Any]] = study["rows"]
+    keys = [(seed, owner, i) for seed in SEEDS for owner in OWNERS for i in range(8)]
+    if (study["protocol"], study["archive"], study["torch"]) != (LOCK, HAND, "2.12.0") or [
+        (r["seed"], r["user"], r["first"]) for r in rows
+    ] != keys:
+        raise ValueError("Incomplete design")
+    return rows

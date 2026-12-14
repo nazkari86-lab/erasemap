@@ -1,0 +1,39 @@
+"""Frozen menu of legitimate histories at a declared input precision."""
+
+from typing import Any
+
+from erasemap.consensus import Plan, _select
+from erasemap.label_shadow import shadow_plan
+
+LOCK = "afa1639e028d670292ca9951d5a048b46911df4b958217a4f4b40aba2e52de31"
+SEEDS = (2309, 2333, 2347, 2357)
+
+
+def plans(
+    clean: list[list[int]], proxies: list[list[int]], meta: dict[str, Any]
+) -> dict[str, Plan]:
+    ids = meta["ids"]
+    end = meta["base"]
+    unique = list(dict.fromkeys(ids))
+    if len(clean) != 16 or len(proxies) != 48 or len(unique) < 8:
+        raise ValueError("Incomplete grid")
+    if any(len(row) != len(ids) for row in clean + proxies):
+        raise ValueError("Wrong grid width")
+    old = Plan(tuple(dict.fromkeys(ids[:end]))[:8])
+    out = {"old": old}
+    for name in ("bracket", "common"):
+        start = end
+        end += 2 * meta[name]
+        pairs = [(i, i + 1) for i in range(start, end, 2)]
+        for i, j in pairs:
+            if clean[0][i] == clean[0][j] or any(
+                r[i] != clean[0][i] or r[j] != clean[0][j] for r in clean
+            ):
+                raise ValueError("Grid endpoints lack consensus")
+        out[name] = _select(pairs, proxies, ids, old, True)
+    c, s = ([[row[j] for j in unique] for row in bank] for bank in (clean, proxies))
+    order = shadow_plan(c, s)["shadow3"]
+    out["union"] = Plan(tuple(unique[j] for j in order[:8]))
+    if end != len(ids) or any(len({ids[j] for j in p.points}) != 8 for p in out.values()):
+        raise ValueError("Need eight unique requests after rounding")
+    return out

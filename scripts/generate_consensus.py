@@ -103,8 +103,8 @@ def labels(models, x):
     return torch.stack([adam.predict([m], x) for m in models])
 
 
-def project(clean, anchors):
-    """Intersect eight pairwise margins per direction with batched damped Newton steps."""
+def project(clean, anchors, *, grid=False):
+    """Intersect replica pairwise margins per direction with batched damped Newton steps."""
     left, right = anchors.unbind(1)
 
     def first(x):
@@ -133,7 +133,7 @@ def project(clean, anchors):
     for _ in range(12):
         r, jac = system(x)
         jt = jac.transpose(1, 2)
-        coeff = torch.linalg.solve(jac @ jt + torch.eye(8) * 1e-12, r.unsqueeze(-1))
+        coeff = torch.linalg.solve(jac @ jt + torch.eye(len(clean)) * 1e-12, r.unsqueeze(-1))
         step = (jt @ coeff).squeeze(-1)
         x = x - step / step.norm(dim=1, keepdim=True).clamp_min(1)
     residue, jac = system(x)
@@ -141,7 +141,9 @@ def project(clean, anchors):
     scales = torch.tensor([2.0**i for i in range(-18, 1)])
     delta = normal[None] * scales[:, None, None]
     trials = torch.stack([x[None] + delta, x[None] - delta], dim=2)
-    scores = labels(clean, trials.flatten(0, 2)).reshape(8, len(scales), len(x), 2)
+    if grid:
+        trials = trials.round(decimals=4)
+    scores = labels(clean, trials.flatten(0, 2)).reshape(len(clean), len(scales), len(x), 2)
     okay = ((scores[..., 0] == a) & (scores[..., 1] == b)).all(0)
     if not torch.isfinite(trials).all():
         raise ValueError("Nonfinite projection")
@@ -153,8 +155,10 @@ def project(clean, anchors):
     return selected, okay.any(0), unprojected, residue.abs().amax(1), (x - center).norm(dim=1)
 
 
-def bracket(clean, anchors):
+def bracket(clean, anchors, *, grid=False):
     """Shrink each endpoint while all replicas keep their original label."""
+    if grid:
+        anchors = anchors.round(decimals=4)
     a, b = anchors.unbind(1)
     ya, yb = labels(clean, a), labels(clean, b)
     good = ((ya == ya[0]) & (yb == yb[0])).all(0) & (ya[0] != yb[0])
@@ -162,6 +166,8 @@ def bracket(clean, anchors):
     def shrink(start, end, initial):
         for _ in range(24):
             mid = (start + end) / 2
+            if grid:
+                mid = mid.round(decimals=4)
             same = (labels(clean, mid) == initial).all(0)[:, None]
             start, end = torch.where(same, mid, start), torch.where(same, end, mid)
         return start
@@ -211,7 +217,7 @@ def make_inputs(clean, probes):
     return inputs, information
 
 
-def build(seed, train, users, probes, test):
+def build(seed, train, users, probes, test, *, experiment=None):
     x, y = train
     full = list(range(len(users)))
     random.Random(3535).shuffle(full)
@@ -247,6 +253,9 @@ def build(seed, train, users, probes, test):
                 ]
 
             good = branches(starts)
+            if experiment is not None:
+                yield experiment(seed, user, i, quality, good, branches, batches[8], faults, probes)
+                continue
             points, meta = make_inputs(good[:8], probes)
             reference = labels(good, points)
             bad = branches(faults) + [gap.advance(m, batches[8]) for m in good[:8]]

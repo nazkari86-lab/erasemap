@@ -162,7 +162,6 @@ def check(
     if (
         len(visible) > cap
         or sorted(visible) != sorted(choice.exposed)
-        or (protect
-        and not visible.isdisjoint(blocked))
+        or (protect and not visible.isdisjoint(blocked))
     ):
         raise ValueError("Exposure exceeds agreement")

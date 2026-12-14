@@ -16,7 +16,7 @@ from threading import Lock
 from typing import BinaryIO
 from urllib.parse import urlencode
 
-from erasemap import consensus_replay, gap_replay, live_gap, pair_replay
+from erasemap import consensus_replay, gap_replay, live_gap, pair_replay, reader_panel
 from erasemap.adam_study import run_adam
 from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
@@ -170,6 +170,8 @@ def _serve(
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
             "/api/repair": pair_replay.FIELDS,
+            "/api/reader-prepare": reader_panel.FIELDS,
+            "/api/reader-open": reader_panel.OPEN,
             "/api/consensus": consensus_replay.FIELDS,
             "/api/gap": gap_replay.FIELDS,
             "/api/step-check": STEP_FIELDS,
@@ -188,7 +190,7 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/repair",
+        (*panel_routes, "/api/repair", "/api/reader-prepare", "/api/reader-open",
          "/api/consensus", "/api/gap", "/api/step-check", "/api/step-policy",
          "/api/labels", "/api/adam",
          "/api/missing", "/api/audit-restore-model",
@@ -223,6 +225,21 @@ def _serve(
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
         nonlocal example
+        if target in ("/api/reader-prepare", "/api/reader-open"):
+            if not comparison_lock.acquire(blocking=False):
+                raise StoreError("Дождитесь завершения предыдущего расчёта.")
+            try:
+                if target == "/api/reader-open":
+                    return reader_panel.receive(arguments)
+                return reader_panel.prepare(arguments)
+            except (ValueError, OSError, EOFError, csv.Error, subprocess.TimeoutExpired) as error:
+                raise StoreError(
+                    "Проверьте файл, SHA-256 и установленную версию программы."
+                    if target == "/api/reader-open"
+                    else "Проверьте параметры, номера участников и формат исходной таблицы."
+                ) from error
+            finally:
+                comparison_lock.release()
         if target == "/api/repair":
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Дождитесь завершения предыдущей проверки.")
@@ -572,6 +589,7 @@ def _serve(
                 "application/json",
             ),
             "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
+            "/reader.js": ("live_dashboard_assets/reader.js", "text/javascript"),
             "/repair.js": ("live_dashboard_assets/repair.js", "text/javascript"),
             "/consensus.js": ("live_dashboard_assets/consensus.js", "text/javascript"),
             "/gap.js": ("live_dashboard_assets/gap.js", "text/javascript"),
@@ -608,6 +626,8 @@ def _serve(
         error_handler=map_error,
         body_limits={
             "/api/repair": 1_600_000,
+            "/api/reader-prepare": 1_600_000,
+            "/api/reader-open": 820_000,
             **dict.fromkeys(panel_routes, 128 * 1024),
             "/api/audit-probe-set": 1024 * 1024,
         },

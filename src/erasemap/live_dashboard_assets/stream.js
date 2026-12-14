@@ -102,7 +102,7 @@
         get(name + '-mode').setAttribute('aria-pressed', String(mode === name));
         get(name + '-check').hidden = mode !== name;
       }
-      get({single:'har-start', stream:'stream-dataset', missing:'loss-data', adam:'adam-data', label:'label-data', gap:'gap-source', consensus:'consensus-source', repair:'repair-source'}[mode]).focus();
+      get({single:'har-start', stream:'stream-dataset', missing:'loss-data', adam:'adam-data', label:'label-data', gap:'gap-source', consensus:'consensus-source', repair:!get('reader-open').hidden?'reader-packet':!get('reader-create').hidden?'reader-source':'repair-source'}[mode]).focus();
     });
   }
   function orders() {

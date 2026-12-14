@@ -474,6 +474,16 @@ def test_partial_log_and_gap_endpoints(monkeypatch, source):
         api("repair", 403, headers={"Origin": "https://invalid.example"}, **repair)
         api("repair", 409, **dict(repair, excluded="9"))
         assert api("repair", **repair)["continued"]["changed"] == 3
+        reader = dict(dataset="mhealth", csv="", drop="5", blocked="", lost="",
+                      cap="1", protect="1")
+        api("reader-prepare", 403, headers={"Origin": "https://invalid.example"}, **reader)
+        result = api("reader-prepare", **reader)
+        assert result["plan"]["read"] == 343
+        args = {k: result[k] for k in ("packet", "digest")}
+        api("reader-open", 403, headers={"Origin": "https://invalid.example"}, **args)
+        api("reader-open", 409, **dict(args, digest="0" * 64))
+        assert api("reader-open", **args)["retained"] == 2359
+        assert "packet" not in api("reader-prepare", **dict(reader, cap="0"))
         api("consensus", 403, headers={"Origin": "https://invalid.example"}, **hand)
         api("consensus", 409, **dict(hand, user="4"))
         assert api("consensus", **hand)["arms"][0]["status"] == "INCONSISTENT"

@@ -25,6 +25,15 @@ including its failed worst-case hypothesis. Only the isolated reconstruction
 stage counts rereads. The reference and archive construction use original inputs.
 This experiment does not modify the table, Qdrant, or a deployed model.
 
+For a recipient without the original table, choose **Подготовить пакет** in
+the same tab, then **Открыть пакет** in a fresh installation. See the
+[single-reader problem, proof and benchmark](docs/READER_RU.md). The sender
+has access to the original training blocks. One unencrypted .esm may carry
+raw rows. Deliver only to an authorized recipient with a trusted, separate
+SHA-256 pin. The exact rational-span limit concerns individual statistics
+from one release. It does not cover auxiliary knowledge or repeated releases.
+The two-block advantage disappears under the strict protection setting.
+
 In **Машинное забывание → Пары ответов**, compare a refit with a copy that recovered
 old Adam moments, at up to eight responses. In the rounded UCI Hand Postures
 follow-up, the common boundary method detected 3,914 of 4,096 injected faults

@@ -122,7 +122,7 @@ async function request(action, body) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(errors[data.error] ??
-    ((action.startsWith('audit-') || ['repair', 'consensus', 'stream', 'resilience', 'catchup', 'restricted', 'missing', 'labels', 'step-check', 'gap', 'adam', 'isolated-replay', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
+    ((action.startsWith('audit-') || ['reader-open', 'reader-prepare', 'repair', 'consensus', 'stream', 'resilience', 'catchup', 'restricted', 'missing', 'labels', 'step-check', 'gap', 'adam', 'isolated-replay', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
       response.status === 409 ? data.error : null) ??
     'Операция не завершилась. Повторите проверку.');
   return data;
@@ -356,6 +356,9 @@ get('restart').addEventListener('click', () => {
     get('adam-form').reset();
     get('consensus-form').reset();
     get('repair-form').reset();
+    get('reader-form').reset();
+    get('reader-in').reset();
+    get('reader-demo').dispatchEvent(new Event('click'));
     get('label-form').reset();
     get('label-live-form').reset();
     get('discovery-form').reset();

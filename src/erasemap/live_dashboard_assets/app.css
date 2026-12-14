@@ -818,3 +818,32 @@ dialog input {
 #repair-slots .used { background:var(--soft); }
 #repair-more { margin:.75rem 0; }
 @media(max-width:750px){#repair-chart {grid-template-columns:1fr} #repair-check button {width:100%; white-space:normal;}}
+
+#reader-switch { display:flex;flex-wrap:wrap;gap:.2rem .85rem;border-bottom:1px solid var(--line);margin-bottom:1rem; }
+#reader-switch button { background:none;border:0;color:var(--muted);font:inherit;font-weight:600;font-size:.93rem;padding:.66rem 0;cursor:pointer;border-bottom:3px solid transparent; }
+#reader-switch button[aria-pressed=true] {color:var(--forest);border-color:var(--forest)}
+#reader-form fieldset { min-width:0;border:0;padding:0;margin:.85rem 0; }
+#reader-form legend { padding:0;font-weight:650;margin:.25rem 0; }
+#reader-form fieldset div { display:flex;flex-wrap:wrap;gap:.38rem; }
+#reader-form fieldset label,.reader-rule { display:flex;align-items:center;gap:.45rem;min-height:44px;cursor:pointer; }
+#reader-form fieldset label { padding:.38rem .62rem;background:var(--white);border:1px solid var(--line);border-radius:.45rem; }
+#reader-form fieldset label:has(:checked) { background:var(--soft);border-color:var(--forest);color:var(--forest); }
+#reader-form fieldset label:has(:disabled) { opacity:.54;cursor:default; }
+#reader-form input[type=checkbox] { width:1.08rem;height:1.08rem;margin:0;flex:none;accent-color:var(--forest); }
+#reader-in input,#reader-file { display:block;min-height:44px;max-width:100%;width:100%;margin:.38rem 0 1rem; }
+#reader-in,#reader-upload { max-width:46rem; }
+#reader-availability,#reader-details { margin:.7rem 0 1rem; }
+#reader-options { display:grid;grid-template-columns:1fr 1fr;gap:.8rem; }
+#reader-options>div { border:1px solid var(--line);padding:.9rem;border-radius:.7rem;margin:.35rem 0; }
+#reader-options h4 { font-size:1rem;margin:0 0 .5rem; }
+#reader-options strong { font-size:1.45rem; }
+#reader-options .chosen { background:var(--soft);border-color:var(--forest); }
+#reader-availability[open],#reader-upload { background:#f5f6f1;padding:.4rem .85rem; }
+#reader-error,#reader-invalid,.reader-warn,#reader-options .over b,#reader-result.stop h3 { color:#903415; }
+#reader-error,#reader-invalid { font-weight:650; }
+#reader-digest { font-size:.92rem;overflow-wrap:anywhere;user-select:all;display:block; }
+#reader-pin { font-family:monospace; }
+#reader-output { scroll-margin-top:1rem; }
+@media(max-width:670px){#reader-options {grid-template-columns:1fr;gap:.2rem}#reader-switch button{width:auto;text-align:left}}
+#repair-check .actions {display:flex;gap:.55rem;flex-wrap:wrap;margin:1rem 0 .5rem}
+#reader-switch button:focus-visible {outline:3px solid var(--accent);outline-offset:2px}

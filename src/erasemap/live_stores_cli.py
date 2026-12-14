@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sqlite3
 import subprocess
@@ -15,7 +16,7 @@ from threading import Lock
 from typing import BinaryIO
 from urllib.parse import urlencode
 
-from erasemap import consensus_replay, gap_replay, live_gap
+from erasemap import consensus_replay, gap_replay, live_gap, pair_replay
 from erasemap.adam_study import run_adam
 from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
@@ -168,6 +169,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/repair": pair_replay.FIELDS,
             "/api/consensus": consensus_replay.FIELDS,
             "/api/gap": gap_replay.FIELDS,
             "/api/step-check": STEP_FIELDS,
@@ -186,7 +188,8 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/consensus", "/api/gap", "/api/step-check", "/api/step-policy",
+        (*panel_routes, "/api/repair",
+         "/api/consensus", "/api/gap", "/api/step-check", "/api/step-policy",
          "/api/labels", "/api/adam",
          "/api/missing", "/api/audit-restore-model",
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
@@ -220,6 +223,20 @@ def _serve(
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
         nonlocal example
+        if target == "/api/repair":
+            if not comparison_lock.acquire(blocking=False):
+                raise StoreError("Дождитесь завершения предыдущей проверки.")
+            try:
+                return pair_replay.inspect_case(arguments)
+            except (ValueError, OSError, EOFError, csv.Error) as error:
+                raise StoreError(
+                    "Проверьте заголовок CSV и номера участников от 1 до 10. "
+                    "Нужны целые признаки и хотя бы два класса от 1 без пропусков."
+                    if arguments.get("dataset") == "csv"
+                    else "Проверка прервана. Проверьте параметры и файлы данных."
+                ) from error
+            finally:
+                comparison_lock.release()
         if target in ("/api/gap", "/api/consensus"):
             try:
                 if target == "/api/consensus":
@@ -555,6 +572,7 @@ def _serve(
                 "application/json",
             ),
             "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
+            "/repair.js": ("live_dashboard_assets/repair.js", "text/javascript"),
             "/consensus.js": ("live_dashboard_assets/consensus.js", "text/javascript"),
             "/gap.js": ("live_dashboard_assets/gap.js", "text/javascript"),
             "/labels.js": ("live_dashboard_assets/labels.js", "text/javascript"),
@@ -589,6 +607,7 @@ def _serve(
         wasm_worker="/onnx-worker.js",
         error_handler=map_error,
         body_limits={
+            "/api/repair": 1_600_000,
             **dict.fromkeys(panel_routes, 128 * 1024),
             "/api/audit-probe-set": 1024 * 1024,
         },

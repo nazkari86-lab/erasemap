@@ -469,6 +469,11 @@ def test_partial_log_and_gap_endpoints(monkeypatch, source):
                       scope="gap", budget="8", change="0")
         hand = dict(seed="2309", user="0", first="1", second="3", source="stale",
                     scope="complete", steps="2", change="0")
+        repair = dict(dataset="mhealth", excluded="1", fault="hidden", policy="cycle",
+                      loss="0", csv="")
+        api("repair", 403, headers={"Origin": "https://invalid.example"}, **repair)
+        api("repair", 409, **dict(repair, excluded="9"))
+        assert api("repair", **repair)["continued"]["changed"] == 3
         api("consensus", 403, headers={"Origin": "https://invalid.example"}, **hand)
         api("consensus", 409, **dict(hand, user="4"))
         assert api("consensus", **hand)["arms"][0]["status"] == "INCONSISTENT"

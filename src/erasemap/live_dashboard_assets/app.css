@@ -751,13 +751,13 @@ dialog input {
 
 /* Finite alternatives after a missing batch. */
 #consensus-check, #gap-check, #gap-external { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
-:is(#consensus-check,#gap-check,#gap-external) h3 { font-size:1.16rem; line-height:1.34; margin:1.1rem 0 .45rem; }
-:is(#consensus-check,#gap-check,#gap-external) p { line-height:1.48; margin:.5rem 0; max-width:78ch; }
-:is(#consensus-check,#gap-check,#gap-external) .audit-grid { margin:.95rem 0; }
-:is(#consensus-check,#gap-check,#gap-external) .audit-grid > * { min-width:0; }
-:is(#consensus-check,#gap-check,#gap-external) select { min-height:44px; }
+:is(#repair-check,#consensus-check,#gap-check,#gap-external) h3 { font-size:1.16rem; line-height:1.34; margin:1.1rem 0 .45rem; }
+:is(#repair-check,#consensus-check,#gap-check,#gap-external) p { line-height:1.48; margin:.5rem 0; max-width:78ch; }
+:is(#repair-check,#consensus-check,#gap-check,#gap-external) .audit-grid { margin:.95rem 0; }
+:is(#repair-check,#consensus-check,#gap-check,#gap-external) .audit-grid > * { min-width:0; }
+:is(#repair-check,#consensus-check,#gap-check,#gap-external) select { min-height:44px; }
 #gap-form details { margin:.45rem 0 .85rem; }
-:is(#consensus-check,#gap-check,#gap-external) summary { color:var(--forest); cursor:pointer; font-weight:650; padding:.42rem 0; }
+:is(#repair-check,#consensus-check,#gap-check,#gap-external) summary { color:var(--forest); cursor:pointer; font-weight:650; padding:.42rem 0; }
 #consensus-change, #gap-change { width:1.15rem; height:1.15rem; accent-color:var(--forest); vertical-align:middle; }
 .gap-result { padding-top:.3rem; margin-top:1rem; border-top:1px solid var(--line); }
 .gap-arm { margin:.8rem 0; padding:.8rem 1rem; border-left:4px solid var(--accent); background:var(--soft); }
@@ -776,7 +776,7 @@ dialog input {
  .gap-row { grid-template-columns:minmax(0,1fr); }
  .gap-arm { padding:.68rem; }
  .gap-arm h4 { display:block; }
- #consensus-check .audit-grid, #gap-check .audit-grid, #gap-external .audit-grid { grid-template-columns:minmax(0,1fr); }
+ #repair-check .audit-grid, #consensus-check .audit-grid, #gap-check .audit-grid, #gap-external .audit-grid { grid-template-columns:minmax(0,1fr); }
 }
 
 .pair-actions { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin-top:1rem; }
@@ -794,3 +794,27 @@ dialog input {
   #consensus-check th:first-child { width:33%; }
   #consensus-check .pair-actions button { width:100%; }
 }
+
+#repair-check { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+#repair-group { border:0; padding:0; margin:1rem 0; min-width:0; }
+#repair-group legend { font-weight:650; padding:0; }
+#repair-owners { display:flex; flex-wrap:wrap; gap:.4rem; margin:.4rem 0; }
+#repair-owners label { display:flex; align-items:center; gap:.45rem; min-height:44px; padding:0 .58rem; background:var(--white); border-radius:.45rem; border:1px solid var(--line); cursor:pointer; }
+#repair-owners input { margin:0; width:1.1rem; height:1.1rem; accent-color:var(--forest); }
+#repair-owners label:has(:checked) { background:var(--soft); color:var(--forest); border-color:var(--forest); }
+#repair-alert { color:#8d3419; font-weight:650; }
+#repair-upload { padding:.85rem; border-left:4px solid var(--forest); background:var(--soft); }
+#repair-file { display:block; width:100%; min-width:0; margin:.5rem 0; }
+#repair-chart { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; margin:1rem 0; }
+#repair-chart > div { border:1px solid var(--line); border-radius:.65rem; padding:.9rem; min-width:0; }
+#repair-chart h4 { margin:0; font-size:1rem; }
+#repair-chart p { color:var(--muted); font-size:.93rem; }
+.repair-diff { display:flex; align-items:center; justify-content:space-between; gap:.45rem; color:var(--forest); font-size:.9rem; }
+.repair-diff .alert { color:#913619; }
+.repair-diff strong { display:block; font-size:1.7rem; margin-top:.2rem; }
+.repair-diff b { font-size:1.38rem; font-weight:400; }
+#repair-slots { max-width:34rem; }
+#repair-slots > div { display:flex; justify-content:space-between; padding:.4rem; border-top:1px solid var(--line); }
+#repair-slots .used { background:var(--soft); }
+#repair-more { margin:.75rem 0; }
+@media(max-width:750px){#repair-chart {grid-template-columns:1fr} #repair-check button {width:100%; white-space:normal;}}

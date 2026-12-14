@@ -79,3 +79,12 @@ study uses 100 records per gesture per eligible user, sorted marker features,
 participant-wise exclusions and artificial test points. Model responses in
 src/erasemap/consensus-v1.json.gz, src/erasemap/consensus-grid-v1.json.gz and derived evaluations in benchmark/results
 are provided with the same attribution. No endorsement is implied.
+
+## MHEALTH derived features
+
+O. Banos, R. Garcia, A. Saez (2014). [MHEALTH](https://doi.org/10.24432/C5TW22).
+UCI Machine Learning Repository. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The derived table in `src/erasemap/mhealth-v1.csv.gz` uses acceleration only.
+`scripts/prepare_mhealth.py` removes unlabeled samples, extracts non-overlapping
+100-sample windows within activities, summarizes nine axes with three statistics,
+applies tanh scaling and rounds to fixed-point integers. No endorsement is implied.

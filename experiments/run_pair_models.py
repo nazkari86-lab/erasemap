@@ -61,6 +61,9 @@ def assess(data, original, deleted):
 
 def matches(current, saved):
     if type(current) is float:
+        # A browser round-trip serializes integral floats such as 0.0 as integers.
+        if type(saved) is int:
+            return current == saved
         return type(saved) is float and abs(current - saved) <= 1e-10
     if type(current) is not type(saved):
         return False

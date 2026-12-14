@@ -17,6 +17,14 @@ snapshot to a new collection and asks a compatible model API to create an isolat
 deployment. The copies remain on your servers. See [connections, limits and a local Docker
 example](docs/LIVE_QDRANT_MODEL_RU.md). No hand-written JSON is required in the UI.
 
+In **Машинное забывание → Восстановление модели**, compare a standardized ridge
+model with a fresh fit, both immediately after rollback and after resuming training.
+Exclude one to three of eight owners, simulate a missing archive file or import
+a numeric CSV. [Reproduce the model and archive study](docs/PAIR_RECOVERY_RU.md)
+including its failed worst-case hypothesis. Only the isolated reconstruction
+stage counts rereads. The reference and archive construction use original inputs.
+This experiment does not modify the table, Qdrant, or a deployed model.
+
 In **Машинное забывание → Пары ответов**, compare a refit with a copy that recovered
 old Adam moments, at up to eight responses. In the rounded UCI Hand Postures
 follow-up, the common boundary method detected 3,914 of 4,096 injected faults

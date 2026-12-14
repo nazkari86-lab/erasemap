@@ -15,6 +15,7 @@
   <script src="/missing.js" defer></script>
   <script src="/adam.js" defer></script>
   <script src="/labels.js" defer></script>
+  <script src="/repair.js" defer></script>
   <script src="/consensus.js" defer></script>
   <script src="/gap.js" defer></script>
 </head>
@@ -45,12 +46,77 @@
       </div>
       <div id="unlearning-choice" role="group" aria-label="Режим проверки">
         <button type="button" id="single-mode" aria-pressed="true" aria-controls="single-check">Одно удаление</button>
+        <button type="button" id="repair-mode" aria-pressed="false" aria-controls="repair-check">Восстановление модели</button>
         <button type="button" id="adam-mode" aria-pressed="false" aria-controls="adam-check">Память Adam</button>
         <button type="button" id="label-mode" aria-pressed="false" aria-controls="label-check">Только ответы</button>
         <button type="button" id="consensus-mode" aria-pressed="false" aria-controls="consensus-check">Пары ответов</button>
         <button type="button" id="gap-mode" aria-pressed="false" aria-controls="gap-check">Пробел в журнале</button>
         <button type="button" id="stream-mode" aria-pressed="false" aria-controls="stream-check">Серия из 5 удалений</button>
         <button type="button" id="missing-mode" aria-pressed="false" aria-controls="missing-check">Если часть данных потеряна</button>
+      </div>
+      <div id="repair-check" hidden>
+        <h3>Что произойдёт при следующем обучении</h3>
+        <p>Исключите записи одного или нескольких участников. EraSeMap восстановит модель из парных сумм и доступных строк, затем сравнит её с полным обучением без этих людей.</p>
+        <form id="repair-form">
+          <div class="audit-grid">
+            <label>Данные<select id="repair-source">
+              <option value="mhealth">Движения · MHEALTH</option>
+              <option value="har">Смартфон · HAR</option>
+              <option value="csv">Свой CSV</option>
+            </select></label>
+            <label>Состояние из архива<select id="repair-fault">
+              <option value="hidden">Те же ответы, старые суммы</option>
+              <option value="old">Вся старая модель</option>
+              <option value="normalizer">Старая нормализация</option>
+              <option value="head">Старые коэффициенты</option>
+            </select></label>
+          </div>
+          <div id="repair-upload" hidden>
+            <label>Таблица признаков<input type="file" accept=".csv,text/csv" id="repair-file"></label>
+            <p>До 6 000 строк и 1,5 МБ в UTF-8. В столбце owner укажите номера 1–8 для обучения, 9 и 10 для проверки. В class — классы от 1 подряд, до 16. От 1 до 32 признаков x1, x2 и далее, целые от −10 000 до 10 000. Разделитель — запятая.</p>
+            <button type="button" class="button button--quiet" id="repair-template">Скачать пример CSV</button>
+            <p class="field-help">Используйте разрешённые обезличенные данные. Расчёт выполняется на этом компьютере. Файл не сохраняется. В отчёте остаются номера участников, размеры групп и отдельные примеры ответов.</p>
+          </div>
+          <fieldset id="repair-group" aria-describedby="repair-hint">
+            <legend>Исключить из обучения</legend>
+            <div id="repair-owners"></div>
+            <span class="field-help" id="repair-hint">Выберите от одного до трёх участников.</span>
+          </fieldset>
+          <div class="audit-grid">
+            <label>Как хранить восемь файлов<select id="repair-policy">
+              <option value="cycle">Кольцо с учётом потери</option>
+              <option value="balanced">Кольцо с равными весами</option>
+              <option value="duplicate">Четыре пары с дублями</option>
+            </select></label>
+            <label>Недоступный файл<select id="repair-loss"><option value="0">Все доступны</option></select></label>
+          </div>
+          <p class="field-help">У каждого варианта одинаковый объём файлов. В кольце человек входит в две разные пары. При дублировании у каждой пары есть вторая копия.</p>
+          <div class="pair-actions">
+            <button type="submit" id="repair-run" class="button button--primary">Восстановить и сравнить</button>
+            <button type="reset" class="button button--text">Сбросить</button>
+          </div>
+          <p id="repair-alert" role="alert" tabindex="-1" hidden></p>
+        </form>
+        <section id="repair-result" class="gap-result" aria-labelledby="repair-title" tabindex="-1" hidden>
+          <p class="field-help" id="repair-info"></p>
+          <h3 id="repair-title"></h3>
+          <p id="repair-summary"></p>
+          <div id="repair-chart"></div>
+          <p class="field-help" id="repair-basis"></p>
+          <div class="gap-arm">
+            <h4>Восстановление без исключённых строк</h4>
+            <p id="repair-reads"></p>
+            <p id="repair-total"></p>
+          </div>
+          <details id="repair-more">
+            <summary>Какие файлы и строки использованы</summary>
+            <div id="repair-slots"></div>
+            <p id="repair-raw"></p>
+            <p id="repair-examples"></p>
+          </details>
+          <p class="field-help">Это опыт на копии с моделью гребневой регрессии. Создание архива и полное обучение для сверки используют исходную таблицу и считаются отдельно. Подключённые сервисы и исходный файл не изменяются.</p>
+          <button type="button" class="button button--quiet" id="repair-save">Скачать расчёт</button>
+        </section>
       </div>
       <div id="consensus-check" hidden>
         <h3>Как заметить возврат старой памяти модели</h3>

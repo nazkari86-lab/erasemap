@@ -1,0 +1,43 @@
+EraSeMap. Local, matched continuation study fixed before scoring.
+Base 0b6b19885d936498223ab6fc73814da22760f519 and dev39 supplement
+continuation-plan 628ad5b990df996e424aabaa690150bf048e5d7ed6c62eda7a8260c60f89ae7d.
+The three corpora and dev39 coordinate-fork results are known.
+This is an internal follow-up. No new participants, no independent holdout.
+
+Local disposable copies of the fitted standardized ridge model. Same
+fixed features, epsilon=1e-5, penalty=1, bias not penalized. Full rounded
+center, scales and coefficient matrix per fork. All public MHEALTH, HAR and
+EMG exclusions of size 1, 2 and 3 among eight training participants.
+Same fresh retained moments as dev39. Same primary error metric:
+retained count exactly correct AND maximum absolute entry error divided by
+retained count <= 1e-8, before quantizing recovered moments. Include class
+cross moments, intercept and all features. An unavailable answer is a failure.
+Primary paired hypothesis: at 10 decimal places, strictly more passing
+cases per dataset using the dense design than the coordinate design.
+Print number of paired wins and losses vs the dev39 baseline even for ties.
+Secondary: no rounding, 8, 6 and 4 decimals.
+
+Old arm C: dev39 probes 0,e_1,...,e_d, K-1 different labels per copy.
+New D: d+1 rows of cosine values cos(pi*(i+1/2)*j/(d+1)), 0<=i<=d,
+1<=j<=d, rounded to the nearest 1/10000. Same relabelings and counts.
+Estimate inverse response by centering the rows and least squares
+using the ACTUAL rounded probe matrix. Use the first changed bias to infer
+size as before. The dense probes can have higher energy. Equal-budget arms
+count rows and refits, not energy. Include dense design E scaled to mean
+squared row length d/(d+1), before input rounding, for energy control.
+No hyperparameter search. Report maximum errors, wrong counts, failed solves.
+Resource control: duplicate every C and D row 32 times, rerun the comparison
+without adding fits. This is extra data, not an equal-row win over C.
+Always record effective feature energy and number of probes.
+
+Separate decision study on the same deletions for D with one copy of each
+added row. Use complete rounded outputs before and after all continuations.
+Simulate clean, pre-deletion resume with a corrected served head, and
+a harder hidden one-quantum change in a retained feature. Change the first
+feature of the first retained row by +1/10000 (or -1/10000 at +1). Compare
+against deterministic reference reruns, including same rounding. Count
+transcript mismatches. When transcripts agree only the direct integer
+comparison can certify exact equality of the recorded state. Also include
+an explicit pair of different valid states with matching current weights.
+These checks are local only. Do not infer real-world frequency, anonymity,
+or detection guarantees for other models, data preprocessing or operators.

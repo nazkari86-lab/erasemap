@@ -1,0 +1,12 @@
+{
+  "scope": "Exploratory follow-up defined after seeing v1 results. Same 100 overlapping HAR prefixes. No blind claims.",
+  "rule": "Observe only locally recomputed coefficients from single-row extensions of identical frozen resume states. At the retained mean use both class 1 and class 2. Then mean plus 1/2 along each axis toward zero, label minimizing reference score. Compare each fork to matching clean fork, absolute coefficient tolerance 1e-8.",
+  "measure": [
+    "first disagreeing fork or null",
+    "largest coefficient gap",
+    "all fork flags",
+    "false matches on same v1 controls"
+  ],
+  "control": "Two participants may have different rows yet yield identical sufficient statistics. Preserve that counterexample and never use fork equality to certify subject erasure.",
+  "version": "basis-v2"
+}

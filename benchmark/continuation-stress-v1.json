@@ -1,0 +1,11 @@
+{
+  "extends": "continuation-v1.json",
+  "type": "additional internal stress checks before running the comparison",
+  "resume_fault": "current weights equal retained refit; update state from the original model",
+  "balanced_fault": "replace the first min(deleted rows, retained rows) retained rows by exactly as many deleted rows in deterministic order; publish clean weights, then continue",
+  "negative_control": "rotate labels of one retained participant without changing features, leave current weights clean",
+  "pair": "two independent forks of the state to be resumed. Add one example at the mean of the clean features with distinct one-hot labels 1 or 2. Contrast output 1 at that mean.",
+  "rule": "unknown outside bounded scope. Excess signal at deficit >= 0.75 B, no signal at absolute gap <= 0.25 B, otherwise unverified. B=1/((n+1)^2*(1+1/(n+1)+4*d)). No signal cannot certify deletion.",
+  "comparison": "counts only, current weights, paired contrast, exact aggregate, re-fit and compare after 383 future samples",
+  "additional_checks": "missing continuation evidence, repeated replay, old storage and model restore, one-row excess"
+}

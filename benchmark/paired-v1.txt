@@ -1,0 +1,65 @@
+EraSeMap 2026-12-15 · local design freeze BEFORE generating any FSDD predictions
+Target. Detection of old Adam state given a signed trusted continuation, allowing one
+changed class on each side of the comparison. Jumps in the audit sequence may follow
+a changed reply. For the observed history use exact distances on the actual requested
+coordinates, never majority-relabel a model. Count a hit only if every transcript is
+inconsistent with the clean response at the true continuation ID. A one-shot signed
+membership check has the same result as using that ID after queries (dev32).
+This project does not claim authorship of majority voting, comparison near boundaries
+or classical decision trees with bounded lies. The hypothesis concerns their use with
+legitimate training continuations, authenticated reporting and correlated drift.
+
+Pilot. Explored matching positions and coverage orders on HAR, EMG, OptDigits and
+Spoken Arabic Digit. Their results informed budgets, hypothesis and choice of ranking.
+For FSDD, prior inspection limited to metadata, ZIP, recording counts, rates, sizes
+and PCM duplicates. No FSDD predictions or performance used in choosing the algorithm.
+Same-machine, same-team validation. No independent or public registration.
+
+Data. Unmodified Free Spoken Digit Dataset tag v1.0.10 by Jakobovski et al. Use
+the supplied test split (indices 0..4) for retained speakers only. Train on 5..49.
+All 450 training recordings of one speaker at a time excluded in the reference.
+Their other 50 recordings never enter probes, quality or normalization. The previous
+state used all 2700 training rows. From the other five speakers, 3..4 feed probes
+(100 recordings) and 0..2 give a disjoint quality test (150). No participant
+identification. Six people by eight fixed seeds in generate_speaker_torch.py. 48
+conditions by 16 legal steps, no filtering. Target repeats, no IID inference. Per
+recording normalization, time-frequency log energy with 4 time windows and 16 bands.
+Reuse PyTorch CPU 2.12.0 float64, 64-32-10 tanh, five epochs Adam. Eight single steps
+or that step then next batch (cycling). Proxies as dev32. All comparisons get the
+same legal menu and three sets of proxies. Outside stress is i then i+3.
+Inputs. dev32 clean bisections give centers c on four anchor pairs. Near triples
+(c, (1-2^-13)c, (1+2^-13)c) are distinct numerical feature vectors, not new speech
+recordings. Perturbation stress uses 2^-7. Report raw recording control without
+interpolation and using only its first b shuffled recordings. Only calls to the
+candidate after planning are bounded. Disclose extra preparation. No old predictions
+are inputs to schedules. Identical API preprocessing, quantization and rounding must
+be checked separately in any deployment, no such deployment in this experiment.
+
+Primary. Near, both old moments, b=8, tolerance one, trusted identifier. Strictly
+exceed ALL of (i) dev32 Router on centers, (ii) identical Router on expanded bank,
+(iii) static whole triples then remaining coordinates in the same group order,
+(iv) strongest of fixed cap-3 all-pairs and matched-ID greedy on expanded bank.
+Never reject any clean continuation under any one substitution. New policy ranks centers
+by all-pairs cap-1 shadow_plan. Ask the first two points of each group, ask third iff
+they differ and budget remains. No clean ID used to rank or query. A class error
+may affect any individual answer. The fixed methods take b distinct coordinates.
+Compare per person, per condition, count wins/losses, no significance claims.
+Secondary. b=4,16. Report observed, guaranteed and no-journal results for the new
+policy, actual calls, every separately restored buffer and counter at b=8. Report
+triple non-constancy, stress with broader shift at b=8, out-of-scope steps, upper
+bound for the whole bank, and clean controls. Include results regardless of outcome.
+Validate all primary branches via direct replay, including the two routers. Check
+the disjoint triples lemma by two independent exhaustive programs up to four groups.
+No full deletion, real-person privacy or universal advantage can be inferred.
+Frozen implementation hashes follow.
+5c0d1f5050821d062fda30892e73ba1fee705f56400b854f2a3475c214dce1e9  scripts/generate_speaker_torch.py
+d6c6df9fd20a1cfdc1986680d7263b121f25fbc711f54f6ef94702aea03788b6  scripts/generate_speech_torch.py
+be69660b962e65c1214caa82e73d7ae6e4d7155003ec1086f5dc88fcf7f640b2  scripts/generate_digits_torch.py
+b379b4647f81acb1067cca5ed761397d726b23fb7f66d54e79040e6c4f479819  scripts/verify_label_transfer.py
+10484446f1d372fb458ab52707eefa9816089084432005534bd6b250edb289c9  scripts/verify_labels_torch.py
+f6bd5db2726ccc58be848e748a1f8608c89b5ee1e87d524ced2859ab5bad5548  scripts/verify_consensus_tree.py
+2b475eb39cc9e06c134e230407073dfe97d8dbdab07331fc372e087c8f27add9  src/erasemap/paired_probes.py
+9f40caa949a4b1d813f034c9cae55011246c506c3108a12625dab81f59d8c3a3  src/erasemap/adaptive_labels.py
+718c0c3d8068aaa532ba1f076168e4b7860fe21f1152e92d529f94b2c31be635  src/erasemap/label_shadow.py
+a65b7cc7b7cefbb721afb3e751fcfc1e8a31e5121ac03d62cd8f1a5409eff635  src/erasemap/step_marker.py
+c680098f5d2355ba7cc4bd8b0ca9e0a24c00ebe3b4c552208889a4d28d4fbc2b  benchmark/fsdd-v1.0.10.zip

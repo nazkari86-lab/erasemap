@@ -1,0 +1,20 @@
+2026-12-15. Local follow-up after consensus-v1 revealed collapsed requests and
+false alarms on a legitimate extra update. Same people and examples, no new
+corpus or external validation. Preregistered before running these seeds.
+Seeds 2309,2333,2347,2357. Same pipeline as consensus-v1, with 8x8 first and
+second batches and either no third update or the fixed third batch at offsets
+256..287. Clean and faulty continuations include both lengths. All decisions
+compare against the same complete 16-row menu. 4096 paired fault trials.
+Fault is old first + second moments with clean weights and step counter.
+All inputs rounded in float64 to four decimal places BEFORE queries. Exactly
+eight distinct requests planned, with early exit and one substitution allowed.
+Compare: old 8-row policy with post-hoc rounding and deduplication, then fill
+from base order. 16-way label brackets refined on grid. 16-way common solver
+with all endpoints verified after quantization and same bracket fallback.
+Also test greedy per-point capped coverage on the union as a strong comparator.
+Selection only sees clean trajectories and 3 retained-only simulations of each.
+Report full outcomes by update length, user and seed, including negative results.
+Primary: common exceeds repaired old and 16-bracket in both lengths and rejects
+no permitted sequence even with any one changed answer. Compare union separately.
+Exact replay of all single substitutions. Incomplete menu always abstains.
+Any external model would need compatible replicas and permitted numerical inputs.

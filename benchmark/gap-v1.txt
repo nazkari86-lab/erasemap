@@ -1,0 +1,50 @@
+EraSeMap 2026-12-15. Local protocol before generating any new partial-log replays.
+Dev33 used FSDD, showing sensitivity to unlisted second steps. This is a follow-up
+using the same six speakers, four new initializations (1877,1949,2017,2081). No
+independence, public registration or claim of priority. Retain training setup, partitions
+and all personal exclusion rules of paired-v1.txt. No deleted data in probe planning.
+
+Known context. A trusted record fixes the first of two authorized training batches
+on the refitted model. The second was one of the eight batches, possibly the same
+one. All 8 x 8 paths of length two for every condition, including repeats. Missing
+identity, known complete menu. For each possible path compare clean and injecting
+the two full-data moments just before step one, with weights and counter refitted.
+Retain the same three retained-only proxies (zero moments, extra, shorter) as dev33.
+6 x 4 x 8 groups with 8 clean and 8 stale outputs each. No filtering. Quality on
+retained test measured before training continues. No physical erasure of corpus.
+
+Intervene after both updates. Passive observation (no clone step), coast (one step
+with an explicit zero tensor gradient using the existing Adam configuration, no weight
+decay), ordinary (one step on the next disjoint retained minibatch positions 256..287).
+A clone for each arm with same start, never alter the candidate. All three observe
+only classes. Include a linked policy using half of b queries before and half after
+coast with a single hidden second batch consistent across the two phases. Paired
+inputs are synthetic features, not queries to the deleted person's data.
+
+Bank for each arm and known first batch separately: same 4 retained pairs selection
+and 12 bisections for 8 clean models as dev33, expand to near triples. Rank the
+8x24 pairs of clean and proxy rows by cap-3 greedy as dev33. Adaptive = existing Router
+on expanded bank at tolerance 1, routing after two replies, same as strongest dev33
+eight-label comparator. Fixed = same greedy with no routing. Linked = concatenate
+the two fixed designs with same second batch. All give b responses at most. Count
+additional simulation cost separately (32 reference and proxy continuations, per
+branch, plus extra controlled steps and input selection). We do not assume this level
+of operator access for external classifiers. No in-place changes to production.
+
+Primary criterion. With a complete but ambiguous log (8 second steps), b=8 candidate
+labels, guarantee under any one substitution (including none). Coast with adaptive
+selection must strictly beat both passive and ordinary adaptive, and all clean paths
+must be accepted as possible under every allowed substitution. Compare on identical
+fault indices. Report wins and losses, per-speaker counts. This deterministic benchmark
+does not give population-level confidence. A negative result must be retained.
+Secondary. Try b=4 and 16, fixed policies and linked. Report the benefit of a complete
+ID revealed after probes, differences with vs without linking, and unsafe false alarms
+from assuming the next cyclic batch only. Consistent does not imply erased. If even
+the set of possible batches is not known to cover the actual update, abstain.
+
+Validation. For b=8 enumerate all 0/1 substitutions on each adaptive prefix/trace,
+check direct minimum Hamming distances against all 8 clean rows vs optimized replay.
+For observed inconsistencies on the same paths determine a shortest subsequence of
+actual answers refuting every allowed row even after one error. Compare an independent
+combination oracle. This certificate compresses evidence for a fixed logged trace,
+not a reduction in the number of calls needed to find it.

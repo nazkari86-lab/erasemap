@@ -33,7 +33,8 @@
   function toggle(open) {
     button.setAttribute('aria-expanded', String(open));
     section.hidden = !open;
-    const first = !get('missing-check').hidden ? get('loss-data') :
+    const first = !get('adam-check').hidden ? get('adam-data') :
+      !get('missing-check').hidden ? get('loss-data') :
       get('single-check').hidden ? get('stream-dataset') : start;
     (open ? first : button).focus({preventScroll: true});
     (open ? section : button).scrollIntoView({block: 'start'});

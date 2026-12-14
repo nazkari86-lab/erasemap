@@ -17,6 +17,13 @@ snapshot to a new collection and asks a compatible model API to create an isolat
 deployment. The copies remain on your servers. See [connections, limits and a local Docker
 example](docs/LIVE_QDRANT_MODEL_RU.md). No hand-written JSON is required in the UI.
 
+For **Машинное забывание → Память Adam**, choose a participant on HAR or EMG.
+The panel compares checkpoint replay with a clean refit, tests another training step,
+and illustrates a synthetic sensitivity limit for two signed probes. No external
+model is modified. See [protocol, derivation and limitations](docs/ADAM_RU.md)
+for the 132 internal cases and the scalar baseline. The offline kit runs this study
+with `python3 run.py --verify-adam` using stored PyTorch references.
+
 Run `erasemap live dashboard --open` and select **Машинное забывание**. A disposable
 SQLite database holds training records and an update checkpoint. Compare live subtraction,
 an old snapshot, and replayed deletion against full refits before and after new training.

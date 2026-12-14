@@ -614,3 +614,50 @@ dialog input {
   #loss-result p, #loss-table :is(th,td) { font-size:10pt; }
   #loss-result h3 { font-size:12pt; }
 }
+
+#adam-check p { margin: .5rem 0; line-height:1.48; }
+#adam-check h3 { font-size:1.08rem; line-height:1.35; }
+#adam-form .audit-grid { grid-template-columns:1.4fr 1fr 1fr; margin:1rem 0; }
+#adam-result { margin-top:1.2rem; font-variant-numeric:tabular-nums; scroll-margin:1rem; }
+#adam-verdict { padding:1rem; background:var(--soft); border-left:.25rem solid var(--accent); }
+#adam-verdict.adam-warn { border-color:#97422c; background:var(--danger-soft); }
+#adam-verdict p { margin-bottom:0; }
+#adam-check #adam-delta { margin:.7rem 0 1.25rem; }
+#adam-table { margin:.5rem 0 1rem; width:100%; }
+#adam-table :is(td,th) { padding:.65rem .3rem; }
+#adam-table td { font-weight:660; color:var(--forest); }
+#adam-table td.adam-gap { color:#923a21; }
+#adam-audit { margin:.95rem 0; font-size:.95rem; }
+#adam-audit summary { cursor:pointer; font-weight:660; color:var(--forest); }
+#adam-result .report-actions { display:flex; gap:.55rem; flex-wrap:wrap; }
+#adam-result .report-actions button { margin:0; }
+@media screen and (max-width:730px) {
+  #adam-form .audit-grid { grid-template-columns:minmax(0,1fr); }
+  #adam-table, #adam-table tbody, #adam-table tr, #adam-table tbody th { display:block; }
+  #adam-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  #adam-table tr { border-bottom:1px solid var(--line); padding:.45rem 0; }
+  #adam-table :is(th,td) { padding:.13rem 0; border:none; }
+  #adam-table td { display:flex; gap:.22rem; flex-wrap:wrap; justify-content:space-between; }
+  #adam-table td::before { content:attr(data-label); color:var(--muted); font-weight:400; }
+}
+@media print {
+  body:not(.adam-print) #adam-check, body.adam-print :is(#single-check,#stream-check,#missing-check),
+  #adam-check > p, #adam-form, #adam-status, #adam-result .report-actions { display:none !important; }
+  #adam-result p, #adam-audit, #adam-table :is(th,td) { font-size:10pt; }
+  #adam-check h3 { font-size:12pt; }
+  #adam-audit summary { list-style:none; }
+}
+#adam-limit { border-block:1px solid var(--line); margin:1.1rem 0; padding:.85rem 0; }
+#adam-limit label { font-size:.91rem; }
+#adam-limit select { font:inherit; font-weight:650; border:1px solid var(--control); border-radius:.35rem; padding:.4rem .5rem; background:var(--white); color:var(--forest); }
+#adam-bars { margin:.7rem 0; font-size:.92rem; }
+#adam-bars div { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.05rem .6rem; margin:.4rem 0; }
+#adam-bars meter { width:100%; height:1rem; border:none; }
+#adam-bars meter::-webkit-meter-bar { border:none; background:#e3ebe6; }
+#adam-bars meter::-webkit-meter-optimum-value { background:#536c7d; }
+#adam-bars div:last-child meter::-webkit-meter-optimum-value { background:var(--accent); }
+@media print {
+  #adam-limit { margin:6pt 0; padding:4pt 0; }
+  #adam-limit :is(label,select,#adam-bars) { font-size:9pt; }
+  #adam-result p { margin:4pt 0; line-height:1.33; }
+}

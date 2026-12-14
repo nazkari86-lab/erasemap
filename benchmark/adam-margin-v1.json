@@ -1,0 +1,11 @@
+{
+  "schema":"erasemap.adam.margin.v1",
+  "source":"3f2d0eb50279d432d16aa1d2ce3bfa27b90053ed586281c75e479b3b16dedbc2",
+  "stage":"Exploratory extension after the original paired probes. Frozen before the first margin tally. Two branches per rule. No held-out inference.",
+  "cases":"Use all affected-shard reference states from the 132 full refits of adam-v1. Each coordinate with v>0 is a separate synthetic fault location. At v=0 skip relative faults and count exclusions. Do not count coordinates as independent real incidents.",
+  "metric":"One-coordinate shift v'=(1+rho)*v, equal weights, step and known constants, unrestricted first moment. Worst first moment aligns both probe midpoints. Measure absolute half-difference gap in float64 with epsilon=1e-8. Count strict gaps >1e-8. No assertion that failing the threshold means exact agreement. Negative shifts of the same size or larger absolute relative shifts only increase the margin in exact arithmetic.",
+  "target":0.0001,
+  "levels":[0.00001,0.0001,0.001,0.01,0.1],
+  "rules":"Fixed 0.01, state-specific median of calibrated amplitudes, coordinate rule r=a^(2/3)/(1+a^(1/3)), a=1+target. Use same calibration for every rho. Also grant the scalar method a different oracle amplitude at each state and level, upper-bound coverage by overlap of ideal epsilon-zero intervals. Round intervals outwards and count touching endpoints. Verify dominance at target and compare dynamic margin with two actual signed steps per state and level on minimax-aligned synthetic states.",
+  "scope":"Adam CPU float64 without clipping, regularization, AMSGrad or gradient scaling. Trusted clean second moments and counter required. Supports controlled step access, not black-box predictions, privacy proof, or a population rate."
+}

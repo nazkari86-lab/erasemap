@@ -373,3 +373,21 @@ def test_combined_restore_keeps_partial_reports_and_declines_stale_request(
                 assert result["reports"][kind]["subject"] == "7"
         execute(409)
         assert calls == [("qdrant", "7"), ("model", "7")]
+
+
+def test_adam_panel(monkeypatch, source):
+    request = dict(dataset="har", owner="17", seed="17")
+    with session(monkeypatch, source) as (api, origin):
+        assert b"adam-" in call(origin, "/adam.js")
+        api("adam", 403, headers={"Origin": "https://invalid.example"}, **request)
+        api("adam", 400, dataset="emg")
+        for change in (dict(dataset="other"), dict(owner="2"), dict(seed="1"), dict(owner="017")):
+            api("adam", 409, **{**request, **change})
+        with monkeypatch.context() as m:
+            def damage(*args):
+                raise ValueError("corrupted checkpoint")
+            m.setattr(live, "run_adam", damage)
+            api("adam", 409, **request)
+        row = api("adam", **request)
+        assert row["passed"] and row["owner"] == 17 and row["after_changes"] == 0
+        assert row["sensitivity"][1]["calibrated"] == 306

@@ -15,6 +15,7 @@ from threading import Lock
 from typing import BinaryIO
 from urllib.parse import urlencode
 
+from erasemap.adam_study import run_adam
 from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
 from erasemap.discovery_comparison import MAX_BUDGET, compare_discovery
@@ -158,6 +159,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/adam": ("dataset", "seed", "owner"),
             "/api/missing": ("dataset", "start", "first", "second"),
             "/api/restricted": ("dataset", "seed", "start", "source", "target"),
             "/api/catchup": ("dataset", "seed", "start"),
@@ -170,8 +172,9 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/missing", "/api/audit-restore-model", "/api/continuation",
-         "/api/training", "/api/stream", "/api/resilience", "/api/catchup", "/api/restricted")
+        (*panel_routes, "/api/adam", "/api/missing", "/api/audit-restore-model",
+         "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
+         "/api/restricted")
     )
     if comparison_kit and (comparison_kit / "scripts/verify_isolation.py").is_file():
         routes["/api/isolated-replay"] = ()
@@ -200,6 +203,22 @@ def _serve(
             guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
+        if target == "/api/adam":
+            dataset, seed, owner = arguments["dataset"], arguments["seed"], arguments["owner"]
+            owners = TRAIN if dataset == "har" else tuple(range(1, 25))
+            if (
+                dataset not in ("har", "emg") or seed not in {str(s) for s in SEEDS}
+                or owner not in {str(o) for o in owners}
+            ):
+                raise StoreError("Выберите набор, участника и начальные веса из списка.")
+            if not comparison_lock.acquire(blocking=False):
+                raise StoreError("Проверка уже идёт. Дождитесь результата.")
+            try:
+                return run_adam(dataset, int(seed), int(owner))
+            except (OSError, ValueError, ArithmeticError, EOFError) as error:
+                raise StoreError("Проверка Adam прервана. Проверьте файлы набора.") from error
+            finally:
+                comparison_lock.release()
         if target in ("/api/missing", "/api/isolated-replay"):
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Проверка уже идёт. Дождитесь результата.")
@@ -498,6 +517,7 @@ def _serve(
                 "application/json",
             ),
             "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
+            "/adam.js": ("live_dashboard_assets/adam.js", "text/javascript"),
             "/missing.js": ("live_dashboard_assets/missing.js", "text/javascript"),
             "/stream.js": ("live_dashboard_assets/stream.js", "text/javascript"),
             "/onnx.js": ("live_dashboard_assets/onnx.js", "text/javascript"),

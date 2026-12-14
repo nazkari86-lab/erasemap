@@ -13,6 +13,7 @@
   <script src="/continuation.js" defer></script>
   <script src="/stream.js" defer></script>
   <script src="/missing.js" defer></script>
+  <script src="/adam.js" defer></script>
 </head>
 <body class="live-panel">
   <a class="skip-link" href="#main">К рабочей области</a>
@@ -41,8 +42,63 @@
       </div>
       <div id="unlearning-choice" role="group" aria-label="Режим проверки">
         <button type="button" id="single-mode" aria-pressed="true" aria-controls="single-check">Одно удаление</button>
+        <button type="button" id="adam-mode" aria-pressed="false" aria-controls="adam-check">Память Adam</button>
         <button type="button" id="stream-mode" aria-pressed="false" aria-controls="stream-check">Серия из 5 удалений</button>
         <button type="button" id="missing-mode" aria-pressed="false" aria-controls="missing-check">Если часть данных потеряна</button>
+      </div>
+      <div id="adam-check" hidden>
+        <p>Adam запоминает прошлые шаги обучения. Что произойдёт, если удалить записи участника, исправить веса сети и оставить эту память?</p>
+        <form id="adam-form">
+          <div class="audit-grid">
+            <label>Набор данных<select id="adam-data">
+              <option value="har">Движения · UCI HAR</option>
+              <option value="emg">Жесты рук · UCI EMG</option>
+            </select></label>
+            <label>Кого исключить<select id="adam-owner"></select></label>
+            <label>Начальные веса<select id="adam-seed">
+              <option>17</option><option>41</option><option>83</option>
+            </select></label>
+          </div>
+          <button class="button button--primary" id="adam-run" type="submit">Удалить и сравнить</button>
+          <p class="field-help">Опыт на копии открытых данных. Подключённые хранилища и ваша модель остаются без изменений.</p>
+        </form>
+        <p id="adam-status" role="status" hidden></p>
+        <section id="adam-result" tabindex="-1" aria-labelledby="adam-title" hidden>
+          <div id="adam-verdict">
+            <h3 id="adam-title"></h3>
+            <p id="adam-context"></p>
+          </div>
+          <p id="adam-delta"></p>
+          <h3>Сохранится ли совпадение после ещё одного шага?</h3>
+          <p class="field-help" id="adam-explain"></p>
+          <table class="ledger" id="adam-table" aria-label="Сравнение с переобучением без участника">
+            <thead><tr><th scope="col">Как восстановили сеть</th><th scope="col">Веса сейчас</th><th scope="col">Через шаг</th></tr></thead>
+            <tbody id="adam-rows"></tbody>
+          </table>
+          <p id="adam-work"></p>
+          <div id="adam-limit">
+            <h3>Насколько малую ошибку видно?</h3>
+            <p class="field-help">Меняем одну ячейку памяти Adam и подбираем вторую так, чтобы ошибку было труднее обнаружить. У каждого способа две попытки на копиях сети.</p>
+            <label for="adam-level">Изменение второго момента</label>
+            <select id="adam-level">
+              <option value="0">0,001%</option><option value="1" selected>0,01%</option>
+              <option value="2">0,1%</option><option value="3">1%</option><option value="4">10%</option>
+            </select>
+            <div id="adam-bars" role="status" aria-atomic="true"></div>
+            <p class="field-help" id="adam-scope"></p>
+          </div>
+          <details id="adam-audit">
+            <summary>Как обнаружить скрытую ошибку</summary>
+            <p id="adam-probe"></p>
+            <p id="adam-state"></p>
+            <p id="adam-quality"></p>
+            <p id="adam-path"></p>
+          </details>
+          <div class="report-actions">
+            <button type="button" class="button button--quiet" id="adam-print">Печать или PDF</button>
+            <button type="button" class="button button--text" id="adam-json">Скачать данные</button>
+          </div>
+        </section>
       </div>
       <div id="missing-check" hidden>
         <p>Пять участников удалили свои записи. Теперь пропали файлы других участников, чьи данные разрешено использовать. Можно ли вернуть точную модель?</p>

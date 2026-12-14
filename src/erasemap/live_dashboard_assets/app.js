@@ -118,11 +118,11 @@ async function request(action, body) {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(['stream', 'resilience', 'catchup', 'restricted', 'missing', 'isolated-replay', 'training', 'continuation-vector', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action) ? 320000 : 180000),
+    signal: AbortSignal.timeout(['stream', 'resilience', 'catchup', 'restricted', 'missing', 'adam', 'isolated-replay', 'training', 'continuation-vector', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action) ? 320000 : 180000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(errors[data.error] ??
-    ((action.startsWith('audit-') || ['stream', 'resilience', 'catchup', 'restricted', 'missing', 'isolated-replay', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
+    ((action.startsWith('audit-') || ['stream', 'resilience', 'catchup', 'restricted', 'missing', 'adam', 'isolated-replay', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
       response.status === 409 ? data.error : null) ??
     'Операция не завершилась. Повторите проверку.');
   return data;
@@ -353,6 +353,7 @@ get('restart').addEventListener('click', () => {
     clearLab();
     get('onnx-form').reset();
     get('continuation-form').reset();
+    get('adam-form').reset();
     get('discovery-form').reset();
     get('model-outcome').textContent = '';
     get('signed-outcome').textContent = '';

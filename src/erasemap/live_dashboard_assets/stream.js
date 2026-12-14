@@ -96,13 +96,13 @@
   });
 
 
-  for (const mode of ['single', 'stream', 'missing']) {
+  for (const mode of ['single', 'stream', 'missing', 'adam']) {
     get(mode + '-mode').addEventListener('click', () => {
-      for (const name of ['single', 'stream', 'missing']) {
+      for (const name of ['single', 'stream', 'missing', 'adam']) {
         get(name + '-mode').setAttribute('aria-pressed', String(mode === name));
         get(name + '-check').hidden = mode !== name;
       }
-      get({single:'har-start', stream:'stream-dataset', missing:'loss-data'}[mode]).focus();
+      get({single:'har-start', stream:'stream-dataset', missing:'loss-data', adam:'adam-data'}[mode]).focus();
     });
   }
   function orders() {

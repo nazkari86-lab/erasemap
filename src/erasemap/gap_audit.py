@@ -83,3 +83,13 @@ def design(clean: list[list[int]], shadows: list[list[int]]) -> tuple[Router, li
         raise ValueError("Expected eight alternatives and three banks of simulations")
     order = shadow_plan(clean, shadows)["shadow3"]
     return Router(clean, shadows, 10, order[:2], 1), order
+
+
+def joint(
+    case: dict[str, dict[str, list[list[int]]]],
+) -> dict[str, list[list[int]]]:
+    """Join on trajectory ID, never allow a different batch for each observer."""
+    return {
+        key: [x + z for x, z in zip(case["passive"][key], case["ordinary"][key], strict=True)]
+        for key in ("clean", "shadows", "stale")
+    }

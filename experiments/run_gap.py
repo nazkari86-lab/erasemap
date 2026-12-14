@@ -70,11 +70,11 @@ def fixed(c, d):
     return [[sum(u != v for u, v in zip(x, y, strict=True)) for y in c] for x in d]
 
 
-def measure(row):
+def measure(row, arms=ARMS):
     out = {k: row[k] for k in ("speaker", "seed", "first", "correct")}
     nominal = (row["first"] + 1) % 8
     plans = {}
-    for arm in ARMS:
+    for arm in arms:
         bank = row[arm]
         c, s, f = (bank[k] for k in ("clean", "shadows", "stale"))
         plan, order = design(c, s)
@@ -116,6 +116,8 @@ def measure(row):
                         vals["sizes"] = [z["witness"] for z in checked]
             details[str(b)] = vals
         out[arm] = details
+    if arms != ARMS:
+        return out
     linked = {}
     for b in (4, 8, 16):
 
@@ -217,7 +219,7 @@ def main():
     for b, arms in result["totals"].items():
         print(
             b,
-            "ответов · без шага, нулевой градиент, обычный шаг",
+            "· без шага, нулевой градиент, обычный шаг",
             *[arms[a]["adaptive"] for a in ARMS],
         )
     print("Основная гипотеза", "подтвердилась" if result["success"] else "не подтвердилась")

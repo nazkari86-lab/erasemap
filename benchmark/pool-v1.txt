@@ -1,0 +1,37 @@
+EraSeMap dev38, 2026-12-15. Internal protocol before evaluation.
+Context: two_packets.py in the previous release already explored the same
+exclusions and two known failure masks with cap 1. No blind data claims.
+Here, prior releases are fixed, caps vary, previous access is irrevocable,
+and each NEW release must be a standalone recovery input. Persistent limit
+is the minimum ever set by an issued packet. Each strict protected owner
+stays protected. Every exclusion is permanent. A new exclusion is protected
+against becoming individually solvable by pooling earlier releases.
+
+Inputs: existing public MHEALTH and HAR subsets, plus first 8 owners from
+the existing EMG fixture, both sessions, all 120 windows per training owner,
+same quantization as the stored stream, owners 9-10 held out. Use the same
+count-based ring placement for all. For each set and cap 1, 3 and 5 start
+with every single excluded owner and each of 9 loss states (intact, one
+slot lost). Use the ordinary v1 optimal packet as the fixed first release.
+Skip only impossible first releases, counting skips. For every first release
+test each of 9 second loss states. Second exclusion sets:
+  SAME original owner only.
+  ONE MORE original plus each single other owner.
+  TWO MORE original plus every unordered pair of other owners.
+No other blocks. Repeat SECOND decisions alone for same exclusion, cap 3,
+blocking each single survivor's raw block and strictly protecting that owner.
+This checks a case different from changes in deletion sets.
+
+Controls: optimize new packet alone, issue it only if cumulative check passes
+(gate), or optimize with previous observations. Compare on the same histories.
+Primary hypothesis: strictly more feasible releases than gate for SAME on
+each of the three sources. Secondary: compare TWO MORE versus ONE MORE and
+report the cases where totals alone force refusal. For each decision verify
+minimum (new rows, total individually solvable owners, new pair files) or
+infeasibility by separate exhaustive rational elimination, including all
+refusals. Any discrepancy is a failure. For every accepted distinct resulting
+packet plan and target on each dataset, regenerate a standalone packet,
+recompute exact statistics from the bytes and compare with a fresh retained
+fit. Report decisions, unique checks, additional reads vs unsafe alone,
+and keep failed hypotheses. Do not tune on outcomes. Decisions overlap.
+No user rows, timings, anonymity guarantee or external validation.

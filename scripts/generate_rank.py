@@ -18,6 +18,7 @@ digits = hand.digits
 ROOT = digits.ROOT
 LOCK = "b71bd3db27ab3b85260965bbe70d291b92b07580486b643b6cf89d56f4e3f18e"
 SEEDS = (2411, 2423, 2441)
+MODES = "6b3aed6e979639208733d27037e5512f98fbdc3516633bbeb239c50519f13df0"
 
 
 def splits(name):
@@ -82,7 +83,7 @@ def inputs(design, probes):
     return x, groups
 
 
-def cases(name, train, full, groups, seed):
+def cases(name, train, full, groups, seed, modes):
     x, y = train
     fit = hand.fit if name == "hand" else digits.fit
     prior = fit(train, full, seed)
@@ -108,6 +109,8 @@ def cases(name, train, full, groups, seed):
             rows = [gap.advance(models[0], b) for b in batches[9:49]]
             tests = rows + [gap.advance(shifted, b) for b in batches[29:49]]
             tests += [gap.advance(s, batches[49]) for s in rows[20:40]]
+            if modes:
+                tests += [gap.advance(s, batches[49]) for s in rows[:20] + tests[40:60]]
             reported = hand.labels(tests, points[subset]).tolist()
             yield dict(
                 name=name,
@@ -133,7 +136,10 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--modes", action="store_true")
     args = parser.parse_args()
+    if args.modes and sha256((ROOT / "rank-modes-v1.txt").read_bytes()).hexdigest() != MODES:
+        raise ValueError("Modes study plan changed")
     if args.output.exists() or sha256((ROOT / "rank-v1.txt").read_bytes()).hexdigest() != LOCK:
         raise ValueError("Need new file and frozen plan")
     if torch.__version__.split("+")[0] != "2.12.0":
@@ -145,9 +151,9 @@ if __name__ == "__main__":
     bank = []
     for key in ("hand", "digits", "speech"):
         data = splits(key)
-        for seed in SEEDS:
-            bank.extend(cases(key, *data, seed))
-    payload = dict(rows=bank, torch="2.12.0", protocol=LOCK)
+        for seed in (2459, 2473, 2503) if args.modes else SEEDS:
+            bank.extend(cases(key, *data, seed, args.modes))
+    payload = dict(rows=bank, torch="2.12.0", protocol=MODES if args.modes else LOCK)
     raw = json.dumps(payload, separators=(",", ":")).encode()
     print("rows", len(bank), "raw", sha256(raw).hexdigest())
     with args.output.open("xb") as f:

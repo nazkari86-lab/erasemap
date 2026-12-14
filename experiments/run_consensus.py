@@ -39,8 +39,10 @@ def bits(values):
 def verify(row):
     t, m = row["table"], row["meta"]
     clean = t[:8]
-    out = {k: row[k] for k in ("first", "user", "seed", "quality")}
-    out.update(solved=m["solved"], preferred=m["preferred"], base=m["base"])
+    out = {k: row[k] for k in ("user", "seed", "quality")}
+    out.update(
+        first_batch=row["first"], solved=m["solved"], preferred=m["preferred"], base=m["base"]
+    )
     require(len(t) == 72 and len(row["rounded"]) == 16)
     for k, p in plans(clean, t[8:32], m).items():
         guaranteed_hits, observed, counts, sizes = [], [], [], []

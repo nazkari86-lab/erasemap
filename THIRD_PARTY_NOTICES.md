@@ -77,5 +77,5 @@ UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/license
 The original archive benchmark/hand-postures.zip is unchanged. The consensus
 study uses 100 records per gesture per eligible user, sorted marker features,
 participant-wise exclusions and artificial test points. Model responses in
-src/erasemap/consensus-v1.json.gz and derived evaluations in benchmark/results
+src/erasemap/consensus-v1.json.gz, src/erasemap/consensus-grid-v1.json.gz and derived evaluations in benchmark/results
 are provided with the same attribution. No endorsement is implied.

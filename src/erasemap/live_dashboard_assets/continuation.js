@@ -33,7 +33,8 @@
   function toggle(open) {
     button.setAttribute('aria-expanded', String(open));
     section.hidden = !open;
-    const first = !get('gap-check').hidden ? get('gap-source') :
+    const first = !get('consensus-check').hidden ? get('consensus-source') :
+      !get('gap-check').hidden ? get('gap-source') :
       !get('label-check').hidden ? get('label-data') :
       !get('adam-check').hidden ? get('adam-data') :
       !get('missing-check').hidden ? get('loss-data') :

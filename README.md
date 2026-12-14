@@ -17,6 +17,17 @@ snapshot to a new collection and asks a compatible model API to create an isolat
 deployment. The copies remain on your servers. See [connections, limits and a local Docker
 example](docs/LIVE_QDRANT_MODEL_RU.md). No hand-written JSON is required in the UI.
 
+In **Машинное забывание → Пары ответов**, compare a refit with a copy that recovered
+old Adam moments, at up to eight responses. In the rounded UCI Hand Postures
+follow-up, the common boundary method detected 3,914 of 4,096 injected faults
+under any single answer change. The label-only bracketing control detected
+3,076. Both use a closed list of sixteen permitted histories. Use **Показать
+пропуск** for a counterexample. No network access is needed. See [protocol,
+cost and limits](docs/CONSENSUS_RU.md) and run `python3 run.py --verify-consensus`
+in the offline kit. The local replay uses stored predictions. For your own
+services the panel finds disjoint pairs among supplied numeric queries without
+access to weights. This does not generate probes or certify deletion.
+
 **Проверить допустимые ответы копии** compares your restored integer classifier
 against the working version and your own permitted output sequences. It abstains
 by default if the sequence inventory may be incomplete. In **Машинное забывание →

@@ -354,6 +354,7 @@ get('restart').addEventListener('click', () => {
     get('onnx-form').reset();
     get('continuation-form').reset();
     get('adam-form').reset();
+    get('consensus-form').reset();
     get('label-form').reset();
     get('label-live-form').reset();
     get('discovery-form').reset();

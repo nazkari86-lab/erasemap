@@ -93,3 +93,33 @@ def joint(
         key: [x + z for x, z in zip(case["passive"][key], case["ordinary"][key], strict=True)]
         for key in ("clean", "shadows", "stale")
     }
+
+
+def matched_pairs(observed: list[int], allowed: list[list[int]]) -> list[list[int]]:
+    """Maximum disjoint pairs collapsed by the copy but separated by every allowed row."""
+    if not 1 <= len(observed) <= 16 or not allowed or any(len(r) != len(observed) for r in allowed):
+        raise ValueError("Expected a rectangular panel of at most 16 answers")
+    edges = [
+        [
+            j
+            for j in range(i + 1, len(observed))
+            if y == observed[j] and all(row[i] != row[j] for row in allowed)
+        ]
+        for i, y in enumerate(observed)
+    ]
+
+    @cache
+    def solve(mask: int) -> tuple[tuple[int, int], ...]:
+        if mask == 0:
+            return ()
+        i = (mask & -mask).bit_length() - 1
+        rest = mask ^ (1 << i)
+        best = solve(rest)
+        for j in edges[i]:
+            if rest & (1 << j):
+                candidate = ((i, j), *solve(rest ^ (1 << j)))
+                if len(candidate) > len(best):
+                    best = candidate
+        return best
+
+    return [list(p) for p in solve((1 << len(observed)) - 1)]

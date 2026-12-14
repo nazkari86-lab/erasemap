@@ -166,6 +166,14 @@
           element('p','Рабочая версия — '+r.live+'. Копия — '+r.copy+'. Ответов в строке — '+
             r.observed.length+'. Допустимых ошибок в копии — '+r.tolerance+'.'),details(r));
         external.append(element('p','Проверены только эти примеры и указанный список. Полноту списка задаёте вы. Расхождение не доказывает возврат конкретных данных.'));
+        if (r.pairs.length) {
+          const pairs = r.pairs.map(([i,j]) => (i+1)+' и '+(j+1)).join(', ');
+          external.append(element('h4','Какие ответы совпали у копии'),
+            element('p','Номера примеров по парам — '+pairs+'. Для каждой пары копия дала один класс, хотя все перечисленные варианты различают эти примеры.'),
+            element('p','Минимум расхождений по этим парам — '+r.pairs.length+
+              '. Если учесть возможные ошибки — '+Math.max(0,r.pairs.length-r.tolerance)+
+              '. Каждый ответ учтён один раз.'+(r.complete?'':' Список неполный, вывод отложен.')));
+        }
         const save = element('button','Скачать сравнение');
         save.type = 'button';
         save.className = 'button button--quiet';

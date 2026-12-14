@@ -6,6 +6,8 @@ import re
 from hashlib import sha256
 from pathlib import Path
 
+from erasemap import consensus_replay
+from erasemap.gap_audit import matched_pairs
 from erasemap.gap_replay import inspect_case
 from scripts.verify_gap_witness import minimum
 
@@ -15,6 +17,15 @@ def canonical(obj):
 
 
 def check(report):
+    if report["schema"] == "erasemap.consensus.v1":
+        if canonical(consensus_replay.inspect_case(report["fields"])) != canonical(report):
+            raise ValueError("Changed hand study")
+        for a in report["arms"]:
+            if a["status"] != "UNVERIFIED" and a["witness"] != minimum(
+                a["observed"], a["matrix"], 1
+            ):
+                raise ValueError("Invalid evidence")
+        return "HAND_GRID" if report["rounded"] else "HAND_FULL"
     if report["schema"] == "erasemap.gap.v1":
         expected = inspect_case(report["fields"])
         if canonical(expected) != canonical(report):
@@ -24,7 +35,9 @@ def check(report):
                 if minimum(a["observed"], a["matrix"], 1) != a["witness"]:
                     raise ValueError("Invalid evidence")
         return report["dataset"].upper() + "_REPLAY"
-    if report["schema"] != "erasemap.live-gap.v1" or set(report) != {
+    pairs = report["schema"] == "erasemap.live-gap.v2"
+    if (not pairs and report["schema"] != "erasemap.live-gap.v1") or set(report) != {
+        *(["pairs"] if pairs else []),
         "schema",
         "copy",
         "live",
@@ -69,6 +82,8 @@ def check(report):
     ):
         if canonical(report[field]) != canonical(value):
             raise ValueError("Inconsistent " + field)
+    if pairs and canonical(report["pairs"]) != canonical(matched_pairs(y, rows)):
+        raise ValueError("Invalid disjoint pairs")
     return "ARITHMETIC_ONLY " + status
 
 

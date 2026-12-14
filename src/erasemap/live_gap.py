@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict
 
-from erasemap.gap_audit import assess
+from erasemap.gap_audit import assess, matched_pairs
 from erasemap.label_pairs import Inputs, Label
 from erasemap.live_external_audit import ModelTarget
 from erasemap.live_label_audit import Reader, parse_inputs
@@ -76,7 +76,8 @@ def compare_paths(
     tolerance = int(fields["errors"])
     verdict = assess(observed, matrix, tolerance, complete=complete)
     return dict(
-        schema="erasemap.live-gap.v1",
+        schema="erasemap.live-gap.v2",
+        pairs=matched_pairs(observed,matrix),
         live=live.version,
         copy=restored.version,
         input_digest=commitment(inputs),

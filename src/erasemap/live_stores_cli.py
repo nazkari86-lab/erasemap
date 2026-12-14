@@ -15,7 +15,7 @@ from threading import Lock
 from typing import BinaryIO
 from urllib.parse import urlencode
 
-from erasemap import gap_replay, live_gap
+from erasemap import consensus_replay, gap_replay, live_gap
 from erasemap.adam_study import run_adam
 from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
@@ -168,6 +168,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/consensus": consensus_replay.FIELDS,
             "/api/gap": gap_replay.FIELDS,
             "/api/step-check": STEP_FIELDS,
             "/api/step-policy": (*STEP_FIELDS, "mode"),
@@ -185,8 +186,8 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/gap", "/api/step-check", "/api/step-policy", "/api/labels",
-         "/api/adam",
+        (*panel_routes, "/api/consensus", "/api/gap", "/api/step-check", "/api/step-policy",
+         "/api/labels", "/api/adam",
          "/api/missing", "/api/audit-restore-model",
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
          "/api/restricted")
@@ -219,8 +220,10 @@ def _serve(
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
         nonlocal example
-        if target == "/api/gap":
+        if target in ("/api/gap", "/api/consensus"):
             try:
+                if target == "/api/consensus":
+                    return consensus_replay.inspect_case(arguments)
                 return gap_replay.inspect_case(arguments)
             except (ValueError, EOFError, OSError) as error:
                 raise StoreError("Проверьте параметры опыта и целостность файлов.") from error
@@ -552,6 +555,7 @@ def _serve(
                 "application/json",
             ),
             "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
+            "/consensus.js": ("live_dashboard_assets/consensus.js", "text/javascript"),
             "/gap.js": ("live_dashboard_assets/gap.js", "text/javascript"),
             "/labels.js": ("live_dashboard_assets/labels.js", "text/javascript"),
             "/adam.js": ("live_dashboard_assets/adam.js", "text/javascript"),

@@ -467,6 +467,12 @@ def test_partial_log_and_gap_endpoints(monkeypatch, source):
     with session(monkeypatch, source) as (api, _origin):
         fields = dict(seed="1877", speaker="4", first="6", second="5", source="stale",
                       scope="gap", budget="8", change="0")
+        hand = dict(seed="2309", user="0", first="1", second="3", source="stale",
+                    scope="complete", steps="2", change="0")
+        api("consensus", 403, headers={"Origin": "https://invalid.example"}, **hand)
+        api("consensus", 409, **dict(hand, user="4"))
+        assert api("consensus", **hand)["arms"][0]["status"] == "INCONSISTENT"
+        assert api("consensus", **dict(hand, scope="open"))["arms"][0]["robust"] is None
         api("gap", 403, headers={"Origin": "https://invalid.example"}, **fields)
         api("gap", 409, **dict(fields, first="0"))
         assert api("gap", **fields)["arms"][1]["witness"] == [0, 1, 5, 6]

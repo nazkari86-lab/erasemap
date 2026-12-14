@@ -15,6 +15,7 @@
   <script src="/missing.js" defer></script>
   <script src="/adam.js" defer></script>
   <script src="/labels.js" defer></script>
+  <script src="/consensus.js" defer></script>
   <script src="/gap.js" defer></script>
 </head>
 <body class="live-panel">
@@ -46,9 +47,66 @@
         <button type="button" id="single-mode" aria-pressed="true" aria-controls="single-check">Одно удаление</button>
         <button type="button" id="adam-mode" aria-pressed="false" aria-controls="adam-check">Память Adam</button>
         <button type="button" id="label-mode" aria-pressed="false" aria-controls="label-check">Только ответы</button>
+        <button type="button" id="consensus-mode" aria-pressed="false" aria-controls="consensus-check">Пары ответов</button>
         <button type="button" id="gap-mode" aria-pressed="false" aria-controls="gap-check">Пробел в журнале</button>
         <button type="button" id="stream-mode" aria-pressed="false" aria-controls="stream-check">Серия из 5 удалений</button>
         <button type="button" id="missing-mode" aria-pressed="false" aria-controls="missing-check">Если часть данных потеряна</button>
+      </div>
+      <div id="consensus-check" hidden>
+        <h3>Как заметить возврат старой памяти модели</h3>
+        <p>Из обучения убрали 500 записей одного человека. У модели, которая распознаёт жесты, проверяем до восьми ответов. Сравним их с тем, как могла продолжить обучение модель без этих записей.</p>
+        <form id="consensus-form">
+          <div class="audit-grid">
+            <label>Какую копию проверить<select id="consensus-source">
+              <option value="stale">Вернули память Adam</option>
+              <option value="clean">Переобучили без человека</option>
+            </select></label>
+            <label>Шаги после переобучения<select id="consensus-steps">
+              <option value="2">Два шага</option>
+              <option value="3">Три шага</option>
+            </select></label>
+            <label>Список допустимых вариантов<select id="consensus-scope">
+              <option value="complete">Список полный</option>
+              <option value="open">Список неполный</option>
+            </select></label>
+          </div>
+          <details class="audit-settings" id="consensus-settings">
+            <summary>Данные и условия опыта</summary>
+            <div class="audit-grid">
+              <label>Точность входов<select id="consensus-format">
+                <option value="grid">4 знака · 16 вариантов</option>
+                <option value="full">Без округления · 8 вариантов</option>
+              </select></label>
+              <label>Исключённый участник<select id="consensus-user"></select></label>
+              <label>Начальные веса<select id="consensus-seed"></select></label>
+              <label>Первая порция<select id="consensus-first"></select></label>
+              <label>Вторая порция<select id="consensus-second"></select></label>
+            </div>
+            <label><input id="consensus-change" type="checkbox"> Изменить первый ответ копии</label>
+            <p class="field-help">В двух опытах разные начальные веса. Только при округлении предусмотрен необязательный третий шаг. Порции данных и ответы сохранены заранее.</p>
+          </details>
+          <div class="pair-actions">
+            <button type="submit" class="button button--primary" id="consensus-run">Проверить ответы</button>
+            <button type="button" class="button button--quiet" id="consensus-miss">Показать пропуск</button>
+            <button type="reset" class="button button--text">Сбросить</button>
+          </div>
+        </form>
+        <section id="consensus-result" class="gap-result" aria-labelledby="consensus-title" tabindex="-1" hidden>
+          <p id="consensus-context" class="field-help"></p>
+          <div id="consensus-status" class="gap-arm">
+            <h3 id="consensus-title"></h3>
+            <p id="consensus-reason"></p>
+          </div>
+          <div id="consensus-table"></div>
+          <p id="consensus-evidence"></p>
+          <details id="consensus-more">
+            <summary>Сравнить способы проверки</summary>
+            <div id="consensus-arms"></div>
+            <p class="field-help">В таблице указано число ответов и удалось ли заметить сбой. Последний столбец показывает, сохранится ли расхождение при любой одной замене ответа в исходном опыте. Это отдельный расчёт по всем возможным заменам.</p>
+          </details>
+          <p class="field-help">Воспроизведение опыта UCI Hand Postures. Ответы показывают расхождение с заданными вариантами. По ним нельзя установить его причину или подтвердить удаление данных.</p>
+          <button type="button" id="consensus-save" class="button button--quiet">Скачать расчёт</button>
+        </section>
       </div>
       <div id="gap-check" hidden>
         <h3>Если из журнала пропала одна запись</h3>

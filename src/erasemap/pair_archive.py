@@ -27,7 +27,7 @@ def _paths(order: Ring, missing: frozenset[int], lost: int) -> list[Ring]:
     # Cut immediately after a removed vertex, so the last path never wraps.
     start = next(i for i, x in enumerate(order) if x in missing)
     result = []
-    current = []
+    current: list[int] = []
     for j in range(1, N + 1):
         i = (start + j) % N
         if order[i] in missing or (i - 1) % N == lost:

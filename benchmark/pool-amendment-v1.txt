@@ -1,0 +1,13 @@
+Pre-score compatibility correction after checking the EMG fixture range.
+The existing fixed-point ridge input validator and the packet format require
+abs(x) <= 10000. The stored EMG feature magnitudes reach 28015 on owners 1-8
+and 28103 on 9-10. For EMG only, use integer round(x / 4) (nearest, even ties)
+on every stored feature for every training and held-out row. Keep labels,
+group sizes, exclusions, all objectives and hypotheses intact. No clipping
+or feature-dependent parameters. The policy depends on counts only.
+Definition: gate = ordinary optimum with its usual deterministic tie-break
+followed by checking all prior observations and restrictions. Refusals by
+threshold, prior rights and totals are all included. Never treat an old
+file as a substitute for fresh inputs. The old published owner set can
+be expanded by the new exclusions only. For one more deletion the difference
+between two known sums necessarily determines the newly dropped owner's unit.

@@ -1,0 +1,27 @@
+{
+  "schema": "erasemap.continuation.v1",
+  "scope": "local engineering study; public UCI HAR 240; reference fits generated before this internal contract; no external preregistration",
+  "source": "https://archive.ics.uci.edu/static/public/240/human+activity+recognition+using+smartphones.zip",
+  "source_sha256": "c00b803081a5c797cd5e4b83700a9810b38d53d9d84e01917e090e1fdbc81031",
+  "fixture_sha256": "33737a628f572ab613ad67b8ac9ffed47d6dcb4aa838476495aea0a7e440ec16",
+  "features_one_based_inclusive": [[1,6],[41,46],[121,126]],
+  "feature_rule": "publisher features; half-even to 4 decimals; no fitted transform within scope",
+  "fit": "sum of squared error, 6 one-hot targets, ridge alpha=1 on slopes only; intercept first",
+  "initial_participants": [1,3,5,6,7,8,11,14,15,16,17,19,21,22,23,25,26,27,28,29],
+  "update_participant": 30,
+  "test_participants": [2,4,9,10,12,13,18,20,24],
+  "schedule": "all 20 cyclic shifts, cumulative prefixes of lengths 1..5; reset before each shift; add participant 30 separately to every prefix",
+  "test_windows": 2947,
+  "weight_atol": 1e-8,
+  "comparators": [
+    "fresh fit from all retained records",
+    "unchanged model after deleting rows",
+    "clean weights with old update statistics",
+    "old checkpoint loaded without replay",
+    "subtract deleted participants, checking both current and next state",
+    "restore checkpoint and replay all requested deletions before release"
+  ],
+  "primary": "compare exact integer state of both paths, max absolute coefficient gap and per-window labels to full refits at both stages; record exceptions rather than discarding cases",
+  "secondary": "report test accuracy, count of stale cases invisible to weights-only inspection, number exposed by one held-back batch and controlled one-row continuations",
+  "limitations": "overlapping windows; correlated deletion prefixes; no independent verification, privacy guarantee, foundation-model or raw sensor processing claim"
+}

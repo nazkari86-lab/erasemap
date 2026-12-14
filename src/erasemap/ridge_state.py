@@ -194,7 +194,7 @@ class ContinuationBasis:
 
     def compare(
         self, resumed: Statistics, tolerance: float
-    ) -> dict[str, int | float | None | list[int]]:
+    ) -> dict[str, int | float | list[int] | None]:
         if not isfinite(tolerance) or tolerance < 0 or len(self.forks) != len(resumed.values) + 1:
             raise ValueError("Invalid comparison")
         gaps = [

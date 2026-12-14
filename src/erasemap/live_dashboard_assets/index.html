@@ -143,10 +143,44 @@
           <div class="report-actions">
             <button type="submit" class="button button--primary">Проверить пять удалений</button>
             <button type="submit" id="plan-submit" class="button button--quiet" aria-describedby="plan-hint">Сравнить защиту копий</button>
+            <button type="submit" id="catch-submit" class="button button--quiet" aria-describedby="plan-hint">Восстановить из старой копии</button>
           </div>
-          <p id="plan-hint" class="field-help">Сравнение покажет, сколько обучения придётся повторить при потере одной копии на каждом шаге.</p>
+          <p id="plan-hint" class="field-help">Сравните защиту от потери файла или восстановите модель, когда последняя версия целиком потеряна.</p>
         </form>
         <p id="stream-status" class="field-help" role="status" hidden></p>
+        <section id="catch-output" tabindex="-1" aria-labelledby="catch-title" hidden>
+          <div id="catch-header">
+            <h3 id="catch-title">Старая модель остановлена до выдачи прогноза</h3>
+            <p id="catch-caption"></p>
+          </div>
+          <div class="catch-controls">
+            <label>После скольких удалений нужна модель<select id="catch-target"></select></label>
+            <label>Из какой копии начать<select id="catch-source"></select></label>
+          </div>
+          <p id="catch-context"></p>
+          <div aria-live="polite" aria-atomic="true">
+            <h3 id="catch-versions"></h3>
+            <table class="ledger" id="catch-table">
+              <thead><tr><th scope="col">Что проверили</th><th scope="col">Старая копия</th><th scope="col">После пересчёта</th></tr></thead>
+              <tbody id="catch-rows"></tbody>
+            </table>
+            <p class="field-help" id="catch-definition"></p>
+            <h3>Сколько шагов обучения пришлось повторить</h3>
+            <div id="catch-bars"></div>
+            <p id="catch-work"></p>
+            <p id="catch-pool" class="field-help"></p>
+          </div>
+          <div id="catch-trust">
+            <h3>А если журнал тоже старый?</h3>
+            <p id="catch-verdict"></p>
+            <p>Если одновременно откатить и журнал, и контрольный хеш, старая версия пройдёт проверку. Хеш нужно хранить отдельно.</p>
+          </div>
+          <p class="field-help">Опыт на открытых данных. Проверены веса, память оптимизатора и ответы. Число шагов не включает чтение файлов и проверку подписей.</p>
+          <div class="report-actions">
+            <button type="button" class="button button--quiet" id="catch-save">Скачать все 15 сравнений</button>
+            <button type="button" class="button button--quiet" id="catch-print">Печать выбранного сравнения / PDF</button>
+          </div>
+        </section>
         <section id="plan-output" tabindex="-1" aria-labelledby="plan-title" hidden>
           <div id="plan-summary">
             <h3 id="plan-title"></h3>

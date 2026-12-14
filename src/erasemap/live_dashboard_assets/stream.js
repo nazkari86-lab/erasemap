@@ -9,6 +9,9 @@
   const output = get('stream-output');
   const timeline = get('stream-timeline');
   let report = null;
+  const rescue = get('catch-output');
+  const targetSelect = get('catch-target');
+  const sourceSelect = get('catch-source');
   const plan = get('plan-output');
   const choices = get('plan-turns');
   const variants = [
@@ -115,7 +118,7 @@
   data.addEventListener('change', orders);
   function clear() {
     report = null;
-    plan.hidden = output.hidden = status.hidden = true;
+    rescue.hidden = plan.hidden = output.hidden = status.hidden = true;
   }
   form.addEventListener('change', clear);
 
@@ -126,6 +129,88 @@
     progress.setAttribute('aria-label', name + ' — ' + value);
     return progress;
   }
+  function viewArchive() {
+    if (!report || report.schema !== 'erasemap.catchup.v1') return;
+    const step = report.rounds[Number(targetSelect.value) - 1];
+    const row = step.sources[Number(sourceSelect.value)];
+    const group = report.dataset === 'har' ? 'Движения · UCI HAR' : 'Жесты рук · UCI EMG';
+    const n = step.round;
+    const v = row.source;
+    get('catch-context').textContent = group + ' · начальные веса ' + report.seed +
+      ' · удалены участники ' + step.deleted.map(id => '№\u00a0' + id).join(', ');
+    get('catch-versions').textContent = 'Из версии ' + v + ' в версию ' + n;
+    fillLedger('catch-rows', [
+      ['Строк удалённых участников в обучении', row.stale_rows, 0],
+      ['Не хватает разрешённых строк', row.missing_rows, 0],
+      ['Ответов, отличных от эталона', row.changes, row.remaining_changes],
+      ['Выдача прогноза', 'Запрещена', 'Разрешена']
+    ]);
+    get('catch-definition').textContent = 'Эталон обучен заново на разрешённых строках. Проверено примеров — ' +
+      report.test_rows + '. Ответы старой модели рассчитаны отдельно, для сравнения.';
+    const methods = [
+      ['С нуля', step.steps], ['Повторить все пропущенные версии', row.replay_steps],
+      ['Сразу к нужной версии', row.steps]
+    ];
+    const limit = Math.max(...methods.map(item => item[1]));
+    get('catch-bars').replaceChildren(...methods.map(([title, count]) => {
+      const lane = document.createElement('div');
+      lane.append(element('span', title), bar(count, limit, title), element('strong', String(count)));
+      return lane;
+    }));
+    const saved = step.steps - row.steps;
+    const text = saved ? 'Сэкономлено шагов по сравнению с обучением с нуля — ' +
+      saved + ' (' + (100 * saved / step.steps).toLocaleString('ru-RU', {maximumFractionDigits: 1}) + ' %).' :
+      'Подходящих состояний в этой копии нет. Потребовалось обучение с нуля.';
+    get('catch-work').textContent = text + ' Использовано частей модели из копии — ' +
+      row.prefixes.filter(x => x > 0).length + ' из 4.';
+    const fastest = step.sources.findLast(s => s.steps === step.best_single);
+    const single = 'Если доступны все архивы, лучшая отдельная копия — версия ' +
+      fastest.source + ' (' + step.best_single + ' шагов).';
+    get('catch-pool').textContent = n === 1 ? 'Доступна только исходная версия.' :
+      single + (step.pooled < step.best_single ?
+        ' Совместив версии ' + step.selected.join(' и ') + ', получили ' + step.pooled + ' шагов.' :
+        ' Объединение копий не дало дополнительной экономии.');
+    get('catch-verdict').textContent =
+      'При подмене журнала его предыдущей версией EraSeMap заблокировал прогноз. Сохранённый отдельно хеш указал на откат.';
+  }
+  function sourceOptions() {
+    if (!report || report.schema !== 'erasemap.catchup.v1') return;
+    const step = report.rounds[Number(targetSelect.value) - 1];
+    sourceSelect.replaceChildren(...step.sources.map(r => new Option(
+      r.source ? 'Версия ' + r.source + ' · после № ' + step.deleted[r.source - 1] : 'Версия 0 · до удалений',
+      String(r.source)
+    )));
+    viewArchive();
+  }
+  function renderCatchup(result) {
+    if (result.schema !== 'erasemap.catchup.v1' || result.rounds.length !== 5 ||
+      !result.rounds.every((r,i) => r.round === i + 1 && r.sources.length === i + 1 && r.pooled_exact &&
+        r.journal_rollback_rejected && r.old_pin_admitted_old_state &&
+        r.sources.every(s => s.exact && s.rejected && s.remaining_changes === 0))) {
+      throw new Error('Результат восстановления неполный. Выдача прогноза не подтверждена.');
+    }
+    report = result;
+    targetSelect.replaceChildren(...result.rounds.map(r => new Option(
+      'Версия ' + r.round + ' · после № ' + r.deleted.at(-1), String(r.round)
+    )));
+    targetSelect.value = '5';
+    get('catch-caption').textContent = 'Во всех 15 вариантах восстановления веса, память оптимизатора и ответы совпали с обучением с нуля.';
+    sourceOptions();
+    rescue.hidden = false;
+    rescue.focus({preventScroll: true});
+    rescue.scrollIntoView({block: 'start'});
+  }
+  targetSelect.addEventListener('change', sourceOptions);
+  sourceSelect.addEventListener('change', viewArchive);
+  get('catch-save').addEventListener('click', () => {
+    if (report && !rescue.hidden) downloadReport(report, 'EraSeMap-' + report.dataset + '-catchup.json');
+  });
+  get('catch-print').addEventListener('click', () => {
+    if (!report || rescue.hidden) return;
+    document.body.classList.add('har-print', 'stream-print');
+    window.print();
+  });
+
   function choose(r) {
     for (const b of timeline.children) b.setAttribute('aria-pressed', String(b.value === String(r.round)));
     get('stream-step').textContent = 'Шаг ' + r.round + ' · удалён участник № ' + r.deleted.at(-1);
@@ -194,6 +279,7 @@
 
   form.addEventListener('submit', event => {
     event.preventDefault();
+    const catching = event.submitter === get('catch-submit');
     const planning = event.submitter === get('plan-submit');
     run('Идёт проверка серии удалений…', async () => {
       clear();
@@ -203,9 +289,10 @@
       status.hidden = false;
       status.textContent = 'Пересчитываем модели и проверяем копии на пяти шагах…';
       try {
-        const response = await request(planning ? 'resilience' : 'stream',
+        const response = await request(catching ? 'catchup' : planning ? 'resilience' : 'stream',
           {dataset: data.value, start: order.value, seed: seed.value});
-        if (planning) renderPlan(response);
+        if (catching) renderCatchup(response);
+        else if (planning) renderPlan(response);
         else render(response);
         status.hidden = true;
       } catch (error) {

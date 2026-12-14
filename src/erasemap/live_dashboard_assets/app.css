@@ -517,3 +517,47 @@ dialog input {
   #plan-output p { font-size: 10pt; line-height: 1.37; margin-top: 4pt; }
   #plan-output .report-actions { display: none; }
 }
+
+#catch-output { scroll-margin: 1rem; font-variant-numeric: tabular-nums; }
+#catch-header, #catch-trust { padding: 1rem; border-left: .25rem solid var(--accent); background: var(--soft); }
+#catch-trust { margin: 1rem 0 .6rem; background: var(--paper); border-color: #8a5d25; }
+#catch-output h3 { font-size: 1.08rem; }
+#catch-output p { margin-top: .45rem; line-height: 1.45; }
+#catch-output [aria-live] > h3 { margin-top: 1rem; }
+.catch-controls { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; margin-top: 1rem; }
+.catch-controls label { font-size: .94rem; font-weight: 650; }
+.catch-controls select { width: 100%; display: block; margin-top: .35rem; background: var(--white); color: var(--ink); border: 1px solid var(--control); border-radius: .45rem; padding: .55rem; font: inherit; }
+#catch-context { color: var(--muted); font-size: .9rem; }
+#catch-table { table-layout: fixed; width: 100%; margin-top: .45rem; }
+#catch-table th:first-child { width: 52%; }
+#catch-table :is(td,th) { padding: .4rem .55rem; overflow-wrap: anywhere; }
+#catch-table :is(td,th):not(:first-child) { text-align: right; }
+#catch-table td:last-child { background: var(--soft); color: var(--forest); font-weight: 700; }
+#catch-bars { display: grid; gap: .45rem; margin-top: .75rem; }
+#catch-bars > div { display: grid; grid-template-columns: 42% 1fr 4ch; gap: .6rem; align-items: center; font-size: .92rem; }
+#catch-bars strong { text-align: right; }
+#catch-bars progress { width:100%; min-width: 0; accent-color: var(--control); }
+#catch-bars > div:last-child progress { accent-color: var(--forest); }
+#catch-output .report-actions { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:.9rem; }
+@media screen and (max-width: 680px) {
+  .catch-controls { grid-template-columns: 1fr; gap: .6rem; }
+  #catch-bars > div { grid-template-columns: 1fr 4ch; gap: .1rem; }
+  #catch-bars progress { grid-column: 1 / -1; grid-row: 2; }
+  #catch-table, #catch-table tbody, #catch-table tr, #catch-table tbody th { display: block; width: 100%; }
+  #catch-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #catch-table tr { border-bottom: 1px solid var(--line); padding: .3rem 0; }
+  #catch-table tbody th:first-child { width: 100%; }
+  #catch-table td, #catch-table tbody th { padding: .18rem .25rem; border: none; }
+  #catch-table td { display: flex; flex-wrap:wrap; gap: .15rem; justify-content: space-between; font-size: .88rem; }
+  #catch-table td::before { content: 'Старая копия'; font-weight: 400; color: var(--muted); }
+  #catch-table td:last-child::before { content: 'После пересчёта'; }
+}
+@media print {
+  #catch-output .report-actions, .catch-controls { display: none !important; }
+  #catch-output h3 { font-size: 11pt; }
+  #catch-header, #catch-trust { padding: 7pt; }
+  #catch-trust { margin-top: 8pt; }
+  #catch-output p, #catch-bars > div, #catch-table { font-size: 9.6pt; line-height: 1.38; margin-top: 4pt; }
+  #catch-table :is(td,th) { padding: 4pt; }
+  #catch-bars { gap: 1pt; margin-top: 3pt; }
+}

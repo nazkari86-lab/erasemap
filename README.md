@@ -45,6 +45,14 @@ a cap of twelve fixed-sized payloads, including parity. The [resilience study](d
 separates next-request optimization, single-file repair and the cost of forfeiting one
 checkpoint. The original stream benchmark remains available unchanged.
 
+In the same form, choose **Восстановить из старой копии** to test all 15 pairs of
+earlier and required releases. A separate SQLite journal and an externally held
+receipt digest gate the model and optimizer before prediction. Reconstruct only
+the current release, compare with sequential replay and a full refit, and inspect
+the failure when both trust sources roll back together. This is a bounded
+experiment on the two built-in datasets. See [protocol, proof and
+counterexample](docs/CATCHUP_RU.md).
+
 ## Run a local example
 
 Run the example from the repository root with Python 3.11 or newer.

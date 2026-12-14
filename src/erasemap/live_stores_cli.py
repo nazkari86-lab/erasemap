@@ -15,6 +15,7 @@ from threading import Lock
 from typing import BinaryIO
 from urllib.parse import urlencode
 
+from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
 from erasemap.discovery_comparison import MAX_BUDGET, compare_discovery
 from erasemap.discovery_study import FAMILIES
@@ -155,6 +156,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/catchup": ("dataset", "seed", "start"),
             "/api/resilience": ("dataset", "seed", "start"),
             "/api/stream": ("dataset", "seed", "start"),
             "/api/training": ("start", "length", "seed", "budget", "damage", "vector"),
@@ -165,7 +167,7 @@ def _serve(
     )
     guarded_routes.update(
         (*panel_routes, "/api/audit-restore-model", "/api/continuation",
-         "/api/training", "/api/stream", "/api/resilience")
+         "/api/training", "/api/stream", "/api/resilience", "/api/catchup")
     )
     if demo:
         routes.update(
@@ -191,7 +193,7 @@ def _serve(
             guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
-        if target in ("/api/stream", "/api/resilience"):
+        if target in ("/api/stream", "/api/resilience", "/api/catchup"):
             dataset, seed, start = arguments["dataset"], arguments["seed"], arguments["start"]
             if (
                 dataset not in ("emg", "har") or seed not in {str(s) for s in SEEDS}
@@ -201,7 +203,10 @@ def _serve(
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Проверка уже идёт. Дождитесь результата.")
             try:
-                operation = run_stream if target == "/api/stream" else run_resilience
+                operation = {
+                    "/api/stream": run_stream, "/api/resilience": run_resilience,
+                    "/api/catchup": run_catchup,
+                }[target]
                 return operation(dataset, int(seed), int(start))
             except (OSError, ValueError, EOFError) as error:
                 raise StoreError(

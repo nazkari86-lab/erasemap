@@ -152,6 +152,11 @@ def test_stream_boundary_and_retry(monkeypatch, source):
     settings = dict(dataset="emg", seed="17", start="0")
     with session(monkeypatch, source) as (api, origin):
         assert b"stream-timeline" in call(origin, "/stream.js")
+        api("catchup", 403, headers={"Origin": "https://invalid.example"}, **settings)
+        api("catchup", 409, **{**settings, "dataset": "third"})
+        api("catchup", 400, **{**settings, "start": True})
+        monkeypatch.setattr(live, "run_catchup", lambda *args: {"case": list(args)})
+        assert api("catchup", **settings)["case"] == ["emg", 17, 0]
         api("resilience", 403, headers={"Origin": "https://invalid.example"}, **settings)
         api("resilience", 409, **{**settings, "start": "-1"})
         api("resilience", 400, **{**settings, "seed": 17})

@@ -1,0 +1,58 @@
+EraSeMap · One-bit training metadata · local design freeze before speech trials
+2026-12-14. No external registration. No speech classifier scores viewed. HAR
+and OptDigits inspection informed the budgets, balance, proxies and strategy.
+Inspected input shapes, statistics, ZIP and official documentation for speech.
+
+Hold out the task UCI Spoken Arabic Digit, DOI 10.24432/C52C9Q. Read official
+train and test splits of 6600 and 2200 utterances. No explicit person mapping
+assumed. Divide utterances into four time segments. Use segment means of 13
+MFCCs and 12 population standard deviations except C0, scaled by 1/3. No global
+normalization. Exclude each of sixteen interleaved blocks after permutation
+Random(6127). 412–413 utterances per block. Four initializations 719, 809,
+907, 1009. No exclusions for model quality. 64 correlated conditions, each has
+16 legal continuations. The first 256 kept examples form eight batches. Use
+either one batch or that batch followed by the next, cyclically. Include both
+lengths for all strategies. Challenge is both pre-erasure optimizer buffers
+in an otherwise clean state immediately before the authorized updates.
+Also test the first buffer, second buffer or old clock alone. Compare accuracy
+on all test utterances before any continuation. Reuse the dev31 network,
+optimizer, schedule for five epochs and query bank search. All synthetic
+interpolations selected with clean predictions. Queries to the candidate alone
+are budgeted. Refit costs, signed envelope size and balancing must be disclosed.
+
+For each mode use dev31 routes on the sixteen legitimate responses and three
+sets of proxies (zero moments, extra retained training, last 64 omitted).
+Mark each continuation with one bit. Choose a balanced 8:8 partition to
+maximize simulated faults having *no* compatible same-bit continuation.
+Fix first bit 0. Pick lexicographically first optimum. No old responses for
+selection. The bit is supplied by a trusted training scheduler and is correct
+in the primary experiment. It is part of the metadata, not a signature.
+Marker encoding is bound to the model, schedule, probes and mode.
+
+Primary comparison: both old moments, eight candidate labels and worst-case
+guarantee for zero or one substitution. Strictly beat BOTH the one-bit number
+of steps and the exact mean across 6435 balanced binary markers on 1024 arms,
+and have no rejection of correctly labelled authorized continuations, including
+one substitution. Same route for all three. Also report no metadata, parity,
+pairwise edge maximization, full 4-bit metadata, and hindsight oracle (uses
+true faults; unattainable). Separately allow re-planning after observing the
+bit for step count and learned marker. Report exact labels at 4, one error
+at 16, and stress tests with wrong metadata, omitted legal pairs, and
+unlisted clean updates (batch k then k+3). Retain all results. No IID inference.
+Check marker optimization by separate brute force on genuine speech cases
+and small examples. Verify route decisions independently. No guarantees on
+unseen training paths, metadata integrity outside the declared trust domain,
+or detection of membership. Digests of frozen inputs and implementations follow.
+a65b7cc7b7cefbb721afb3e751fcfc1e8a31e5121ac03d62cd8f1a5409eff635  src/erasemap/step_marker.py
+9f40caa949a4b1d813f034c9cae55011246c506c3108a12625dab81f59d8c3a3  src/erasemap/adaptive_labels.py
+ad78905140b4352ca78487c8e6eae61bb9ce594c728d313b61ee4dd22c0b9464  src/erasemap/label_shadow.py
+261df7cc67d678131be4f561d806971daef9b93167007a954c9917d2c3e63216  src/erasemap/label_design.py
+d6c6df9fd20a1cfdc1986680d7263b121f25fbc711f54f6ef94702aea03788b6  scripts/generate_speech_torch.py
+be69660b962e65c1214caa82e73d7ae6e4d7155003ec1086f5dc88fcf7f640b2  scripts/generate_digits_torch.py
+c8b7be560066b2b7d103a023b74ec637ac1eb8f74af945c5fd4703aac00a8275  scripts/verify_marker_optimum.py
+b379b4647f81acb1067cca5ed761397d726b23fb7f66d54e79040e6c4f479819  scripts/verify_label_transfer.py
+227c740bd6a6608e152193a1b40a0aad74e1fd2b4b5383b8a1cf0176812e8f4c  scripts/verify_adam_torch.py
+10484446f1d372fb458ab52707eefa9816089084432005534bd6b250edb289c9  scripts/verify_labels_torch.py
+fd39a1a8ee036fd0c0b35c5a469217bb83900060885fd47de2df8504d6252fbe  scripts/verify_har_mlp_torch.py
+7655228eaadba1a3f82062381b075d82405d8a000b1d45c5b250ed376598e81a  experiments/run_step_marker.py
+3c8c83404289c49631605421830872be337d92d887e61798385aacbe9423010d  benchmark/spoken-arabic-digit.zip

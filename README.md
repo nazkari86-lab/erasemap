@@ -25,8 +25,19 @@ including its failed worst-case hypothesis. Only the isolated reconstruction
 stage counts rereads. The reference and archive construction use original inputs.
 This experiment does not modify the table, Qdrant, or a deployed model.
 
-For a recipient without the original table, choose **Подготовить пакет** in
-the same tab, then **Открыть пакет** in a fresh installation. See the
+**Default handoff (dev39).** Choose **Подготовить пакет → Только общая сумма**.
+A trusted sender pools the retained normalized-ridge sufficient statistics.
+Compare them with a fresh fit via **Сверить с переобучением** before issuing
+the file. The recipient uses **Открыть пакет** with dev39 or newer. This
+unencrypted aggregate carries participant identifiers and exclusions but
+no original rows. It cannot authenticate which rows the sender included.
+Even two exact totals can disclose an individual by subtraction. Use the
+same complete history for both formats. See the [bound, limitations and
+results](docs/TOTAL_RU.md). Run `python3 run.py --verify-total` in the kit
+or `python -m experiments.run_total --check benchmark/results/total-v1.json`
+from the development checkout.
+
+**Component handoff.** Choose **Строки и пары** in the same tab. See the
 [single-reader problem, proof and benchmark](docs/READER_RU.md). The sender
 has access to the original training blocks. One unencrypted .esm may carry
 raw rows. Deliver only to an authorized recipient with a trusted, separate
@@ -34,7 +45,7 @@ SHA-256 pin. The exact rational-span limit concerns individual statistics
 from one release. It does not cover auxiliary knowledge or repeated releases.
 The two-block advantage disappears under the strict protection setting.
 
-**Repeat recipients (dev38).** Give each recipient one stable alias under
+**Repeat recipients (both formats).** Give each recipient one stable alias under
 **Подготовить пакет**. Import previously shared packets, then click
 **Рассчитать передачу**. A preview carries no packet. The server rechecks
 the plan and commits the exposure ledger before download. Use
@@ -54,7 +65,7 @@ rows does not reset the training fingerprint. Changing devices, alias or
 ledger can omit exposures. It is not rollback-resistant. Reimport ALL files
 if history is missing. A download attempt counts even on network failure.
 The old file and local preview commands alone cannot prove past consent.
-History-aware alternative plans use the v2 envelope, with no prior packets
+History-aware component plans use the v2 envelope, with no prior packets
 inside. Use dev38 or newer on the receiving side. v1 remains readable.
 Only the file download is registered. Do not transfer other artifacts,
 including locally rebuilt weights, under this guarantee.

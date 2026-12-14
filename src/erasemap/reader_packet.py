@@ -241,6 +241,12 @@ def rebuild(req: Request, c: Choice, pieces: dict[str, str]) -> Statistics:
 
 def read_packet(raw: bytes, expected_pin: str) -> dict[str, Any]:
     try:
+        if 0 < len(raw) <= MAX_PACKET and pin(raw) == expected_pin:
+            # Canonical component envelopes always start with "payload".
+            if raw.startswith(b'{"blocked":'):
+                from erasemap.reader_total import receive_total
+
+                return receive_total(raw, expected_pin)
         req, c, pieces = parse(raw, expected_pin)
         state = rebuild(req, c, pieces)
         head = fit(state)

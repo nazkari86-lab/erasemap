@@ -519,6 +519,22 @@ def test_partial_log_and_gap_endpoints(monkeypatch, source):
         api("reader-open", 409, **dict(args, digest="0" * 64))
         assert api("reader-open", **args)["retained"] == 2359
         assert "packet" not in api("reader-prepare", **dict(reader, cap="0"))
+        own = dict(reader, recipient="total", cap="0")
+        for k in ("prepare", "issue", "local"):
+            api("reader-total-" + k, 403, headers={"Origin": "https://invalid.example"})
+        v = api("reader-total-prepare", **own)
+        assert v["plan"]["read"] == 0 and v["comparison"]["parts"]["status"] == "LIMIT"
+        req = dict(own, revision=v["revision"])
+        api("reader-issue", 409, **req)
+        local = api("reader-total-local", **req)
+        assert local["refit"]["extra"] == 12 and local["refit"]["retained"] == 2359
+        item = api("reader-total-issue", **req)
+        assert len(item["packet"].encode()) == local["refit"]["bytes"]
+        assert local["mode"] == "total" and item["history"]["exposed"] == []
+        old = dict(packet=item["packet"], digest=item["digest"])
+        assert api("reader-open", **old)["model"] == local["model"]
+        assert api("reader-total-prepare", **dict(own, drop="4,5"))["status"] == "DIFFERENCE"
+        api("reader-total-issue", 409, **req)
         api("consensus", 403, headers={"Origin": "https://invalid.example"}, **hand)
         api("consensus", 409, **dict(hand, user="4"))
         assert api("consensus", **hand)["arms"][0]["status"] == "INCONSISTENT"

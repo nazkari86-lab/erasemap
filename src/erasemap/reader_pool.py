@@ -8,6 +8,7 @@ from functools import lru_cache
 from erasemap.pair_archive import Ring, edges
 from erasemap.reader_packet import Request
 from erasemap.reader_plan import Choice
+from erasemap.total_span import pooled, survivors
 
 
 def union(*parts: Ring) -> Ring:
@@ -36,6 +37,7 @@ class History:
     blocked: Ring = ()
     protected: Ring = ()
     cap: int = 8
+    totals: tuple[Ring, ...] = ()
 
     def add(self, req: Request, c: Choice) -> History:
         req.validate(c)
@@ -46,9 +48,31 @@ class History:
             union(self.blocked, req.blocked),
             union(self.protected, req.drop, req.blocked if req.protect else ()),
             min(self.cap, req.cap),
+            self.totals,
         )
 
+    def add_total(self, req: Request) -> History:
+        return History(
+            self.files,
+            self.raw,
+            union(self.drop, req.drop),
+            union(self.blocked, req.blocked),
+            union(self.protected, req.drop, req.blocked if req.protect else ()),
+            min(self.cap, req.cap),
+            tuple(sorted({*self.totals, survivors(req.drop)})),
+        )
+
+    def difference(self, q: Request) -> bool:
+        # Imports can be non-nested. The union of all past exclusions need
+        # never have occurred in a single release. Verify the deduction.
+        extra = set(q.drop).difference(self.drop)
+        if not self.drop or len(extra) != 1:
+            return False
+        return extra.issubset(self.add_total(q).seen(q.order))
+
     def seen(self, order: Ring) -> Ring:
+        if self.totals:
+            return pooled(order, self.files, self.raw, self.totals)
         return visible(order, self.files, self.raw)
 
 
@@ -92,9 +116,11 @@ def decide(q: Request, prior: History) -> Decision:
     unavailable = set(prior.blocked)
 
     def joint(c: Choice) -> Ring:
-        return visible(
-            q.order, union(prior.files, c.files), union(prior.raw, tuple(i for i, _ in c.raw))
-        )
+        files = union(prior.files, c.files)
+        raw = union(prior.raw, tuple(i for i, _ in c.raw))
+        if prior.totals:
+            return pooled(q.order, files, raw, prior.totals)
+        return visible(q.order, files, raw)
 
     naive = joint(alone) if alone else ()
     minimum = None
@@ -106,7 +132,7 @@ def decide(q: Request, prior: History) -> Decision:
         return result("REINSTATE")
     if prohibited.intersection(before) or len(before) > limit:
         return result("ALREADY")
-    if prior.drop and len(set(q.drop) - set(prior.drop)) == 1:
+    if prior.difference(q):
         return result("DIFFERENCE")
     if not tiles:
         return result("UNAVAILABLE")
@@ -114,13 +140,13 @@ def decide(q: Request, prior: History) -> Decision:
     for c in tiles:
         if any(i in unavailable for i, _ in c.raw):
             continue
-        pooled = joint(c)
-        if prohibited.intersection(pooled):
+        combined = joint(c)
+        if prohibited.intersection(combined):
             continue
-        size = len(pooled)
+        size = len(combined)
         minimum = size if minimum is None else min(minimum, size)
         if size <= limit:
-            permitted.append((c.cost, size, len(c.files), c != alone, c, pooled))
+            permitted.append((c.cost, size, len(c.files), c != alone, c, combined))
     if not permitted:
         return result("PROTECTED" if minimum is None else "LIMIT")
     *_, chosen, after = min(permitted)

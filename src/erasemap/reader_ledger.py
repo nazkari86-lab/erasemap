@@ -9,7 +9,7 @@ import secrets
 import sqlite3
 import unicodedata
 from contextlib import closing
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,15 @@ from erasemap import reader_panel
 from erasemap.proof_bundle import canonical_json
 from erasemap.reader_packet import Request, parse, pin, publish, read_packet
 from erasemap.reader_pool import History, decide
+from erasemap.reader_total import (
+    decide_total,
+    decode_total,
+    encode_total,
+    from_allowed,
+    retained,
+    verify_local,
+)
+from erasemap.total_span import survivors
 
 PREVIEW = (*reader_panel.FIELDS, "recipient")
 ISSUE = (*PREVIEW, "revision")
@@ -44,7 +53,22 @@ def _decode(body: str, digest: str) -> History:
         raise LedgerError("Damaged ledger")
     item = json.loads(body)
     fields = ("raw", "files", "drop", "blocked", "protected")
-    if not isinstance(item, dict) or set(item) != {*fields, "cap"}:
+    if not isinstance(item, dict):
+        raise LedgerError("Unknown schema")
+    # Old dev38 entries lack totals. Once a total is recorded the old reader
+    # rejects the expanded schema instead of silently forgetting that observation.
+    totals = item.pop("totals", [])
+    if not isinstance(totals, list) or len(totals) > 92:
+        raise LedgerError("Bad previous totals")
+    for group in totals:
+        if (
+            not isinstance(group, list)
+            or not 5 <= len(group) <= 7
+            or any(type(i) is not int or i not in range(8) for i in group)
+            or sorted(set(group)) != group
+        ):
+            raise LedgerError("Bad prior total")
+    if set(item) != {*fields, "cap"}:
         raise LedgerError("Unknown schema")
     for k in fields:
         indexes = item[k]
@@ -55,10 +79,12 @@ def _decode(body: str, digest: str) -> History:
         ):
             raise LedgerError("Bad index list")
         item[k] = tuple(indexes)
-    h = History(**item)
+    h = History(**item, totals=tuple(tuple(g) for g in totals))
     if (
         type(h.cap) is not int
         or h.cap not in range(9)
+        or tuple(sorted(set(h.totals))) != h.totals
+        or any(not set(survivors(h.drop)).issubset(g) for g in h.totals)
         or not h.drop
         or not set(h.drop) <= set(h.protected)
     ):
@@ -69,6 +95,7 @@ def _decode(body: str, digest: str) -> History:
 def _summary(q: Request, prior: History, sequence: int) -> dict[str, Any]:
     return dict(
         count=sequence,
+        total_groups=len(prior.totals),
         excluded=q.names(prior.drop),
         protected=q.names(prior.protected),
         exposed=q.names(prior.seen(q.order)),
@@ -164,7 +191,12 @@ class Ledger:
     def handle(self, action: str, fields: dict[str, str]) -> dict[str, Any]:
         if action == "example":
             return demonstration(fields["case"])
-        if action not in ("prepare", "issue", "import", "local"):
+        aggregate = action.startswith("total-")
+        if aggregate:
+            action = action.removeprefix("total-")
+        if action not in ("prepare", "issue", "import", "local") or (
+            aggregate and action == "import"
+        ):
             raise ValueError("Unexpected action")
         args = fields.copy()
         recipient = recipient_key(args.pop("recipient"))
@@ -182,10 +214,26 @@ class Ledger:
         scope = pin(canonical_json([recipient, source]))
         q = reader_panel.query(data, args)
         if importing:
-            read_packet(previous, digest)
-            q, c, _ = parse(previous, digest)
-            if q.order != reader_panel.query(data, args).order or publish(q, data, c) != previous:
-                raise Changed("Wrong source")
+            received = read_packet(previous, digest)
+            if received.get("mode") == "total":
+                obj, _ = decode_total(previous, digest)
+                q = replace(
+                    q,
+                    drop=tuple(obj["drop"]),
+                    blocked=tuple(obj["blocked"]),
+                    cap=obj["cap"],
+                    protect=obj["protect"],
+                )
+                if encode_total(q, retained(data, q.drop)) != previous:
+                    raise Changed("Wrong source")
+                c = None
+            else:
+                q, c, _ = parse(previous, digest)
+                if (
+                    q.order != reader_panel.query(data, args).order
+                    or publish(q, data, c) != previous
+                ):
+                    raise Changed("Wrong source")
         with closing(self._connect()) as db, db:
             record = db.execute("SELECT source FROM sources WHERE series=?", (series,)).fetchone()
             if record and record != (source,):
@@ -210,7 +258,7 @@ class Ledger:
                     "SELECT 1 FROM releases WHERE scope=? AND packet=?", (scope, digest)
                 ).fetchone()
                 if not seen:
-                    prior = prior.add(q, c)
+                    prior = prior.add_total(q) if c is None else prior.add(q, c)
                     self._insert(db, scope, sequence, source, prior, digest, True)
                     sequence += 1
                 return dict(
@@ -221,10 +269,15 @@ class Ledger:
                         or len(prior.seen(q.order)) > prior.cap
                     ),
                 )
-            stamp = pin(canonical_json([scope, source, asdict(q), sequence, asdict(prior)]))
+
+            def token(index: int, h: History) -> str:
+                return pin(canonical_json([aggregate, scope, source, asdict(q), index, asdict(h)]))
+
+            stamp = token(sequence, prior)
             if action != "prepare" and stamp != revision:
                 raise Changed("Recalculate before issuing")
             d = decide(q, prior)
+            total = decide_total(q, prior)
             if action == "prepare":
                 report = reader_panel.preview(data, args, emit=False)
                 if sequence:
@@ -237,6 +290,7 @@ class Ledger:
                         plan=q.explain(d.choice) if d.choice else None,
                     )
                 report.update(
+                    mode="total" if aggregate else "parts",
                     history=_summary(q, prior, sequence),
                     limit=d.limit,
                     pooled=q.names(d.after),
@@ -244,17 +298,62 @@ class Ledger:
                     standalone=q.explain(d.alone) if d.alone else None,
                     adjusted=d.choice != d.alone,
                     revision=stamp,
+                    comparison={
+                        "parts": dict(
+                            status=d.status,
+                            read=d.choice.cost if d.choice else None,
+                            exposed=q.names(d.after) if d.choice else None,
+                        ),
+                        "total": dict(
+                            status=total.status,
+                            read=0 if total.status == "READY" else None,
+                            exposed=q.names(total.exposed),
+                        ),
+                    },
                 )
+                if aggregate:
+                    local = total.local
+                    plan = None
+                    if total.status == "READY" and local is not None:
+                        plan = dict(
+                            read=0,
+                            raw=[],
+                            files=[],
+                            exposed=[],
+                            pairs=[],
+                            subtract=[],
+                            local_rows=local.cost,
+                            local_pairs=len(local.files),
+                        )
+                    report.update(
+                        status=total.status,
+                        plan=plan,
+                        fast=None,
+                        least=None,
+                        minimum=len(total.exposed),
+                        pooled=q.names(total.exposed),
+                        adjusted=False,
+                        possible=[],
+                    )
                 return report
-            if not d.choice:
-                raise Changed("No plan")
-            packet = publish(q, data, d.choice)
+            if aggregate:
+                if total.status != "READY" or total.local is None:
+                    raise Changed("No aggregate")
+                packet = encode_total(q, from_allowed(q, data, total.local))
+                updated = prior.add_total(q)
+            else:
+                if not d.choice:
+                    raise Changed("No plan")
+                packet = publish(q, data, d.choice)
+                updated = prior.add(q, d.choice)
             digest = pin(packet)
             if action == "local":
-                return reader_panel.receive(dict(packet=packet.decode("ascii"), digest=digest))
+                answer = reader_panel.receive(dict(packet=packet.decode("ascii"), digest=digest))
+                if aggregate:
+                    answer["refit"] = verify_local(data, q, packet, answer)
+                return answer
             read_packet(packet, digest)
             db.execute("INSERT OR IGNORE INTO sources VALUES(?,?)", (series, source))
-            updated = prior.add(q, d.choice)
             known = db.execute(
                 "SELECT 1 FROM releases WHERE scope=? AND packet=?", (scope, digest)
             ).fetchone()
@@ -265,7 +364,7 @@ class Ledger:
                 packet=packet.decode("ascii"),
                 digest=digest,
                 history=_summary(q, updated, sequence),
-                revision=pin(canonical_json([scope, source, asdict(q), sequence, asdict(updated)])),
+                revision=token(sequence, updated),
                 duplicate=bool(known),
             )
 
@@ -279,7 +378,10 @@ class Ledger:
         digest: str,
         imported: bool,
     ) -> None:
-        body = canonical_json(asdict(h))
+        state = asdict(h)
+        if not h.totals:
+            state.pop("totals")
+        body = canonical_json(state)
         db.execute(
             "INSERT INTO releases VALUES(?,?,?,?,?,?,?)",
             (scope, num + 1, source, body.decode(), pin(body), digest, int(imported)),

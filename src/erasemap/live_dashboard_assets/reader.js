@@ -94,20 +94,49 @@
       finally { fields.forEach(n=>n.disabled=false); synchronize(); }
     });
   }
+  function compareFormats(r) {
+    const rows=[];
+    for(const [mode,title] of [['total','Только общая сумма'],['parts','Строки и пары']]){
+      const spec=r.comparison[mode], item=element('div','');
+      const chosen=mode===r.mode;
+      item.classList.toggle('selected',chosen);
+      item.append(element('span',title+(chosen?' · выбрано':'')));
+      if(spec.status==='READY'){
+        item.append(element('strong','Исходных строк — '+fmt(spec.read)),
+          element('small','Вычислимые вклады с учётом истории — '+names(spec.exposed)));
+      } else {
+        item.append(element('strong','Нет выдачи'));
+        item.classList.add('denied');
+      }
+      rows.push(item);
+    }
+    el('compare').replaceChildren(...rows);
+    el('instead').hidden=r.mode!=='parts'||r.comparison.total.status!=='READY';
+  }
+  el('instead').addEventListener('click',()=>{
+    el('total').checked=true;
+    clear();
+    form.requestSubmit();
+  });
   function display(r) {
+    const aggregate=r.mode==='total';
+    compareFormats(r);
+    el('caution').textContent=aggregate?
+      'Файл не зашифрован. В нём есть общие суммы, номера участников и условия выдачи. Получатель доверяет вашему выбору строк. Сверьте SHA-256 отдельно.':
+      'Файл может содержать открытые исходные строки. Передавайте его только тем, кому разрешён доступ. Сверьте SHA-256 отдельно.';
     const blocked=r.status!=='READY';
     renderHistory(r.history);
-    el('impact').hidden=!r.history.count;
-    if(r.history.count)metrics(el('impact'),r.history.exposed,r.standalone?r.naive:null,blocked?null:r.pooled);
+    el('impact').hidden=aggregate||!r.history.count;
+    if(!aggregate&&r.history.count)metrics(el('impact'),r.history.exposed,r.standalone?r.naive:null,blocked?null:r.pooled);
     el('past').open=false;
     const lead={
-      READY:r.adjusted?'Подобран другой состав пакета':'Пакет можно передать',
+      READY:aggregate?'Модель можно пересчитать без передачи строк':r.adjusted?'Подобран другой состав пакета':'Пакет можно передать',
       REINSTATE:'Нельзя вернуть исключённого участника',
       ALREADY:'Прежние выдачи уже нарушают новое условие',
       DIFFERENCE:'Разность двух сумм раскроет вклад участника',
       PROTECTED:'Вместе пакеты раскроют защищённые данные',
       BLOCKED:'Передача раскрыла бы защищённые суммы',
-      UNAVAILABLE:'Данных недостаточно для восстановления',
+      UNAVAILABLE:'Недостаточно доступных данных для расчёта',
       LIMIT:'Заданного лимита недостаточно'
     };
     el('title').textContent=lead[r.status];
@@ -116,7 +145,7 @@
       const why={
         LIMIT:'Для этого варианта нужно раскрыть минимум '+r.minimum+' личных вкладов. Действующий лимит — '+r.limit+'.',
         REINSTATE:'Сохраните исключения предыдущих выдач — '+names(r.history.excluded)+'.',
-        DIFFERENCE:'Если убрать ещё одного человека, получатель вычтет новую сумму из старой и узнает его вклад. Другой выбор пар это не исправит.',
+        DIFFERENCE:'Сравнение прежних данных с новой общей суммой выдаст вклад исключённого человека. Даже передача одной суммы не поможет.',
         ALREADY:'По предыдущим пакетам можно вычислить вклады участников '+names(r.history.exposed)+'. Эти файлы нельзя отозвать через панель.',
         PROTECTED:'Нет варианта, который сохранит все ограничения прежних передач и новые запреты.',
         BLOCKED:'Можно было бы вычислить суммы тех, чьи строки закрыты.',
@@ -133,6 +162,14 @@
         '. Вычитаемые вклады — '+names(a.subtract)+'.';
       el('alternatives').replaceChildren(...r.possible.map(([visible,rows,n])=>
         element('p','Вычислимые вклады — '+visible+' · строк — '+fmt(rows)+' · файлов сумм — '+n)));
+    }
+    if(aggregate&&!blocked){
+      const plan=r.plan;
+      el('reason').textContent='В обучении останется строк — '+fmt(r.retained)+'. Исключены '+names(r.excluded)+
+        '. На другом компьютере можно пересчитать модель по одной таблице сумм.';
+      el('includes').textContent='Расчёт у отправителя по плану требует '+fmt(plan.local_rows)+
+        ' отдельных строк и файлов пар — '+plan.local_pairs+
+        '. Панель создаёт эти файлы из загруженной таблицы. Получателю передаётся только общий итог.';
     }
     const group=[];
     if(r.fast && r.least && r.fast.read!==r.least.read) {
@@ -151,9 +188,11 @@
       }
     }
     el('options').replaceChildren(...group);
+    el('order').hidden=aggregate;
     el('order').textContent='Порядок в кольце — '+r.order.join(' → ')+' → '+r.order[0]+'.';
     el('map').textContent='Пары по номерам файлов. '+r.order.map((v,j)=>
       (j+1)+') '+v+' и '+r.order[(j+1)%8]).join(' · ')+'.';
+    el('now').textContent=aggregate?'Сверить с переобучением':'Восстановить здесь';
     el('ready').hidden=blocked;
     el('result').hidden=false;
     el('result').focus();
@@ -171,7 +210,7 @@
       return error('error','Выберите непустую таблицу до 1,5 МБ.');
     perform('Выбираем допустимые файлы…',async()=>{
       if(args.dataset==='csv')args.csv=await file.text();
-      bundle=await request('reader-prepare',args);
+      bundle=await request(el('total').checked?'reader-total-prepare':'reader-prepare',args);
       prepared={...args,revision:bundle.revision};
       display(bundle);
     },'error');
@@ -180,6 +219,7 @@
     const who=el('recipient').value;
     form.reset();
     el('recipient').value=who;
+    el('parts').checked=true;
     for(const id of ['drop','block']) for(const n of el(id).querySelectorAll('input'))
       n.checked=(id==='drop'?['1','3']:['5','8']).includes(n.value);
     synchronize();
@@ -195,7 +235,7 @@
   function renderHistory(h){
     el('hist').textContent=h.count?'Учтено пакетов — '+h.count+'. Лимит раскрытия — '+h.limit+
       '. Из обучения исключены '+names(h.excluded)+'. Вычислимы вклады — '+names(h.exposed)+
-      '. Открыты строки — '+names(h.raw)+'. Номера файлов сумм — '+names(h.files)+'.':
+      '. Открыты строки — '+names(h.raw)+'. Файлы пар — '+names(h.files)+'. Разных общих сумм — '+h.total_groups+'.':
       'В журнале пока нет выдач для этого получателя и таблицы. Если вы уже передавали данные, сначала добавьте старые пакеты.';
   }
   function metrics(target,before,naive,after){
@@ -250,7 +290,7 @@
     if(!prepared||!bundle?.plan)return;
     perform('Проверяем историю и записываем выдачу…',async()=>{
       let result;
-      try { result=await request('reader-issue',prepared); }
+      try { result=await request(bundle.mode==='total'?'reader-total-issue':'reader-issue',prepared); }
       catch(err){clear();throw err;}
       prepared.revision=result.revision;
       bundle.digest=result.digest;
@@ -283,6 +323,19 @@
     el('exposure').textContent=p.exposed.length?'Отдельные суммы участников '+names(p.exposed)+
       '. Непосредственно прочитано строк — '+fmt(p.read)+'.':'Из переданных парных сумм нельзя линейно выделить вклад одного участника.';
     el('info').textContent='Получатель сверил SHA-256, проверил состав пакета и рассчитал модель в отдельном процессе. Эталон для сравнения не использовался.';
+    if(answer.mode==='total'){
+      el('summary').textContent='Модель восстановлена по общей сумме. Исключены '+names(answer.excluded)+
+        '. В обучении осталось строк — '+fmt(answer.retained)+'.';
+      el('exposure').textContent='В файле нет исходных строк и парных сумм. По одному такому итогу нельзя линейно выделить вклад участника. Ранее полученные данные могут изменить вывод.';
+      el('info').textContent='SHA-256 совпала. Получатель проверил формат и пересчитал модель. Проверить по одному итогу, какие строки отправитель использовал для расчёта, нельзя.';
+    }
+    el('checked').hidden=!answer.refit;
+    if(answer.refit){
+      const v=answer.refit;
+      el('check-rows').textContent=fmt(v.retained)+' строк';
+      el('check-extra').textContent='Ещё '+fmt(v.extra);
+      el('info').textContent='Таблица сумм и параметры совпали с полным пересчётом у отправителя. Для повторной проверки добавлены первые контрольные строки. Исходная модель не менялась. Файл занимает '+fmt(v.bytes)+' байт.';
+    }
     el('output').hidden=false;
     el('output').focus();
     el('output').scrollIntoView({block:'start'});
@@ -291,7 +344,7 @@
     if(!prepared||!bundle?.plan)return;
     forgetOutput();
     perform('Восстанавливаем по пакету…',async()=>{
-      try { restore(await request('reader-local',prepared)); }
+      try { restore(await request(bundle.mode==='total'?'reader-total-local':'reader-local',prepared)); }
       catch(err){ clear();throw err; }
     },'error');
   });

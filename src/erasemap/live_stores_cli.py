@@ -211,6 +211,11 @@ def _serve(
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
          "/api/restricted")
     )
+    for action in ("prepare", "local", "issue"):
+        route = "/api/reader-total-" + action
+        routes[route] = routes["/api/reader-" + action]
+        guarded_routes.add(route)
+
     if comparison_kit and (comparison_kit / "scripts/verify_isolation.py").is_file():
         routes["/api/isolated-replay"] = ()
         guarded_routes.add("/api/isolated-replay")
@@ -646,6 +651,7 @@ def _serve(
         error_handler=map_error,
         body_limits={
             "/api/repair": 1_600_000,
+            **{"/api/reader-total-" + k: 1_600_000 for k in ("prepare", "local", "issue")},
             "/api/reader-prepare": 1_600_000,
             "/api/reader-issue": 1_600_000,
             "/api/reader-local": 1_600_000,

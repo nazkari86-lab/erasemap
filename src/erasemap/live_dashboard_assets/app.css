@@ -871,3 +871,20 @@ dialog input {
  #reader-impact strong,.pool-metrics strong{font-size:1.24rem}
  #reader-walk{padding:.7rem}
 }
+
+#reader-form #reader-kind>div,#reader-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+#reader-form #reader-kind label{gap:.62rem;padding:.75rem .85rem;font-weight:650;line-height:1.32;align-items:baseline}
+#reader-kind label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+#reader-kind input{flex:none;accent-color:var(--forest);inline-size:1rem;block-size:1rem;margin:0}
+#reader-kind small,#reader-compare small{display:block;font-size:.91rem;line-height:1.45;color:var(--muted);font-weight:400;margin-top:.3rem}
+#reader-compare{margin:1.1rem 0 .9rem}
+#reader-compare div{padding:.7rem 0 .25rem;border-top:2px solid var(--line)}
+#reader-compare span{font-size:.93rem}
+#reader-compare strong{display:block;margin:.32rem 0;font-size:1.24rem;line-height:1.3}
+#reader-compare .selected{color:var(--forest);border-color:currentColor}
+#reader-compare .denied{color:#893712}
+@media(max-width:670px){
+ #reader-form #reader-kind>div,#reader-compare{grid-template-columns:minmax(0,1fr);gap:.45rem}
+ #reader-compare strong{font-size:1.1rem}
+}
+#reader-checked>div:nth-child(2){color:inherit}

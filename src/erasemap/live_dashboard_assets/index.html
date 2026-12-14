@@ -62,11 +62,11 @@
           <button type="button" id="reader-receive" aria-pressed="false" aria-controls="reader-open">Открыть пакет</button>
         </div>
         <div id="reader-create" hidden>
-          <h3>Какие данные передать для восстановления</h3>
-          <p>Из полной таблицы соберём пакет для другого компьютера. В него попадут только выбранные строки и парные суммы, а также номера участников, размеры групп и настройки.</p>
+          <h3>Пересчёт модели на другом компьютере</h3>
+          <p>Выберите участников, которых нужно исключить из обучения. Второй компьютер сможет пересчитать модель по файлу .esm.</p>
           <details id="reader-walk">
             <summary>Почему две передачи могут раскрыть больше данных</summary>
-            <p>В MHEALTH исключили № 8. Получатель уже видит вклад № 4. Разрешён только один личный вклад. Выберите, что изменилось перед второй передачей.</p>
+            <p>Пример для формата «Строки и пары». В MHEALTH исключили № 8. Получатель уже видит вклад № 4. Разрешён только один личный вклад. Выберите, что изменилось перед второй передачей.</p>
             <div class="actions">
               <button class="button button--quiet" type="button" id="reader-loss">Потерян файл № 8</button>
               <button class="button button--quiet" type="button" id="reader-stop">Потерян файл № 1</button>
@@ -76,9 +76,18 @@
             <p class="field-help">В примере нет выдачи файлов. История получателя не изменяется.</p>
           </details>
           <form id="reader-form">
+            <fieldset id="reader-kind">
+              <legend>Что получит другой компьютер</legend>
+              <div>
+                <label><input type="radio" name="format" id="reader-total" value="total" checked>
+                  <span>Только общая сумма<small>Без исходных строк. Нужна версия dev39 или новее.</small></span></label>
+                <label><input type="radio" name="format" id="reader-parts" value="parts">
+                  <span>Строки и пары<small>Чтобы получатель сам сверил состав расчёта.</small></span></label>
+              </div>
+            </fieldset>
             <label for="reader-recipient">Код получателя</label>
             <input id="reader-recipient" type="text" maxlength="40" value="team-1" autocomplete="off" spellcheck="false" aria-describedby="reader-hint">
-            <p id="reader-hint" class="field-help">Один код для всех передач одному получателю. Используйте псевдоним. История хранится на этом компьютере. Смена кода или компьютера не учитывает прежние выдачи.</p>
+            <p id="reader-hint" class="field-help">Для одного получателя всегда используйте один код. На новом компьютере сначала добавьте все его старые пакеты.</p>
             <div class="audit-grid">
               <label>Данные<select id="reader-source">
                 <option value="mhealth">Движения · MHEALTH</option>
@@ -93,7 +102,7 @@
               <p>До 6 000 строк. В owner укажите участников 1–8 для обучения и 9–10 для контроля. В class — от двух до 16 классов с единицы без пропусков. Столбцы x1…x32 содержат целые числа от −10 000 до 10 000.</p>
               <button type="button" id="reader-template" class="button button--quiet">Скачать пример CSV</button>
             </div>
-            <p class="field-help">Лимит задаёт, для скольких людей получатель сможет вычислить отдельные суммы из всех учтённых пакетов. Сохраняется самый строгий из выданных лимитов. Например, зная сумму двух людей и строки одного, можно вычислить вклад второго.</p>
+            <p class="field-help">Лимит задаёт, для скольких людей можно вычислить личный вклад из всех пакетов вместе. Действует самый строгий из прежних и нового лимитов.</p>
             <details id="reader-prior">
               <summary>Учесть ранее переданный пакет</summary>
               <p>Выберите тот же набор и код получателя. Добавьте по очереди все ранее переданные файлы, в том числе из старой версии программы. Проверьте источник и SHA-256.</p>
@@ -112,7 +121,7 @@
             </details>
             <div class="actions">
               <button type="submit" id="reader-plan" class="button button--primary">Рассчитать передачу</button>
-              <button type="button" id="reader-example" class="button button--quiet">Пример отказа</button>
+              <button type="button" id="reader-example" class="button button--quiet">Пример отказа для пар</button>
               <button type="reset" class="button button--text">Сбросить</button>
             </div>
           </form>
@@ -120,6 +129,8 @@
           <div id="reader-result" class="gap-result" tabindex="-1" aria-labelledby="reader-title" role="region" hidden>
             <h3 id="reader-title"></h3>
             <p id="reader-reason"></p>
+            <div id="reader-compare" aria-label="Сравнение форматов" role="group"></div>
+            <button type="button" id="reader-instead" class="button button--quiet" hidden>Рассчитать только сумму</button>
             <div id="reader-impact" hidden></div>
             <details id="reader-past"><summary>История получателя</summary><p id="reader-hist"></p>
               <p class="field-help">Журнал хранит отпечатки, номера групп, файлы сумм и ограничения. Строки таблицы и сами пакеты не сохраняются в журнале. Сброс формы его не удаляет. Учтены только скачанные здесь и добавленные вручную пакеты.</p>
@@ -130,7 +141,7 @@
               <details id="reader-details"><summary>Состав пакета и другие варианты</summary>
                 <p id="reader-includes"></p><div id="reader-alternatives"></div>
               </details>
-              <p class="reader-warn">Пакет не зашифрован. Передавайте его только тем, кому разрешён доступ. Контрольную сумму передайте отдельно по доверенному каналу. Старые пакеты не отзываются автоматически.</p>
+              <p class="reader-warn" id="reader-caution">Пакет не зашифрован. Передавайте его только тем, кому разрешён доступ. Контрольную сумму передайте отдельно по доверенному каналу. Старые пакеты не отзываются автоматически.</p>
               <p id="reader-policy" class="field-help">При скачивании пакет учитывается как выданный, даже если загрузка прервётся. Восстановление здесь не записывает выдачу.</p>
               <div id="reader-saved" hidden><p id="reader-count" role="status"></p><code id="reader-digest"></code></div>
               <div class="actions">
@@ -159,6 +170,11 @@
           <div class="gap-arm">
             <h4>Что смог вычислить получатель</h4>
             <p id="reader-exposure"></p>
+          </div>
+          <div id="reader-checked" class="pool-metrics" hidden>
+            <div><span>Полное переобучение</span><strong id="reader-check-rows"></strong><small>Исходная таблица без исключённых</small></div>
+            <div><span>После добавления строк</span><strong id="reader-check-extra"></strong><small>Проверка продолжения обучения</small></div>
+            <div><span>Обе проверки</span><strong>Совпали</strong><small>Суммы и параметры модели</small></div>
           </div>
           <p id="reader-info" class="field-help"></p>
           <div class="actions">

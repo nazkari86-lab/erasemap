@@ -34,6 +34,31 @@ SHA-256 pin. The exact rational-span limit concerns individual statistics
 from one release. It does not cover auxiliary knowledge or repeated releases.
 The two-block advantage disappears under the strict protection setting.
 
+**Repeat recipients (dev38).** Give each recipient one stable alias under
+**Подготовить пакет**. Import previously shared packets, then click
+**Рассчитать передачу**. A preview carries no packet. The server rechecks
+the plan and commits the exposure ledger before download. Use
+**Почему две передачи могут раскрыть больше данных** for three read-only cases.
+See the [study and proof](docs/POOL_RU.md). Reproduce with
+`python3 run.py --verify-pool` in either release or run
+`python -m experiments.run_pool --check benchmark/results/pool-v1.json` and
+`python -m experiments.pool_controls --check benchmark/results/pool-controls-v1.json`
+from the development checkout.
+
+The cumulative bound applies to an immutable training table and one honest
+operator with a complete local ledger (default `~/.erasemap/releases-v1.sqlite3`,
+CLI override `live dashboard --reader-ledger PATH`). Back up this private file and its .id companion
+while the dashboard is closed. It contains aliases as hashes, fingerprints,
+participant indexes and constraints. One CSV source per alias. Reordering
+rows does not reset the training fingerprint. Changing devices, alias or
+ledger can omit exposures. It is not rollback-resistant. Reimport ALL files
+if history is missing. A download attempt counts even on network failure.
+The old file and local preview commands alone cannot prove past consent.
+History-aware alternative plans use the v2 envelope, with no prior packets
+inside. Use dev38 or newer on the receiving side. v1 remains readable.
+Only the file download is registered. Do not transfer other artifacts,
+including locally rebuilt weights, under this guarantee.
+
 In **Машинное забывание → Пары ответов**, compare a refit with a copy that recovered
 old Adam moments, at up to eight responses. In the rounded UCI Hand Postures
 follow-up, the common boundary method detected 3,914 of 4,096 injected faults

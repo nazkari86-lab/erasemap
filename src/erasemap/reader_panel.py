@@ -12,7 +12,7 @@ from typing import Any
 
 from erasemap.pair_archive import Ring
 from erasemap.pair_data import Dataset, custom, public
-from erasemap.reader_packet import MAX_PACKET, SCHEMA, pin, publish, request
+from erasemap.reader_packet import MAX_PACKET, SCHEMA, Request, pin, publish, request
 from erasemap.reader_plan import frontier, select
 
 FIELDS = ("dataset", "csv", "drop", "lost", "blocked", "protect", "cap")
@@ -26,8 +26,8 @@ def _group(ids: Ring, field: str) -> Ring:
     return group
 
 
-def preview(data: Dataset, fields: dict[str, str]) -> dict[str, Any]:
-    q = request(
+def query(data: Dataset, fields: dict[str, str]) -> Request:
+    return request(
         data,
         _group(data.ids, fields["drop"]),
         _group(tuple(range(1, 9)), fields["lost"]),
@@ -35,6 +35,10 @@ def preview(data: Dataset, fields: dict[str, str]) -> dict[str, Any]:
         fields["protect"] == "1",
         int(fields["cap"]),
     )
+
+
+def preview(data: Dataset, fields: dict[str, str], *, emit: bool = True) -> dict[str, Any]:
+    q = query(data, fields)
     options = q.options()
     fast = select(options, 8)
     chosen = select(options, q.cap)
@@ -66,13 +70,13 @@ def preview(data: Dataset, fields: dict[str, str]) -> dict[str, Any]:
         retained=sum(v for i, v in enumerate(q.counts) if i not in q.drop),
         order=q.names(q.order),
     )
-    if chosen:
+    if chosen and emit:
         data_bytes = publish(q, data)
         result.update(packet=data_bytes.decode("ascii"), digest=pin(data_bytes))
     return result
 
 
-def prepare(fields: dict[str, str]) -> dict[str, Any]:
+def load(fields: dict[str, str]) -> Dataset:
     if (
         set(fields) != set(FIELDS)
         or fields["protect"] not in ("0", "1")
@@ -81,8 +85,11 @@ def prepare(fields: dict[str, str]) -> dict[str, Any]:
         or (fields["dataset"] == "csv") != bool(fields["csv"])
     ):
         raise ValueError("Bad preparation request")
-    data = custom(fields["csv"]) if fields["csv"] else public(fields["dataset"])
-    return preview(data, fields)
+    return custom(fields["csv"]) if fields["csv"] else public(fields["dataset"])
+
+
+def prepare(fields: dict[str, str]) -> dict[str, Any]:
+    return preview(load(fields), fields)
 
 
 def receive(fields: dict[str, str]) -> dict[str, Any]:

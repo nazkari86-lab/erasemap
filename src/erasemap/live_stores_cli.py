@@ -16,7 +16,14 @@ from threading import Lock
 from typing import BinaryIO
 from urllib.parse import urlencode
 
-from erasemap import consensus_replay, gap_replay, live_gap, pair_replay, reader_panel
+from erasemap import (
+    consensus_replay,
+    gap_replay,
+    live_gap,
+    pair_replay,
+    reader_ledger,
+    reader_panel,
+)
 from erasemap.adam_study import run_adam
 from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
@@ -71,6 +78,7 @@ def add_live_stores_command(
     dashboard.add_argument("--population-demo", action="store_true")
     dashboard.add_argument("--demo-archives", type=Path)
     dashboard.add_argument("--audit-config", type=Path)
+    dashboard.add_argument("--reader-ledger", type=Path, help="local recovery disclosure ledger")
     dashboard.add_argument("--comparison-kit", type=Path, help=argparse.SUPPRESS)
     group.set_defaults(handler=run_live_stores)
 
@@ -134,6 +142,7 @@ def _serve(
     if not 0 <= args.port <= 65535:
         raise ValueError("Dashboard port must be between 0 and 65535.")
 
+    ledger = reader_ledger.Ledger(getattr(args, "reader_ledger", None))
     write_lock = Lock()
     comparison_lock = Lock()
     example: Example | None = None
@@ -170,7 +179,11 @@ def _serve(
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
             "/api/repair": pair_replay.FIELDS,
-            "/api/reader-prepare": reader_panel.FIELDS,
+            "/api/reader-prepare": reader_ledger.PREVIEW,
+            "/api/reader-issue": reader_ledger.ISSUE,
+            "/api/reader-local": reader_ledger.ISSUE,
+            "/api/reader-import": reader_ledger.IMPORT,
+            "/api/reader-example": reader_ledger.SAMPLE,
             "/api/reader-open": reader_panel.OPEN,
             "/api/consensus": consensus_replay.FIELDS,
             "/api/gap": gap_replay.FIELDS,
@@ -191,6 +204,7 @@ def _serve(
     )
     guarded_routes.update(
         (*panel_routes, "/api/repair", "/api/reader-prepare", "/api/reader-open",
+         "/api/reader-issue", "/api/reader-example", "/api/reader-local", "/api/reader-import",
          "/api/consensus", "/api/gap", "/api/step-check", "/api/step-policy",
          "/api/labels", "/api/adam",
          "/api/missing", "/api/audit-restore-model",
@@ -225,17 +239,23 @@ def _serve(
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
         nonlocal example
-        if target in ("/api/reader-prepare", "/api/reader-open"):
+        if target.startswith("/api/reader-"):
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Дождитесь завершения предыдущего расчёта.")
             try:
                 if target == "/api/reader-open":
                     return reader_panel.receive(arguments)
-                return reader_panel.prepare(arguments)
-            except (ValueError, OSError, EOFError, csv.Error, subprocess.TimeoutExpired) as error:
+                return ledger.handle(target.removeprefix("/api/reader-"), arguments)
+            except reader_ledger.Changed as error:
+                raise StoreError("История, таблица или параметры изменились. Проверьте "
+                                 "исходную таблицу и заново рассчитайте план.") from error
+            except (reader_ledger.LedgerError, sqlite3.Error, OSError) as error:
+                raise StoreError("История выдач недоступна. Проверьте файл журнала и "
+                                 "права доступа. Выдача остановлена.") from error
+            except (ValueError, EOFError, csv.Error, subprocess.TimeoutExpired) as error:
                 raise StoreError(
                     "Проверьте файл, SHA-256 и установленную версию программы."
-                    if target == "/api/reader-open"
+                    if target in ("/api/reader-open", "/api/reader-import")
                     else "Проверьте параметры, номера участников и формат исходной таблицы."
                 ) from error
             finally:
@@ -627,6 +647,9 @@ def _serve(
         body_limits={
             "/api/repair": 1_600_000,
             "/api/reader-prepare": 1_600_000,
+            "/api/reader-issue": 1_600_000,
+            "/api/reader-local": 1_600_000,
+            "/api/reader-import": 2_440_000,
             "/api/reader-open": 820_000,
             **dict.fromkeys(panel_routes, 128 * 1024),
             "/api/audit-probe-set": 1024 * 1024,

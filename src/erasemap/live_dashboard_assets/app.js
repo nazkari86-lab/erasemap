@@ -122,7 +122,7 @@ async function request(action, body) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(errors[data.error] ??
-    ((action.startsWith('audit-') || ['reader-open', 'reader-prepare', 'repair', 'consensus', 'stream', 'resilience', 'catchup', 'restricted', 'missing', 'labels', 'step-check', 'gap', 'adam', 'isolated-replay', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
+    ((action.startsWith('audit-') || action.startsWith('reader-') || ['repair', 'consensus', 'stream', 'resilience', 'catchup', 'restricted', 'missing', 'labels', 'step-check', 'gap', 'adam', 'isolated-replay', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
       response.status === 409 ? data.error : null) ??
     'Операция не завершилась. Повторите проверку.');
   return data;

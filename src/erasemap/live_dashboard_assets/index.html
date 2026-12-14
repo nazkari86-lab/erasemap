@@ -64,11 +64,26 @@
         <div id="reader-create" hidden>
           <h3>Какие данные передать для восстановления</h3>
           <p>Из полной таблицы соберём пакет для другого компьютера. В него попадут только выбранные строки и парные суммы, а также номера участников, размеры групп и настройки.</p>
+          <details id="reader-walk">
+            <summary>Почему две передачи могут раскрыть больше данных</summary>
+            <p>В MHEALTH исключили № 8. Получатель уже видит вклад № 4. Разрешён только один личный вклад. Выберите, что изменилось перед второй передачей.</p>
+            <div class="actions">
+              <button class="button button--quiet" type="button" id="reader-loss">Потерян файл № 8</button>
+              <button class="button button--quiet" type="button" id="reader-stop">Потерян файл № 1</button>
+              <button class="button button--quiet" type="button" id="reader-delete">Исключили ещё № 2</button>
+            </div>
+            <div id="reader-lesson" tabindex="-1" role="status" hidden></div>
+            <p class="field-help">В примере нет выдачи файлов. История получателя не изменяется.</p>
+          </details>
           <form id="reader-form">
+            <label for="reader-recipient">Код получателя</label>
+            <input id="reader-recipient" type="text" maxlength="40" value="team-1" autocomplete="off" spellcheck="false" aria-describedby="reader-hint">
+            <p id="reader-hint" class="field-help">Один код для всех передач одному получателю. Используйте псевдоним. История хранится на этом компьютере. Смена кода или компьютера не учитывает прежние выдачи.</p>
             <div class="audit-grid">
               <label>Данные<select id="reader-source">
                 <option value="mhealth">Движения · MHEALTH</option>
                 <option value="har">Смартфон · HAR</option>
+                <option value="emg">Жесты · EMG</option>
                 <option value="csv">Свой CSV</option>
               </select></label>
               <label>Лимит раскрытия<select id="reader-cap"></select></label>
@@ -78,7 +93,15 @@
               <p>До 6 000 строк. В owner укажите участников 1–8 для обучения и 9–10 для контроля. В class — от двух до 16 классов с единицы без пропусков. Столбцы x1…x32 содержат целые числа от −10 000 до 10 000.</p>
               <button type="button" id="reader-template" class="button button--quiet">Скачать пример CSV</button>
             </div>
-            <p class="field-help">Лимит задаёт, для скольких людей получатель сможет вычислить отдельные суммы из этого пакета. Например, зная сумму двух людей и строки одного, можно вычислить вклад второго.</p>
+            <p class="field-help">Лимит задаёт, для скольких людей получатель сможет вычислить отдельные суммы из всех учтённых пакетов. Сохраняется самый строгий из выданных лимитов. Например, зная сумму двух людей и строки одного, можно вычислить вклад второго.</p>
+            <details id="reader-prior">
+              <summary>Учесть ранее переданный пакет</summary>
+              <p>Выберите тот же набор и код получателя. Добавьте по очереди все ранее переданные файлы, в том числе из старой версии программы. Проверьте источник и SHA-256.</p>
+              <label>Старый пакет .esm<input type="file" id="reader-old" accept=".esm"></label>
+              <label>SHA-256 старого пакета<input type="text" id="reader-hash" maxlength="64" autocomplete="off" spellcheck="false"></label>
+              <button type="button" id="reader-register" class="button button--quiet">Добавить в историю</button>
+              <p id="reader-added" tabindex="-1" role="status" hidden></p>
+            </details>
             <fieldset><legend>Исключить из модели</legend><div id="reader-drop"></div></fieldset>
             <details id="reader-availability">
               <summary>Недоступные строки и файлы</summary>
@@ -88,7 +111,7 @@
               <p id="reader-map" class="field-help"></p>
             </details>
             <div class="actions">
-              <button type="submit" id="reader-plan" class="button button--primary">Подготовить пакет</button>
+              <button type="submit" id="reader-plan" class="button button--primary">Рассчитать передачу</button>
               <button type="button" id="reader-example" class="button button--quiet">Пример отказа</button>
               <button type="reset" class="button button--text">Сбросить</button>
             </div>
@@ -97,6 +120,10 @@
           <div id="reader-result" class="gap-result" tabindex="-1" aria-labelledby="reader-title" role="region" hidden>
             <h3 id="reader-title"></h3>
             <p id="reader-reason"></p>
+            <div id="reader-impact" hidden></div>
+            <details id="reader-past"><summary>История получателя</summary><p id="reader-hist"></p>
+              <p class="field-help">Журнал хранит отпечатки, номера групп, файлы сумм и ограничения. Строки таблицы и сами пакеты не сохраняются в журнале. Сброс формы его не удаляет. Учтены только скачанные здесь и добавленные вручную пакеты.</p>
+            </details>
             <div id="reader-options"></div>
             <p id="reader-order" class="field-help"></p>
             <div id="reader-ready" hidden>
@@ -104,11 +131,12 @@
                 <p id="reader-includes"></p><div id="reader-alternatives"></div>
               </details>
               <p class="reader-warn">Пакет не зашифрован. Передавайте его только тем, кому разрешён доступ. Контрольную сумму передайте отдельно по доверенному каналу. Старые пакеты не отзываются автоматически.</p>
-              <p>SHA-256</p><code id="reader-digest"></code>
+              <p id="reader-policy" class="field-help">При скачивании пакет учитывается как выданный, даже если загрузка прервётся. Восстановление здесь не записывает выдачу.</p>
+              <div id="reader-saved" hidden><p id="reader-count" role="status"></p><code id="reader-digest"></code></div>
               <div class="actions">
                 <button id="reader-now" class="button button--primary">Восстановить здесь</button>
                 <button id="reader-download" class="button button--quiet">Скачать пакет</button>
-                <button id="reader-copy" class="button button--text">Скопировать SHA-256</button>
+                <button hidden id="reader-copy" class="button button--text">Скопировать SHA-256</button>
               </div>
               <p role="status" id="reader-copied"></p>
             </div>

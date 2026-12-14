@@ -6,13 +6,17 @@
   const fmt=n=>n.toLocaleString('ru-RU');
   const tabs={demo:'comparison',make:'create',receive:'open'};
   const selected=id=>[...el(id).querySelectorAll('input:checked')].map(n=>n.value).join(',');
-  let bundle, received;
+  let bundle, received, prepared;
   function forgetOutput() {
     received=null;
     el('output').hidden=el('invalid').hidden=true;
     for(const k of ['summary','exposure','info']) el(k).textContent='';
   }
   function clear() {
+    prepared=null;
+    el('added').hidden=el('saved').hidden=el('copy').hidden=true;
+    el('added').textContent='';
+    el('download').textContent='Скачать пакет';
     bundle=null;
     el('digest').textContent=el('copied').textContent='';
     el('result').hidden=el('error').hidden=el('ready').hidden=true;
@@ -70,8 +74,12 @@
   el('source').addEventListener('change',init);
   el('drop').addEventListener('change',synchronize);
   form.addEventListener('reset',()=>{
+    const who=el('recipient').value;
+    el('recipient').defaultValue=who;
     el('source').value='mhealth';
-    el('availability').open=false;
+    el('availability').open=el('prior').open=false;
+    el('lesson').hidden=true;
+    el('walk').open=false;
     init();
     clear();
   });
@@ -88,8 +96,16 @@
   }
   function display(r) {
     const blocked=r.status!=='READY';
+    renderHistory(r.history);
+    el('impact').hidden=!r.history.count;
+    if(r.history.count)metrics(el('impact'),r.history.exposed,r.standalone?r.naive:null,blocked?null:r.pooled);
+    el('past').open=false;
     const lead={
-      READY:'Пакет готов',
+      READY:r.adjusted?'Подобран другой состав пакета':'Пакет можно передать',
+      REINSTATE:'Нельзя вернуть исключённого участника',
+      ALREADY:'Прежние выдачи уже нарушают новое условие',
+      DIFFERENCE:'Разность двух сумм раскроет вклад участника',
+      PROTECTED:'Вместе пакеты раскроют защищённые данные',
       BLOCKED:'Передача раскрыла бы защищённые суммы',
       UNAVAILABLE:'Данных недостаточно для восстановления',
       LIMIT:'Заданного лимита недостаточно'
@@ -97,17 +113,22 @@
     el('title').textContent=lead[r.status];
     el('result').classList.toggle('stop',blocked);
     if(blocked) {
-      el('reason').textContent=(r.status==='LIMIT'?
-        'Минимальное число раскрываемых вкладов — '+r.minimum+'. Лимит — '+r.cap+'.':
-        r.status==='BLOCKED'?'С доступными файлами можно было бы вычислить отдельные суммы людей, чьи строки закрыты.':
-        'При этих потерях разрешённые суммы и строки не покрывают всех оставшихся участников.')+
-        ' Пакет не создан. Ограничения сохранены.';
+      const why={
+        LIMIT:'Для этого варианта нужно раскрыть минимум '+r.minimum+' личных вкладов. Действующий лимит — '+r.limit+'.',
+        REINSTATE:'Сохраните исключения предыдущих выдач — '+names(r.history.excluded)+'.',
+        DIFFERENCE:'Если убрать ещё одного человека, получатель вычтет новую сумму из старой и узнает его вклад. Другой выбор пар это не исправит.',
+        ALREADY:'По предыдущим пакетам можно вычислить вклады участников '+names(r.history.exposed)+'. Эти файлы нельзя отозвать через панель.',
+        PROTECTED:'Нет варианта, который сохранит все ограничения прежних передач и новые запреты.',
+        BLOCKED:'Можно было бы вычислить суммы тех, чьи строки закрыты.',
+        UNAVAILABLE:'При этих потерях разрешённые суммы и строки не покрывают всех оставшихся участников.'
+      };
+      el('reason').textContent=why[r.status]+' Выдача остановлена.';
     } else {
       const a=r.plan;
       el('reason').textContent='Исключены из обучения '+names(r.excluded)+'. Из '+fmt(r.retained)+
         ' оставшихся строк достаточно прочитать '+fmt(a.read)+'. Число парных сумм — '+a.files.length+
         '. Можно вычислить отдельные вклады участников '+names(a.exposed)+'.';
-      el('digest').textContent=r.digest;
+      if(r.history.count)el('reason').textContent='В новом пакете '+fmt(a.read)+' строк. Лимит — '+r.limit+'. Ниже показано, для скольких людей можно вычислить личный вклад.';
       el('includes').textContent='Строки участников — '+names(a.raw)+'. Файлы сумм — '+names(a.files)+
         '. Вычитаемые вклады — '+names(a.subtract)+'.';
       el('alternatives').replaceChildren(...r.possible.map(([visible,rows,n])=>
@@ -142,7 +163,8 @@
     clear();
     const n=el('drop').querySelectorAll('input:checked').length;
     if(n<1||n>3)return error('error','Исключите от одного до трёх участников.');
-    const args={dataset:el('source').value,csv:'',drop:selected('drop'),lost:selected('lost'),
+    if(!validRecipient())return;
+    const args={recipient:el('recipient').value.trim(),dataset:el('source').value,csv:'',drop:selected('drop'),lost:selected('lost'),
       blocked:selected('block'),protect:el('protect').checked?'1':'0',cap:el('cap').value};
     const file=el('file').files[0];
     if(args.dataset==='csv'&&(!file||!file.size||file.size>1500000))
@@ -150,11 +172,14 @@
     perform('Выбираем допустимые файлы…',async()=>{
       if(args.dataset==='csv')args.csv=await file.text();
       bundle=await request('reader-prepare',args);
+      prepared={...args,revision:bundle.revision};
       display(bundle);
     },'error');
   });
   el('example').addEventListener('click',()=>{
+    const who=el('recipient').value;
     form.reset();
+    el('recipient').value=who;
     for(const id of ['drop','block']) for(const n of el(id).querySelectorAll('input'))
       n.checked=(id==='drop'?['1','3']:['5','8']).includes(n.value);
     synchronize();
@@ -162,13 +187,84 @@
     el('availability').open=true;
     form.requestSubmit();
   });
+  function validRecipient(){
+    if(/^[a-zа-яё0-9][a-zа-яё0-9_-]{0,39}$/iu.test(el('recipient').value.trim()))return true;
+    error('error','Введите код получателя из букв русского или латинского алфавита и цифр, без пробелов. Допустимы дефис и подчёркивание внутри кода.');
+    return false;
+  }
+  function renderHistory(h){
+    el('hist').textContent=h.count?'Учтено пакетов — '+h.count+'. Лимит раскрытия — '+h.limit+
+      '. Из обучения исключены '+names(h.excluded)+'. Вычислимы вклады — '+names(h.exposed)+
+      '. Открыты строки — '+names(h.raw)+'. Номера файлов сумм — '+names(h.files)+'.':
+      'В журнале пока нет выдач для этого получателя и таблицы. Если вы уже передавали данные, сначала добавьте старые пакеты.';
+  }
+  function metrics(target,before,naive,after){
+    target.replaceChildren();
+    for(const [heading,owners] of [['До выдачи',before],['Без учёта истории',naive],['С учётом истории',after]]){
+      const box=element('div','');
+      box.append(element('span',heading),element('strong',owners?String(owners.length):'Отказ'),
+        element('small',owners?names(owners):'Нет выдачи'));
+      target.append(box);
+    }
+  }
+  for(const [id,key] of [['loss','lost'],['delete','delete'],['stop','stopped']]){
+    el(id).addEventListener('click',()=>perform('Проверяем вторую передачу…',async()=>{
+      const d=await request('reader-example',{case:key}),target=el('lesson');
+      const title={lost:'Три дополнительные строки сохраняют лимит',delete:'Разность выдаёт вклад № 2',stopped:'Нельзя удержать лимит в один вклад'};
+      const note={lost:'Вместо 343 строк участника № 1 программа берёт 346 строк участника № 4 и другие пары. В обоих случаях получается одна и та же модель. Получатель по-прежнему видит только вклад № 4.',
+        delete:'Из предыдущей общей суммы можно вычесть новую и получить вклад № 2. Выдача остановлена.',
+        stopped:'Теперь недоступна нужная пара. Все допустимые варианты открыли бы больше одного вклада. Второй пакет не выдаётся.'};
+      const table=element('div','');
+      table.className='pool-metrics';
+      metrics(table,d.before,d.naive,d.status==='READY'?d.after:null);
+      target.replaceChildren(element('h4',title[key]),element('p','Число вычислимых личных вкладов'),table,element('p',note[key]));
+      target.hidden=false;
+      target.focus();
+    },'error'));
+  }
+  el('register').addEventListener('click',()=>{
+    clear();
+    if(!validRecipient())return;
+    const file=el('old').files[0], digest=el('hash').value.trim().toLowerCase();
+    if(!file||!file.size||file.size>800000||!/^[a-f0-9]{64}$/.test(digest))
+      return error('error','Укажите пакет .esm до 800 КБ и все 64 символа SHA-256.');
+    perform('Сверяем старую выдачу…',async()=>{
+      const dataset=el('source').value;
+      const csvFile=el('file').files[0];
+      if(dataset==='csv'&&(!csvFile||!csvFile.size||csvFile.size>1500000))
+        throw new Error('Сначала выберите исходную таблицу до 1,5 МБ.');
+      const csv=dataset==='csv'?await csvFile.text():'';
+      const packet=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+      const obj=await request('reader-import',{dataset,csv,recipient:el('recipient').value.trim(),packet,digest});
+      const msg=el('added');
+      msg.textContent=(obj.duplicate?'Файл уже был учтён. ':'Выдача добавлена. ')+
+        'Всего пакетов — '+obj.history.count+'. Можно вычислить вклады — '+names(obj.history.exposed)+'. '+
+        (obj.violation?'История нарушает ограничения. Новая выдача остановлена.':'Пересчитайте план.');
+      msg.classList.toggle('reader-warn',obj.violation);
+      el('old').value=el('hash').value='';
+      msg.hidden=false;
+      msg.focus();
+    },'error');
+  });
   el('download').addEventListener('click',()=>{
-    if(!bundle?.packet)return;
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([bundle.packet],{type:'application/octet-stream'}));
-    a.download='EraSeMap-'+bundle.digest.slice(0,12)+'.esm';
-    a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    if(!prepared||!bundle?.plan)return;
+    perform('Проверяем историю и записываем выдачу…',async()=>{
+      let result;
+      try { result=await request('reader-issue',prepared); }
+      catch(err){clear();throw err;}
+      prepared.revision=result.revision;
+      bundle.digest=result.digest;
+      renderHistory(result.history);
+      el('count').textContent=(result.duplicate?'Этот пакет уже учтён. ':'Выдача учтена. ')+'Отдельно передайте SHA-256';
+      el('digest').textContent=result.digest;
+      el('download').textContent='Скачать ещё раз';
+      el('saved').hidden=el('copy').hidden=false;
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([result.packet],{type:'application/octet-stream'}));
+      a.download='EraSeMap-'+result.digest.slice(0,12)+'.esm';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    },'error');
   });
   el('copy').addEventListener('click',async()=>{
     if(!bundle?.digest)return;
@@ -179,23 +275,25 @@
       el('copied').textContent='Выделите и скопируйте SHA-256 над кнопками.';
     }
   });
-  async function restore(packet,digest) {
-    const answer=await request('reader-open',{packet,digest});
+  function restore(answer) {
     received=answer;
     const p=answer.plan;
     el('summary').textContent='Исключены участники '+names(answer.excluded)+'. В обучении осталось строк — '+
       fmt(answer.retained)+'. В расчёт переданы строки участников '+names(p.raw)+' и файлы '+names(p.files)+'.';
     el('exposure').textContent=p.exposed.length?'Отдельные суммы участников '+names(p.exposed)+
       '. Непосредственно прочитано строк — '+fmt(p.read)+'.':'Из переданных парных сумм нельзя линейно выделить вклад одного участника.';
-    el('info').textContent='Контрольная сумма совпала. Получатель проверил состав пакета и рассчитал модель в отдельном процессе. Эталон для сравнения не использовался.';
+    el('info').textContent='Получатель сверил SHA-256, проверил состав пакета и рассчитал модель в отдельном процессе. Эталон для сравнения не использовался.';
     el('output').hidden=false;
     el('output').focus();
     el('output').scrollIntoView({block:'start'});
   }
   el('now').addEventListener('click',()=>{
-    if(!bundle?.packet)return;
+    if(!prepared||!bundle?.plan)return;
     forgetOutput();
-    perform('Восстанавливаем по пакету…',()=>restore(bundle.packet,bundle.digest),'error');
+    perform('Восстанавливаем по пакету…',async()=>{
+      try { restore(await request('reader-local',prepared)); }
+      catch(err){ clear();throw err; }
+    },'error');
   });
   incoming.addEventListener('submit',evt=>{
     evt.preventDefault();
@@ -208,7 +306,7 @@
       const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(packet))),
         x=>x.toString(16).padStart(2,'0')).join('');
       if(actual!==digest)throw new Error('SHA-256 не совпала. Восстановление остановлено.');
-      await restore(packet,digest);
+      restore(await request('reader-open',{packet,digest}));
     },'invalid');
   });
   el('report').addEventListener('click',()=>{

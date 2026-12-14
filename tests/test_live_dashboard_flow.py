@@ -72,7 +72,15 @@ def session(
         return result
 
     monkeypatch.setattr(live, "serve_dashboard", record)
-    args = ["live", "--config", str(source), "dashboard", "--enable-delete"]
+    args = [
+        "live",
+        "--config",
+        str(source),
+        "dashboard",
+        "--enable-delete",
+        "--reader-ledger",
+        str(source.parent / "ledger.db"),
+    ]
     if demo:
         args.extend(["--population-demo", "--demo-archives", str(source.parent)])
     if kit:
@@ -469,16 +477,43 @@ def test_partial_log_and_gap_endpoints(monkeypatch, source):
                       scope="gap", budget="8", change="0")
         hand = dict(seed="2309", user="0", first="1", second="3", source="stale",
                     scope="complete", steps="2", change="0")
-        repair = dict(dataset="mhealth", excluded="1", fault="hidden", policy="cycle",
-                      loss="0", csv="")
+        repair = dict(
+            dataset="mhealth", excluded="1", fault="hidden", policy="cycle", loss="0", csv=""
+        )
         api("repair", 403, headers={"Origin": "https://invalid.example"}, **repair)
         api("repair", 409, **dict(repair, excluded="9"))
         assert api("repair", **repair)["continued"]["changed"] == 3
-        reader = dict(dataset="mhealth", csv="", drop="5", blocked="", lost="",
-                      cap="1", protect="1")
+        reader = dict(
+            recipient="a",
+            dataset="mhealth",
+            csv="",
+            drop="5",
+            blocked="",
+            lost="",
+            cap="1",
+            protect="1",
+        )
         api("reader-prepare", 403, headers={"Origin": "https://invalid.example"}, **reader)
-        result = api("reader-prepare", **reader)
-        assert result["plan"]["read"] == 343
+        calc = api("reader-prepare", **reader)
+        assert "packet" not in calc and not calc["history"]["count"]
+        issuance = dict(reader, revision=calc["revision"])
+        for action in ("issue", "local", "example", "import"):
+            api("reader-" + action, 403, headers={"Origin": "https://invalid.example"})
+        assert api("reader-example", case="lost")["after"] == [4]
+        assert api("reader-local", **issuance)["retained"] == 2359
+        result = api("reader-issue", **issuance)
+        api("reader-issue", 409, **issuance)
+        assert result["history"]["count"] == 1
+        imported = api(
+            "reader-import",
+            dataset="mhealth",
+            csv="",
+            recipient="b",
+            packet=result["packet"],
+            digest=result["digest"],
+        )
+        assert imported["history"]["exposed"] == [1]
+        assert calc["plan"]["read"] == 343
         args = {k: result[k] for k in ("packet", "digest")}
         api("reader-open", 403, headers={"Origin": "https://invalid.example"}, **args)
         api("reader-open", 409, **dict(args, digest="0" * 64))

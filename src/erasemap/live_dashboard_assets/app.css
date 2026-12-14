@@ -847,3 +847,27 @@ dialog input {
 @media(max-width:670px){#reader-options {grid-template-columns:1fr;gap:.2rem}#reader-switch button{width:auto;text-align:left}}
 #repair-check .actions {display:flex;gap:.55rem;flex-wrap:wrap;margin:1rem 0 .5rem}
 #reader-switch button:focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+#reader-recipient,#reader-prior input {display:block;box-sizing:border-box;margin:.35rem 0 .7rem;max-width:100%;width:100%;min-height:44px}
+#reader-recipient {max-width:23rem}
+#reader-walk,#reader-prior {margin:1rem 0}
+#reader-walk {padding:.75rem 1rem;background:var(--soft);border-radius:.6rem}
+#reader-walk h4 {font-size:1.13rem;margin:.85rem 0 .45rem}
+#reader-lesson:focus-visible,#reader-added:focus-visible{outline:2px solid var(--forest);outline-offset:4px}
+#reader-added,#reader-count,#reader-policy {margin:.6rem 0}
+#reader-past {margin:.65rem 0 1rem}
+#reader-impact,.pool-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:.85rem 0}
+#reader-impact>div,.pool-metrics>div {display:grid;align-content:start;gap:.25rem;border-top:2px solid var(--line);padding-top:.5rem;min-width:0}
+#reader-impact strong,.pool-metrics strong {font-size:1.55rem;line-height:1.25}
+#reader-impact>div:last-child,.pool-metrics>div:last-child {color:var(--forest);border-color:currentColor}
+#reader-impact>div:nth-child(2),.pool-metrics>div:nth-child(2){color:#813514}
+#reader-impact span,.pool-metrics span {font-size:.9rem}
+#reader-impact small,.pool-metrics small {font-size:.91rem;overflow-wrap:anywhere}
+#reader-form #reader-recipient,#reader-prior input[type=text] {font:inherit;padding:.5rem .6rem;background:#fff;border:1px solid #819b90;border-radius:.45rem}
+#reader-form details summary,#reader-walk summary,#reader-past summary{cursor:pointer;line-height:1.45}
+@media(max-width:630px){
+ #reader-impact,.pool-metrics{grid-template-columns:1fr;gap:.6rem}
+ #reader-impact>div,.pool-metrics>div{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.1rem .5rem}
+ #reader-impact small,.pool-metrics small{grid-column:1/-1}
+ #reader-impact strong,.pool-metrics strong{font-size:1.24rem}
+ #reader-walk{padding:.7rem}
+}

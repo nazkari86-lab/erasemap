@@ -88,3 +88,11 @@ The derived table in `src/erasemap/mhealth-v1.csv.gz` uses acceleration only.
 `scripts/prepare_mhealth.py` removes unlabeled samples, extracts non-overlapping
 100-sample windows within activities, summarizes nine axes with three statistics,
 applies tanh scaling and rounds to fixed-point integers. No endorsement is implied.
+
+## EMG recovery example
+
+N. Krilova, I. Kastalskiy, V. Kazantsev, V.A. Makarov and S. Lobov (2018).
+[UCI EMG Data for Gestures](https://doi.org/10.24432/C5ZP5C), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+See the packaged EMG_NOTICE.md for feature preparation. For the repeated release
+study only, divide the fixed-point inputs by four and round to nearest, ties to
+even. Owners 1-8 train, owners 9-10 held out. No endorsement is implied.

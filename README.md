@@ -62,6 +62,14 @@ The [access study](docs/RESTRICTED_RU.md) documents the checks, individual timin
 conditions, counterexamples and offline commands. This study uses the bundled MLP.
 The separate Qdrant and custom model tests observe external service responses.
 
+If some permitted training files are also unavailable, choose **Машинное забывание →
+Если часть данных потеряна**. Try two missing sessions or an unreachable target.
+The [missing-input study](docs/MISSING_RU.md) checks 115,758 planning cases and
+executes 480 selected recoveries and refusals. Pooling sources helped in 18 of
+36,092 two-file patterns after excluding seed repetitions, all in one HAR schedule.
+The offline kit can run the selected example in separate read-only Linux processes.
+Use the console instructions in the study to repeat all 16 isolated targets.
+
 ## Run a local example
 
 Run the example from the repository root with Python 3.11 or newer.

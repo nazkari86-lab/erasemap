@@ -12,6 +12,7 @@
   <script src="/onnx.js" defer></script>
   <script src="/continuation.js" defer></script>
   <script src="/stream.js" defer></script>
+  <script src="/missing.js" defer></script>
 </head>
 <body class="live-panel">
   <a class="skip-link" href="#main">К рабочей области</a>
@@ -41,6 +42,52 @@
       <div id="unlearning-choice" role="group" aria-label="Режим проверки">
         <button type="button" id="single-mode" aria-pressed="true" aria-controls="single-check">Одно удаление</button>
         <button type="button" id="stream-mode" aria-pressed="false" aria-controls="stream-check">Серия из 5 удалений</button>
+        <button type="button" id="missing-mode" aria-pressed="false" aria-controls="missing-check">Если часть данных потеряна</button>
+      </div>
+      <div id="missing-check" hidden>
+        <p>Пять участников удалили свои записи. Теперь пропали файлы других участников, чьи данные разрешено использовать. Можно ли вернуть точную модель?</p>
+        <form id="loss-form">
+          <div class="audit-grid">
+            <label>Набор данных<select id="loss-data">
+              <option value="har">Движения · UCI HAR</option>
+              <option value="emg">Жесты рук · UCI EMG</option>
+            </select></label>
+            <label>Кто удалил записи<select id="loss-order"></select></label>
+          </div>
+          <div id="loss-options" class="audit-grid">
+            <label>Какой файл пропал<select id="loss-first">
+              <option value="example">Пример с восстановлением</option>
+              <option value="unreachable">Пример с отказом</option>
+            </select></label>
+            <label id="loss-other" hidden>Второй файл<select id="loss-second"></select></label>
+          </div>
+          <p class="field-help">Выберите один или два сеанса из списка или начните с готового примера. Опыт на открытых данных, без подключения к вашей модели.</p>
+          <div class="report-actions">
+            <button class="button button--primary" id="loss-run" type="submit">Проверить восстановление</button>
+            <button class="button button--quiet" id="loss-isolate" type="button" aria-describedby="loss-docker" hidden>Повторить в Docker</button>
+          </div>
+          <p class="field-help" id="loss-docker" hidden>Отдельный процесс без сети получает только нужные файлы. Нужен запущенный Docker. При первом запуске комплект загрузит образ Python с диска.</p>
+        </form>
+        <p id="loss-status" role="status" hidden></p>
+        <section id="loss-result" tabindex="-1" aria-labelledby="loss-title" hidden>
+          <p id="loss-context" class="field-help"></p>
+          <div id="loss-summary">
+            <h3 id="loss-title"></h3>
+            <p id="loss-reason"></p>
+          </div>
+          <h3 id="loss-table-title">Каких копий хватило</h3>
+          <table id="loss-table" class="ledger" aria-labelledby="loss-table-title">
+            <thead><tr><th scope="col">Доступно</th><th scope="col">Результат</th><th scope="col">Шаги обучения</th></tr></thead>
+            <tbody id="loss-rows"></tbody>
+          </table>
+          <p id="loss-detail"></p>
+          <p id="loss-controls"></p>
+          <p id="loss-note" class="field-help"></p>
+          <div class="report-actions">
+            <button id="loss-save" type="button" class="button button--quiet">Скачать проверку</button>
+            <button id="loss-print" type="button" class="button button--quiet">Печать результата / PDF</button>
+          </div>
+        </section>
       </div>
       <div id="single-check">
       <p>Проверьте, как удаление и восстановление из копии изменят ответы нейросети и линейной модели при следующем обучении.</p>

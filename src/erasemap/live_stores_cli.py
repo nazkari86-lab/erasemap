@@ -35,6 +35,7 @@ from erasemap.live_stores import (
     preview,
     valid_subject,
 )
+from erasemap.missing_study import panel_trial
 from erasemap.neural_state import SEEDS
 from erasemap.recovery_comparison import sqlite_comparison
 from erasemap.resilience_study import run_resilience
@@ -157,6 +158,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/missing": ("dataset", "start", "first", "second"),
             "/api/restricted": ("dataset", "seed", "start", "source", "target"),
             "/api/catchup": ("dataset", "seed", "start"),
             "/api/resilience": ("dataset", "seed", "start"),
@@ -168,9 +170,12 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/audit-restore-model", "/api/continuation",
+        (*panel_routes, "/api/missing", "/api/audit-restore-model", "/api/continuation",
          "/api/training", "/api/stream", "/api/resilience", "/api/catchup", "/api/restricted")
     )
+    if comparison_kit and (comparison_kit / "scripts/verify_isolation.py").is_file():
+        routes["/api/isolated-replay"] = ()
+        guarded_routes.add("/api/isolated-replay")
     if demo:
         routes.update(
             {
@@ -195,6 +200,40 @@ def _serve(
             guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
+        if target in ("/api/missing", "/api/isolated-replay"):
+            if not comparison_lock.acquire(blocking=False):
+                raise StoreError("Проверка уже идёт. Дождитесь результата.")
+            try:
+                if target == "/api/missing":
+                    if arguments["start"] not in {str(i) for i in range(8)}:
+                        raise ValueError("Invalid order")
+                    return panel_trial(arguments["dataset"], int(arguments["start"]),
+                                       arguments["first"], arguments["second"])
+                assert comparison_kit is not None
+                with TemporaryDirectory(prefix="erasemap-isolated-") as temp:
+                    path = Path(temp) / "report.json"
+                    job = subprocess.run(
+                        [sys.executable, "-m", "scripts.verify_isolation",
+                         "--example", "--output", str(path)],
+                        cwd=comparison_kit, timeout=240, capture_output=True, check=False,
+                    )
+                    if job.returncode:
+                        raise StoreError(
+                            "Изоляция не подтверждена. Проверьте Docker и состав комплекта."
+                        )
+                    result = json.loads(path.read_bytes())
+                    if (not isinstance(result, dict)
+                            or result.get("schema") != "erasemap.isolation.v1"):
+                        raise ValueError("Incomplete result")
+                    return result
+            except StoreError:
+                raise
+            except (OSError, ValueError, EOFError, subprocess.TimeoutExpired) as error:
+                raise StoreError(
+                    "Проверка не завершена. Проверьте выбор блоков и файлы комплекта."
+                ) from error
+            finally:
+                comparison_lock.release()
         if target in ("/api/stream", "/api/resilience", "/api/catchup", "/api/restricted"):
             dataset, seed, start = arguments["dataset"], arguments["seed"], arguments["start"]
             if (
@@ -459,6 +498,7 @@ def _serve(
                 "application/json",
             ),
             "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
+            "/missing.js": ("live_dashboard_assets/missing.js", "text/javascript"),
             "/stream.js": ("live_dashboard_assets/stream.js", "text/javascript"),
             "/onnx.js": ("live_dashboard_assets/onnx.js", "text/javascript"),
             "/onnx-worker.js": ("live_dashboard_assets/onnx-worker.js", "text/javascript"),
@@ -501,6 +541,8 @@ def _serve(
             fragment.update(dataset="population", recovery=str(int(demo is not None)))
         if comparison_kit is not None:
             fragment["full_comparison"] = "1"
+            if "/api/isolated-replay" in routes:
+                fragment["isolated"] = "1"
             if "/api/continuation-vector" in routes:
                 fragment["har_vector"] = "1"
         fragment.update(audit="1", stores=str(int(bool(stores))))

@@ -152,6 +152,13 @@ def test_stream_boundary_and_retry(monkeypatch, source):
     settings = dict(dataset="emg", seed="17", start="0")
     with session(monkeypatch, source) as (api, origin):
         assert b"stream-timeline" in call(origin, "/stream.js")
+        request = dict(dataset="har", start="1", first="example", second="")
+        api("missing", 403, headers={"Origin": "https://invalid.example"}, **request)
+        api("missing", 409, **{**request, "start": "9"})
+        api("missing", 409, **{**request, "first": "x"})
+        assert b"isolated-replay" in call(origin, "/missing.js")
+        monkeypatch.setattr(live, "panel_trial", lambda *args: {"args": list(args)})
+        assert api("missing", **request)["args"] == ["har", 1, "example", ""]
         pair = dict(**settings, source="1", target="5")
         api("restricted", 403, headers={"Origin": "https://invalid.example"}, **pair)
         api("restricted", 400, **settings)

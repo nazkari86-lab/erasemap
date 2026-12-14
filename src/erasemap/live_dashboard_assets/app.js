@@ -12,6 +12,7 @@ let recoveryEnabled = fragment.get('recovery') === '1';
 let auditEnabled = fragment.get('audit') === '1';
 let storesEnabled = fragment.get('stores') !== '0';
 let harVectorEnabled = fragment.get('har_vector') === '1';
+let isolatedEnabled = fragment.get('isolated') === '1';
 let fullComparisonEnabled = fragment.get('full_comparison') === '1';
 let sqliteCopyEnabled = fragment.get('sqlite_copy') === '1';
 try {
@@ -21,6 +22,7 @@ try {
     sessionStorage.setItem(stored + '.recovery', String(recoveryEnabled));
     sessionStorage.setItem(stored + '.audit', String(auditEnabled));
     sessionStorage.setItem(stored + '.stores', String(storesEnabled));
+    sessionStorage.setItem(stored + '.isolated', String(isolatedEnabled));
     sessionStorage.setItem(stored + '.harVector', String(harVectorEnabled));
     sessionStorage.setItem(stored + '.fullComparison', String(fullComparisonEnabled));
     sessionStorage.setItem(stored + '.sqliteCopy', String(sqliteCopyEnabled));
@@ -30,6 +32,7 @@ try {
     recoveryEnabled = sessionStorage.getItem(stored + '.recovery') === 'true';
     auditEnabled = sessionStorage.getItem(stored + '.audit') === 'true';
     storesEnabled = sessionStorage.getItem(stored + '.stores') !== 'false';
+    isolatedEnabled = sessionStorage.getItem(stored + '.isolated') === 'true';
     harVectorEnabled = sessionStorage.getItem(stored + '.harVector') === 'true';
     fullComparisonEnabled = sessionStorage.getItem(stored + '.fullComparison') === 'true';
     sqliteCopyEnabled = sessionStorage.getItem(stored + '.sqliteCopy') === 'true';
@@ -115,11 +118,11 @@ async function request(action, body) {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(['stream', 'resilience', 'catchup', 'restricted', 'training', 'continuation-vector', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action) ? 320000 : 180000),
+    signal: AbortSignal.timeout(['stream', 'resilience', 'catchup', 'restricted', 'missing', 'isolated-replay', 'training', 'continuation-vector', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action) ? 320000 : 180000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(errors[data.error] ??
-    ((action.startsWith('audit-') || ['stream', 'resilience', 'catchup', 'restricted', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
+    ((action.startsWith('audit-') || ['stream', 'resilience', 'catchup', 'restricted', 'missing', 'isolated-replay', 'training', 'continuation', 'continuation-vector', 'discovery', 'full-recovery-comparison', 'qdrant-rehearsal'].includes(action)) &&
       response.status === 409 ? data.error : null) ??
     'Операция не завершилась. Повторите проверку.');
   return data;

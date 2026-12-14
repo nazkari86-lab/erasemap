@@ -1,0 +1,51 @@
+EraSeMap 2026-12-15. Incomplete histories. Internal follow-up on previously
+studied data, new fits and schedules. Freeze before any rank-v1 outputs.
+Not external validation. Do not change the 5% threshold after seeing outcomes.
+
+CPU PyTorch 2.12 float64. Reuse hand, digits and FSDD loaders, training splits,
+held-out examples, full permutations, Adam, 64-32-tanh heads and five epochs
+from generate_consensus and generate_gap_{digits,torch}. Seeds 2411,2423,2441.
+Every one of 8 hand users, 6 speakers, 8 artificial position groups. Refit
+without the target. Fault copies have exactly refitted weights and step, with
+both Adam moments restored from the prior full-data fit. No change to the
+dataset available for later training. Also measure accuracy before resuming.
+
+Within each seed and exclusion, shuffle retained row indices with Python Random
+(seed*1000 + index*10 + repetition) for repetitions 0,1. Split the first
+50 batches of 32. Hold first update and direction pairs fixed. Apply batch
+0 to clean and faulty. Vary second update over 1..8 for clean design and
+three retained-only proxies (reset, extra, shorter). Select probes using
+ONLY these models and held-out anchors, before ever scoring batches 9..49.
+Calibration batches 9..28, evaluation 29..48 (20 clean and matched faulty).
+Distribution shift check: each clean evaluation plus batch 49 as a third step.
+Use all 132 contexts. Report 2640 paired cases separately from 2640 shifted.
+These are dependent stress trials, not independent replicates. Randomization
+motivates exchangeability of calibration and clean target, conditioned on fixed
+design; deterministic experiment seeds are not a random external population.
+
+8 queries fixed, one erroneous candidate response tolerated. Anchors from
+16 disjoint held-out pairs (20261214), 4 decimal places. Pool includes rounded
+pairs from common projection with bracket fallback, brackets alone, and original
+anchors. Deduplicate. Methods: plain first 8 original anchors; first 8 distinct
+bracket endpoints with anchors as fallback; existing cap-3 greedy separation
+of all 24 proxies vs 8 clean; new agreement-first policy. New policy greedily
+covers proxies that disagree with unanimous design columns, up to 3 each, tie
+by total disagreements then input order; fill remaining slots in cap-3 order.
+Input order: common (choose tighter valid between projection and bracket),
+bracket, anchors. Control endpoints accessible to all methods. Baselines use
+same 20 calibration responses on their own queries. Candidate needs no weights;
+planning uses reference parameters. Also save the cost of reference fits.
+
+Score each row by total Hamming distance to all rows (20+1). Upper rank
+including ties /21. Use the MAX rank over at most one change to candidate
+entries (digits 0..9), recomputing all scores. Signal only if this maximum
+is <= 0.05. Primary hypothesis: more signals for injected stale moments
+with agreement-first than both cap-3 and bracket in each corpus. Report
+failures and paired wins and losses. Also show signals on untouched clean,
+shifted clean, unprotected rank, approximate closed-list mismatch (minimum
+distance to 20 rows >1) and a conservative analytic bound using changes of
+at most 21 in each candidate-minus-reference score gap. Report results by
+seed and owner. Report cross-checks of exact maximum vs brute enumeration.
+No inference of membership, successful erasure, causality, or guaranteed
+detection. Rank control is marginal under exchangeability of whole rows;
+one test fixed before inspecting results, no family-wise statement.

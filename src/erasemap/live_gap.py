@@ -29,14 +29,14 @@ def parse_paths(text: str, width: int) -> list[list[int]]:
 
 
 def _classes(values: tuple[Label, ...]) -> list[int]:
-    if any(type(y) is not int or not 0 <= y < 10 for y in values):
+    if any(re.fullmatch("[0-9]", str(y)) is None for y in values):
         raise StoreError("Для этой проверки нужны номера классов от 0 до 9.")
     return [int(y) for y in values]
 
 
-def _read(reader: Reader, inputs: Inputs) -> list[int]:
-    first = _classes(reader(inputs))
-    if _classes(reader(inputs[::-1]))[::-1] != first:
+def _read(reader: Reader, inputs: Inputs) -> tuple[Label, ...]:
+    first = reader(inputs)
+    if reader(inputs[::-1])[::-1] != first:
         raise StoreError("Ответы модели изменились при повторе. Вывод не сделан.")
     return first
 
@@ -64,8 +64,12 @@ def compare_paths(
         ) from None
     live = Reader(targets["live"])
     restored = Reader(targets["restored"], checkpoint)
-    matrix = [_read(live, inputs), *paths]
-    observed = _read(restored, inputs)
+    baseline = _read(live, inputs)
+    candidate = _read(restored, inputs)
+    if type(baseline[0]) is not type(candidate[0]):
+        raise StoreError("Модели используют разные типы классов.")
+    matrix = [_classes(baseline), *paths]
+    observed = _classes(candidate)
     if live.version == restored.version:
         raise StoreError("Версии моделей совпали. Выберите отдельную копию.")
     complete = fields["scope"] == "complete"

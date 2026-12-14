@@ -84,6 +84,8 @@ def test_connected_gap(monkeypatch):
         classes = [int(i >= 2) if live else 0 for i in xs]
         if mode == "drift" and xs[0] == 3:
             classes[0] = 9
+        if mode == "digits" or (mode == "mixed" and live) or (mode == "flip" and xs[0] == 3):
+            classes = list(map(str, classes))
         if mode == "string":
             classes = ["x"] * len(xs)
         name = "working" if live or mode == "same" else "old"
@@ -114,7 +116,9 @@ def test_connected_gap(monkeypatch):
     assert check(inputs="0", alternatives="1", errors="0")["possible"] == [0]
     with pytest.raises(StoreError):
         check(pin="wrong")
-    for case in ("same", "string", "drift"):
+    mode = "digits"
+    assert check() == a
+    for case in ("same", "string", "drift", "mixed", "flip"):
         mode = case
         with pytest.raises(StoreError):
             check(pin="")

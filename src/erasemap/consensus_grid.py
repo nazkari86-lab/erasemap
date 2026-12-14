@@ -1,8 +1,13 @@
 """Frozen menu of legitimate histories at a declared input precision."""
 
+import gzip
+import json
+from functools import cache
+from hashlib import sha256
+from pathlib import Path
 from typing import Any
 
-from erasemap.consensus import Plan, _select
+from erasemap.consensus import HAND, OWNERS, Plan, _select
 from erasemap.label_shadow import shadow_plan
 
 LOCK = "afa1639e028d670292ca9951d5a048b46911df4b958217a4f4b40aba2e52de31"
@@ -37,3 +42,22 @@ def plans(
     if end != len(ids) or any(len({ids[j] for j in p.points}) != 8 for p in out.values()):
         raise ValueError("Need eight unique requests after rounding")
     return out
+
+
+BANK_HASH = "4fa20a2d40c36d696f7e364c3dcf51d8ee0e498162ed50aeedc2768c796c86fd"
+BANK = Path(__file__).with_name("consensus-grid-v1.json.gz")
+
+
+@cache
+def records(path: Path = BANK) -> list[dict[str, Any]]:
+    raw = gzip.decompress(path.read_bytes())
+    if sha256(raw).hexdigest() != BANK_HASH:
+        raise ValueError("Changed rounded study")
+    study = json.loads(raw)
+    rows: list[dict[str, Any]] = study["rows"]
+    keys = [(seed, owner, i) for seed in SEEDS for owner in OWNERS for i in range(8)]
+    if (study["protocol"], study["archive"], study["torch"]) != (LOCK, HAND, "2.12.0") or [
+        (r["seed"], r["user"], r["first"]) for r in rows
+    ] != keys:
+        raise ValueError("Incomplete grid design")
+    return rows

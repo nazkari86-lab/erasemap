@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 import subprocess
 import sys
 import webbrowser
@@ -14,6 +15,7 @@ from threading import Lock
 from typing import BinaryIO
 from urllib.parse import urlencode
 
+from erasemap.continuation import TRAIN, Study
 from erasemap.discovery_comparison import MAX_BUDGET, compare_discovery
 from erasemap.discovery_study import FAMILIES
 from erasemap.live_audit_panel import MODEL_FIELDS, PROBE_FIELDS, QDRANT_FIELDS, AuditPanel
@@ -137,7 +139,8 @@ def _serve(
     panel_routes = {
         "/api/audit-connect-qdrant": (QDRANT_FIELDS, external.connect_qdrant),
         "/api/audit-connect-qdrant-content": (
-            (*QDRANT_FIELDS, "vectors", "fields"), external.connect_qdrant
+            (*QDRANT_FIELDS, "vectors", "fields"),
+            external.connect_qdrant,
         ),
         "/api/audit-connect-model": (MODEL_FIELDS, external.connect_model),
         "/api/audit-probes": (PROBE_FIELDS, external.save_probes),
@@ -147,12 +150,13 @@ def _serve(
     routes.update(
         {
             "/api/audit-options": (),
+            "/api/continuation": ("start", "length"),
             "/api/audit-qdrant": ("subject",),
             "/api/audit-model": ("subject",),
             "/api/audit-restore-model": ("subject", "checkpoint"),
         }
     )
-    guarded_routes.update((*panel_routes, "/api/audit-restore-model"))
+    guarded_routes.update((*panel_routes, "/api/audit-restore-model", "/api/continuation"))
     if demo:
         routes.update(
             {
@@ -172,8 +176,57 @@ def _serve(
         routes["/api/full-recovery-comparison"] = ()
         routes["/api/qdrant-rehearsal"] = ()
         guarded_routes.update(("/api/full-recovery-comparison", "/api/qdrant-rehearsal"))
+        if (comparison_kit / "experiments/run_har_qdrant.py").is_file():
+            routes["/api/continuation-vector"] = ("start", "length")
+            guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
+        if target in ("/api/continuation", "/api/continuation-vector"):
+            start, length = arguments["start"], arguments["length"]
+            if start not in {str(i) for i in TRAIN} or length not in {"1", "2", "3", "4", "5"}:
+                raise StoreError("Выберите участника из списка и число удалений от 1 до 5.")
+            if not comparison_lock.acquire(blocking=False):
+                raise StoreError("Проверка уже идёт. Дождитесь результата.")
+            try:
+                if target == "/api/continuation":
+                    return Study().run(int(start), int(length))
+                assert comparison_kit is not None
+                with TemporaryDirectory(prefix="erasemap-har-") as tmp:
+                    record = Path(tmp) / "case.json"
+                    job = subprocess.run(
+                        [
+                            sys.executable,
+                            "-m",
+                            "experiments.run_har_qdrant",
+                            "--start",
+                            start,
+                            "--length",
+                            length,
+                            "--output",
+                            str(record),
+                        ],
+                        cwd=comparison_kit,
+                        capture_output=True,
+                        check=False,
+                        timeout=300,
+                    )
+                    if job.returncode:
+                        raise StoreError(
+                            "Опыт не завершён. Проверьте Docker и целостность комплекта. "
+                            "Также можно проверить модель только через SQLite."
+                        )
+                    outcome: dict[str, object] = json.loads(record.read_bytes())
+                    if "vector_replay" not in outcome:
+                        raise StoreError("Подтверждение от Qdrant отсутствует.")
+                    return outcome
+            except subprocess.TimeoutExpired:
+                raise StoreError("Проверка Qdrant превысила пять минут.") from None
+            except StoreError:
+                raise
+            except (OSError, EOFError, ValueError, sqlite3.Error) as exc:
+                raise StoreError("Расчёт прерван. Проверьте установку и данные UCI HAR.") from exc
+            finally:
+                comparison_lock.release()
         if target == "/api/sqlite-copy-options":
             return {
                 "stores": [
@@ -331,8 +384,10 @@ def _serve(
             "/": ("live_dashboard_assets/index.html", "text/html; charset=utf-8"),
             "/app.js": ("live_dashboard_assets/app.js", "text/javascript; charset=utf-8"),
             "/onnx/reference.json": (
-                "live_dashboard_assets/population_onnx/reference.json", "application/json"
+                "live_dashboard_assets/population_onnx/reference.json",
+                "application/json",
             ),
+            "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
             "/onnx.js": ("live_dashboard_assets/onnx.js", "text/javascript"),
             "/onnx-worker.js": ("live_dashboard_assets/onnx-worker.js", "text/javascript"),
             "/onnx-check.mjs": ("live_dashboard_assets/onnx-check.mjs", "text/javascript"),
@@ -346,7 +401,8 @@ def _serve(
             },
             **{
                 f"/onnx/{name}.onnx": (
-                    f"live_dashboard_assets/population_onnx/{name}.onnx", "application/octet-stream"
+                    f"live_dashboard_assets/population_onnx/{name}.onnx",
+                    "application/octet-stream",
                 )
                 for name in ("working", "archive")
             },
@@ -372,6 +428,8 @@ def _serve(
             fragment.update(dataset="population", recovery=str(int(demo is not None)))
         if comparison_kit is not None:
             fragment["full_comparison"] = "1"
+            if "/api/continuation-vector" in routes:
+                fragment["har_vector"] = "1"
         fragment.update(audit="1", stores=str(int(bool(stores))))
         if "/api/sqlite-copy-options" in routes:
             fragment["sqlite_copy"] = "1"

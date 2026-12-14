@@ -168,3 +168,38 @@ def paired_probe(reference: Statistics, resumed: Statistics) -> Probe:
     features = len(x) - 1
     bound = 1 / ((n + 1) ** 2 * (1 + 1 / (n + 1) + 4 * features))
     return Probe(1 / (n + 1), measured, bound)
+
+
+@dataclass(frozen=True, slots=True)
+class ContinuationBasis:
+    """Compare coefficient matrices locally. No gradients, probes or matrices leave the process."""
+
+    forks: tuple[tuple[tuple[float, ...], int], ...]
+    answers: tuple[Matrix, ...]
+
+    @classmethod
+    def build(cls, reference: Statistics) -> ContinuationBasis:
+        size = len(reference.values)
+        weights = reference.fit()
+        mean = tuple(v / (reference.count * SCALE**2) for v in reference.values[0][:size])
+        rows = [(mean, 1), (mean, 2)]
+        for i in range(1, size):
+            vec = list(mean)
+            vec[i] += -0.5 if vec[i] > 0 else 0.5
+            scores = [
+                fsum(a * b for a, b in zip(vec, c, strict=True)) for c in zip(*weights, strict=True)
+            ]
+            rows.append((tuple(vec), 1 + scores.index(min(scores))))
+        return cls(tuple(rows), tuple(reference.fit(extra=x) for x in rows))
+
+    def compare(
+        self, resumed: Statistics, tolerance: float
+    ) -> dict[str, int | float | None | list[int]]:
+        if not isfinite(tolerance) or tolerance < 0 or len(self.forks) != len(resumed.values) + 1:
+            raise ValueError("Invalid comparison")
+        gaps = [
+            gap(target, resumed.fit(extra=row))
+            for row, target in zip(self.forks, self.answers, strict=True)
+        ]
+        failed = [i for i, delta in enumerate(gaps, 1) if delta > tolerance]
+        return {"first": failed[0] if failed else None, "failed": failed, "max_gap": max(gaps)}

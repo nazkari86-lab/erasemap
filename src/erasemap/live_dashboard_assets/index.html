@@ -10,6 +10,7 @@
   <script src="/report.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/onnx.js" defer></script>
+  <script src="/continuation.js" defer></script>
 </head>
 <body class="live-panel">
   <a class="skip-link" href="#main">К рабочей области</a>
@@ -29,7 +30,56 @@
       <button type="button" class="button button--quiet" id="go-rehearsal" aria-controls="qdrant-lab" hidden>Опыт с Qdrant</button>
       <button type="button" class="button button--quiet" id="go-onnx" aria-controls="onnx-settings">Файлы ONNX</button>
       <button type="button" class="button button--quiet" id="go-discovery" aria-controls="discovery" hidden>Выбор проверок</button>
+      <button type="button" class="button button--quiet" id="go-continuation" aria-expanded="false" aria-controls="continuation">Машинное забывание</button>
     </nav>
+    <section class="rehearsal" id="continuation" aria-labelledby="continuation-title" hidden>
+      <div class="section-heading">
+        <h2 id="continuation-title">Машинное забывание</h2>
+        <button type="button" class="button button--text" id="continuation-close">Свернуть</button>
+      </div>
+      <p>Удалите данные участника, восстановите старую копию и проверьте, как модель распознаёт движения после дообучения.</p>
+      <form id="continuation-form">
+        <div class="audit-grid">
+          <label>Первый участник<select id="har-start"></select></label>
+          <label>Сколько участников удалить<select id="har-length"></select></label>
+          <button type="submit" class="button button--primary">Удалить и проверить модель</button>
+        </div>
+        <label id="har-vector-choice" hidden><input type="checkbox" id="har-vector"> Также восстановить снимок Qdrant в отдельном контейнере Docker</label>
+        <p id="har-selection" class="field-help" aria-live="polite"></p>
+        <p class="field-help">Каждый запуск меняет только временную копию открытых данных UCI HAR. Подключённые хранилища и ваши модели остаются без изменений.</p>
+      </form>
+      <p id="har-busy" class="field-help" role="status" hidden></p>
+      <section id="har-result" tabindex="-1" aria-labelledby="har-headline" hidden>
+        <div id="har-summary">
+          <h3 id="har-headline"></h3>
+          <p id="har-message"></p>
+        </div>
+        <h3 id="har-people"></h3>
+        <dl id="har-storage"></dl>
+        <p id="har-vector-result" hidden></p>
+        <h3>Сколько ответов отличается от эталона</h3>
+        <p id="har-reference" class="field-help"></p>
+        <table class="ledger" id="har-table" aria-label="Сравнение с обучением с нуля">
+          <thead><tr><th scope="col">Вариант модели</th><th scope="col">Сейчас</th><th scope="col">После дообучения</th><th scope="col">Статистика обучения</th></tr></thead>
+          <tbody id="har-rows"></tbody>
+        </table>
+        <p id="har-accuracy" class="field-help"></p>
+        <details id="har-details">
+          <summary>Какие проверки обнаружили различия</summary>
+          <p class="field-help">Парная проверка сравнивает два обновления с разными метками. Расширенная проверка меняет ещё и признаки. В последнем столбце указано, в скольких из 20 копий разошлись коэффициенты.</p>
+          <table class="ledger" aria-label="Сравнение методов контроля">
+            <thead><tr><th scope="col">Вариант модели</th><th scope="col">Число строк</th><th scope="col">Парная проверка</th><th scope="col">Расширенная</th></tr></thead>
+            <tbody id="har-methods"></tbody>
+          </table>
+          <p id="har-insight" class="field-help"></p>
+        </details>
+        <p class="field-help">Проверена линейная модель Ridge с 18 признаками и 6 видами движений. Совпадение модели само по себе не подтверждает удаление строк. Источник — UCI HAR, CC BY 4.0.</p>
+        <div class="report-actions">
+          <button type="button" id="har-save" class="button button--quiet">Скачать расчёт JSON</button>
+          <button type="button" id="har-print" class="button button--quiet">Печать опыта / PDF</button>
+        </div>
+      </section>
+    </section>
     <form id="lookup" class="lookup">
       <label id="subject-label" for="subject">ID пользователя</label>
       <div class="field-group">

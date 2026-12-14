@@ -1,0 +1,16 @@
+{
+  "scope": "Local numerical comparison, not external validation",
+  "dataset": "UCI HAR 240",
+  "archive_sha256": "c00b803081a5c797cd5e4b83700a9810b38d53d9d84e01917e090e1fdbc81031",
+  "verifier_sha256": "c12e01c24fb07bbb10bc7c19f84031de3a2ef02fcc55e948e1a43173dacfbec6",
+  "sklearn": "1.8.0",
+  "numpy": "2.4.6",
+  "python": "3.14.5",
+  "solver": "Ridge(solver=svd,alpha=1,fit_intercept=True)",
+  "fits": 200,
+  "count_and_correct_matches": 200,
+  "coefficient_max_abs_gap": 3.38395977906e-13,
+  "threshold": 1e-08,
+  "local_reference_sha256": "c5048b48e3bd0e0c8191470a5e884c1749a82356653e0f9f16987f52f7ac7c45",
+  "baseline_sha256": "0e1bee5ec04abc451bc20a0fa09d03a53599a948b339e36d3afff7d19a957959"
+}

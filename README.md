@@ -9,6 +9,20 @@ redeployment can recreate data that was absent when the request finished.
 EraSeMap audits a subject's registered data and recovery paths, selects permitted deletion and
 recovery controls, and checks their effect under a declared scope.
 
+## Deletion, snapshot replay and future training
+
+Run `erasemap live dashboard --open` and select **Машинное забывание**. A disposable
+SQLite database holds training records and an update checkpoint. Compare live subtraction,
+an old snapshot, and replayed deletion against full refits before and after new training.
+The portable kit can repeat the same experiment in a disposable Qdrant container.
+See [the checks, assumptions and counterexamples](docs/CONTINUATION_RU.md). This is a local
+engineering test of a fixed-feature ridge model. It cannot certify forgetting by an arbitrary model.
+
+The wheel includes 18 rounded features from [UCI HAR](https://doi.org/10.24432/C54S4K)
+by Jorge Reyes-Ortiz, Davide Anguita, Alessandro Ghio, Luca Oneto and Xavier Parra,
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Details in [HAR_NOTICE.md](src/erasemap/HAR_NOTICE.md).
+
 ## Run a local example
 
 Run the example from the repository root with Python 3.11 or newer.

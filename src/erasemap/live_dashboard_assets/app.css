@@ -310,3 +310,47 @@ dialog input {
   body.onnx-print #onnx-versions { break-inside: avoid; overflow-wrap: anywhere; }
   body.onnx-print #onnx-sensitivity { border-left: 2pt solid var(--accent); }
 }
+
+#continuation { margin-bottom: 1.2rem; scroll-margin-top: .75rem; }
+#continuation-form, #har-result { margin-top: 1.1rem; }
+#har-summary { padding: 1rem 1.15rem; background: var(--soft); border-left: .3rem solid var(--accent); }
+#har-summary.har-warning { background: var(--warm); border-color: var(--warm-ink); }
+#har-headline { font-size: 1.24rem; letter-spacing: -.02em; }
+#har-message { margin-top: .35rem; font-size: .96rem; }
+#har-result > h3 { font-size: 1rem; margin-top: 1.1rem; }
+#har-storage { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .65rem; margin-top: .55rem; }
+#har-storage div { border-top: 2px solid var(--line); padding: .42rem 0; }
+#har-storage dt { color: var(--muted); font-size: .85rem; }
+#har-storage dd { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+#har-storage div:nth-child(3) { border-color: var(--danger); }
+#har-storage div:nth-child(3) dd, #har-result .har-different { color: var(--danger); }
+#har-result .ledger :is(td, th):not(:first-child) { text-align: right; }
+#har-result .ledger :is(td, th) { padding-block: .46rem; }
+#har-details, #har-result .report-actions { margin-top: .85rem; }
+@media screen and (max-width: 690px) {
+  #har-storage { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #har-storage dt { font-size: .76rem; }
+  #har-result .ledger, #har-result tbody, #har-result tr, #har-result tbody th { display: block; }
+  #har-result thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #har-result .ledger :is(td, th) { border: none; padding: .09rem 0; }
+  #har-result .ledger tr { border-bottom: 1px solid var(--line); padding: .55rem 0; }
+  #har-result td { display: flex; justify-content: space-between; gap: .6rem; }
+  #har-result td::before { content: attr(data-label); color: var(--muted); font-weight: 400; text-align: left; }
+}
+@media print {
+  body.har-print main > :not(#continuation), body:not(.har-print) #continuation,
+  #continuation-form, #continuation > p { display: none !important; }
+  body.har-print #continuation { border: none; padding: 0; margin: 0; print-color-adjust: exact; font-size: 10pt; }
+  #continuation-title::before { content: 'EraSeMap  /  '; color: var(--accent); }
+  #har-result, #har-details, #har-result > h3 { margin-top: 6pt; }
+  #har-result .ledger :is(td, th) { padding: 2.4pt 1pt; font-size: 8.8pt; }
+  #har-result .field-help { font-size: 8.4pt; line-height: 1.35; }
+  #har-summary { padding: 6pt 8pt; }
+  #har-message { font-size: 10pt; }
+  #har-details summary { list-style: none; }
+}
+
+#har-vector-choice { display: flex; align-items: baseline; gap: .5rem; font-size: .9rem; margin-top: .65rem; }
+#har-vector-choice input { accent-color: var(--forest); }
+#har-vector-result { padding: .6rem .8rem; margin-top: .55rem; color: var(--forest); background: var(--paper); font-size: .88rem; }
+@media print { #har-vector-result { font-size: 9pt; padding: .4rem; } }

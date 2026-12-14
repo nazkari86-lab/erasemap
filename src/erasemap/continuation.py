@@ -18,7 +18,16 @@ from itertools import chain
 from typing import Any
 
 from erasemap.proof_bundle import commitment
-from erasemap.ridge_state import SCALE, Matrix, Row, Rows, Statistics, gap, paired_probe
+from erasemap.ridge_state import (
+    SCALE,
+    ContinuationBasis,
+    Matrix,
+    Row,
+    Rows,
+    Statistics,
+    gap,
+    paired_probe,
+)
 from erasemap.temporal import (
     RSEProtocol,
     RSEVerdict,
@@ -258,7 +267,9 @@ class Study:
             self.predictions[model] = predict(model, self.data.test)
         return self.predictions[model]
 
-    def run(self, start: int, length: int, *, with_weights: bool = False) -> dict[str, Any]:
+    def run(
+        self, start: int, length: int, *, with_weights: bool = False, basis: bool = True
+    ) -> dict[str, Any]:
         deleted = schedule(start, length)
         data = self.data
         live, replayed, archived, counts = store_replay(data, deleted)
@@ -288,6 +299,7 @@ class Study:
             "subtraction": live,
         }
         comparisons = {}
+        challenge = ContinuationBasis.build(clean) if basis else None
         for name, candidate in candidates.items():
             state = candidate.state
             step = state.combine(self.update)
@@ -328,6 +340,11 @@ class Study:
                 "next_correct": len(self.truth) - differences(updated, self.truth),
                 "pair": {**asdict(pair), "status": pair.status},
             }
+            if challenge:
+                observation = challenge.compare(state, ATOL)
+                comparisons[name]["basis"] = observation
+                if observation["failed"] and trace["status"] == "MATCH_WITHIN_TEST":
+                    comparisons[name]["status"] = "UNVERIFIED"
         original = self.original.fit()
         initial_pred = self.labels(original)
         report: dict[str, Any] = {
@@ -356,6 +373,9 @@ class Study:
             },
             "comparisons": comparisons,
         }
+        if challenge:
+            report["extension"] = "basis-v2"
+            report["forks"] = len(challenge.forks)
         if with_weights:
             report["clean"]["weights"] = fresh
             report["continued"]["weights"] = future

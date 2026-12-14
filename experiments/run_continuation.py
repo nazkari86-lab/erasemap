@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -40,12 +41,12 @@ def run(oracle: Path | None = None) -> dict[str, Any]:
         reference = read_json(oracle)["cases"]
         if len(reference) != 100:
             raise ValueError("Expected 100 SVD cases")
-    cases = []
+    cases: list[dict[str, Any]] = []
     max_gap = 0.0
     failures = []
     for i, start in enumerate(TRAIN):
         for length in range(1, 6):
-            case = study.run(start, length, with_weights=True)
+            case = study.run(start, length, with_weights=True, basis=False)
             comparisons = case["comparisons"]
             for stage in ("clean", "continued"):
                 state = case[stage]
@@ -139,6 +140,42 @@ def compare(expected: Any, actual: Any, path: str = "root") -> None:
         raise ValueError(f"Value differs at {path}")
 
 
+def check_vector(case: dict[str, Any], vector: dict[str, Any]) -> None:
+    """Cross-check claims against a fresh replay. Provenance cannot be authenticated offline."""
+    if set(vector) != {
+        "snapshot_sha256",
+        "commit",
+        "platform",
+        "image",
+        "observations",
+        "checked_points",
+    }:
+        raise ValueError("Invalid Qdrant record")
+    if (
+        not re.fullmatch("[a-f0-9]{64}", vector["snapshot_sha256"])
+        or not re.fullmatch("[a-f0-9]{40}", vector["commit"])
+        or not re.fullmatch("sha256:[a-f0-9]{64}", vector["image"])
+        or vector["platform"] not in ("linux/amd64", "linux/arm64")
+    ):
+        raise ValueError("Invalid Qdrant metadata")
+    compare(case["before"]["n"], vector["checked_points"])
+    observations = {}
+    for phase, method, count in (
+        ("live", "subtraction", "after"),
+        ("restored", "old", "restored"),
+        ("protected", "replay", "protected"),
+    ):
+        expected = case["comparisons"][method]
+        observations[phase] = dict(
+            rows=expected["n"],
+            target=case["rows"][count],
+            state=expected["state_digest"],
+            continued=expected["next_digest"],
+            different_answers=expected["next_changed_labels"],
+        )
+    compare(observations, vector["observations"])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     op = parser.add_mutually_exclusive_group(required=True)
@@ -154,7 +191,11 @@ def main() -> None:
         ids = report["deleted"]
         if not isinstance(ids, list) or not ids:
             raise ValueError("No deletion prefix")
-        compare(Study().run(ids[0], len(ids)), report)
+        replay = Study().run(ids[0], len(ids))
+        if "vector_replay" in report:
+            check_vector(replay, report.pop("vector_replay"))
+            print("Qdrant counts and state digests consistent. Snapshot provenance not verified.")
+        compare(replay, report)
         print("Matched SQLite replay, all six model states and continuation tests.")
         return
     result = run(args.reference)

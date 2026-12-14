@@ -148,6 +148,24 @@ def test_recovery_experiments_and_unchanged_archives(monkeypatch, source):
         assert api("inspect", **args)["status"] == "PRESENT"
 
 
+def test_stream_boundary_and_retry(monkeypatch, source):
+    settings = dict(dataset="emg", seed="17", start="0")
+    with session(monkeypatch, source) as (api, origin):
+        assert b"stream-timeline" in call(origin, "/stream.js")
+        api("stream", 403, headers={"Origin": "https://invalid.example"}, **settings)
+        api("stream", 400, **{**settings, "seed": True})
+        for key, value in (("dataset", "other"), ("seed", "1"), ("start", "8")):
+            api("stream", 409, **{**settings, key: value})
+
+        def unavailable(*args):
+            raise ValueError("private detail")
+
+        monkeypatch.setattr(live, "run_stream", unavailable)
+        assert "private detail" not in api("stream", 409, **settings)["error"]
+        monkeypatch.setattr(live, "run_stream", lambda *args: {"input": list(args)})
+        assert api("stream", **settings)["input"] == ["emg", 17, 0]
+
+
 def test_continuation_and_upload_boundaries(monkeypatch, source):
     with session(monkeypatch, source) as (api, _):
         args = dict(start="1", length="1")

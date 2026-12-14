@@ -11,6 +11,7 @@
   <script src="/app.js" defer></script>
   <script src="/onnx.js" defer></script>
   <script src="/continuation.js" defer></script>
+  <script src="/stream.js" defer></script>
 </head>
 <body class="live-panel">
   <a class="skip-link" href="#main">К рабочей области</a>
@@ -37,6 +38,11 @@
         <h2 id="continuation-title">Машинное забывание</h2>
         <button type="button" class="button button--text" id="continuation-close">Свернуть</button>
       </div>
+      <div id="unlearning-choice" role="group" aria-label="Режим проверки">
+        <button type="button" id="single-mode" aria-pressed="true" aria-controls="single-check">Одно удаление</button>
+        <button type="button" id="stream-mode" aria-pressed="false" aria-controls="stream-check">Серия из 5 удалений</button>
+      </div>
+      <div id="single-check">
       <p>Проверьте, как удаление и восстановление из копии изменят ответы нейросети и линейной модели при следующем обучении.</p>
       <form id="continuation-form">
         <div id="mlp-examples" role="group" aria-label="Примеры проверки">
@@ -119,6 +125,55 @@
           <button type="button" id="har-print" class="button button--quiet">Печать опыта / PDF</button>
         </div>
       </section>
+      </div>
+      <div id="stream-check" hidden>
+        <p>Каждый раз один участник просит удалить свои записи. После этого поступает новая порция данных, в том числе от уже удалённых участников.</p>
+        <form id="stream-form">
+          <div class="audit-grid">
+            <label>Данные для серии<select id="stream-dataset">
+              <option value="emg">Жесты рук · UCI EMG</option>
+              <option value="har">Движения · UCI HAR</option>
+            </select></label>
+            <label>Порядок удаления участников<select id="stream-order"></select></label>
+            <label>Начальные веса для серии<select id="stream-seed">
+              <option>17</option><option>41</option><option>83</option>
+            </select></label>
+          </div>
+          <p class="field-help">Эксперимент с открытыми данными. Ваши хранилища и модели не используются.</p>
+          <button type="submit" class="button button--primary">Проверить пять удалений</button>
+        </form>
+        <p id="stream-status" class="field-help" role="status" hidden></p>
+        <section id="stream-output" tabindex="-1" aria-labelledby="stream-heading" hidden>
+          <div id="stream-summary">
+            <h3 id="stream-heading"></h3>
+            <p id="stream-caption"></p>
+          </div>
+          <h3>Какие записи могли вернуться</h3>
+          <p class="field-help">Выберите участника, чтобы увидеть результат на этом шаге. Два сценария проверяются отдельно.</p>
+          <div id="stream-timeline" role="group" aria-label="Выбрать шаг для подробного просмотра"></div>
+          <div class="stream-legend">
+            <span>Учтено только последнее удаление</span><span>Приняты запоздавшие записи</span>
+          </div>
+          <section id="stream-detail" aria-live="polite" aria-atomic="true">
+            <h4 id="stream-step"></h4>
+            <p id="stream-arrival"></p>
+            <table class="ledger" id="stream-diff">
+              <thead><tr><th scope="col">После обновления</th><th scope="col">Лишних записей</th><th scope="col">Ответов, отличных от эталона</th></tr></thead>
+              <tbody id="stream-rows"></tbody>
+            </table>
+            <p id="stream-owners"></p>
+            <p id="stream-accuracy" class="field-help"></p>
+          </section>
+          <h3>Затраты на обучение за пять шагов</h3>
+          <div id="stream-work"></div>
+          <p id="stream-integrity" class="field-help"></p>
+          <p id="stream-scope" class="field-help"></p>
+          <div class="report-actions">
+            <button id="stream-print" type="button" class="button button--quiet">Печать серии / PDF</button>
+            <button id="stream-save" type="button" class="button button--text">Скачать серию JSON</button>
+          </div>
+        </section>
+      </div>
     </section>
     <form id="lookup" class="lookup">
       <label id="subject-label" for="subject">ID пользователя</label>

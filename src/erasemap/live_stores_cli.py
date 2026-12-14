@@ -37,6 +37,7 @@ from erasemap.live_stores import (
 from erasemap.neural_state import SEEDS
 from erasemap.recovery_comparison import sqlite_comparison
 from erasemap.sqlite_copy_audit import compare_sqlite_copy
+from erasemap.stream_study import run_stream
 from erasemap.training_audit import joint
 from erasemap.workspace_dashboard import serve_dashboard
 
@@ -153,6 +154,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/stream": ("dataset", "seed", "start"),
             "/api/training": ("start", "length", "seed", "budget", "damage", "vector"),
             "/api/audit-qdrant": ("subject",),
             "/api/audit-model": ("subject",),
@@ -160,7 +162,8 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/audit-restore-model", "/api/continuation", "/api/training")
+        (*panel_routes, "/api/audit-restore-model", "/api/continuation",
+         "/api/training", "/api/stream")
     )
     if demo:
         routes.update(
@@ -186,6 +189,23 @@ def _serve(
             guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
+        if target == "/api/stream":
+            dataset, seed, start = arguments["dataset"], arguments["seed"], arguments["start"]
+            if (
+                dataset not in ("emg", "har") or seed not in {str(s) for s in SEEDS}
+                or start not in {str(i) for i in range(8)}
+            ):
+                raise StoreError("Выберите набор, порядок удалений и начальные веса из списка.")
+            if not comparison_lock.acquire(blocking=False):
+                raise StoreError("Проверка уже идёт. Дождитесь результата.")
+            try:
+                return run_stream(dataset, int(seed), int(start))
+            except (OSError, ValueError, EOFError) as error:
+                raise StoreError(
+                    "Ошибка истории обучения. Проверьте целостность комплекта."
+                ) from error
+            finally:
+                comparison_lock.release()
         if target in ("/api/continuation", "/api/continuation-vector", "/api/training"):
             start, length = arguments["start"], arguments["length"]
             if start not in {str(i) for i in TRAIN} or length not in {"1", "2", "3", "4", "5"}:
@@ -421,6 +441,7 @@ def _serve(
                 "application/json",
             ),
             "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
+            "/stream.js": ("live_dashboard_assets/stream.js", "text/javascript"),
             "/onnx.js": ("live_dashboard_assets/onnx.js", "text/javascript"),
             "/onnx-worker.js": ("live_dashboard_assets/onnx-worker.js", "text/javascript"),
             "/onnx-check.mjs": ("live_dashboard_assets/onnx-check.mjs", "text/javascript"),

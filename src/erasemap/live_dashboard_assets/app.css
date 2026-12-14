@@ -414,3 +414,67 @@ dialog input {
   #mlp-examples { gap: .35rem; }
   #mlp-examples button { padding-inline: .55rem; white-space: normal; text-align: left; }
 }
+
+#unlearning-choice { display: flex; gap: .35rem; margin: .9rem 0; flex-wrap: wrap; }
+#unlearning-choice button, #stream-timeline button {
+  border: 1px solid var(--line); background: var(--white); color: var(--forest);
+  font: inherit; font-size: .91rem; border-radius: .45rem; cursor: pointer;
+  padding: .55rem .8rem; min-height: 2.75rem;
+}
+#unlearning-choice [aria-pressed=true] { background: var(--forest); color: var(--white); }
+#stream-form { margin: 1rem 0; }
+#stream-form .button { margin-top: .8rem; }
+#stream-output { scroll-margin: 1rem; font-variant-numeric: tabular-nums; }
+#stream-summary { background: var(--soft); border-left: .25rem solid var(--accent); padding: 1rem; }
+#stream-summary.stream-warning { background: var(--danger-soft); border-color: var(--danger); }
+#stream-output h3 { font-size: 1.1rem; }
+#stream-output > h3, #stream-detail { margin-top: 1.2rem; }
+#stream-output p { margin-top: .4rem; }
+#stream-timeline { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .5rem; margin: .85rem 0 .5rem; }
+#stream-timeline button { display: grid; gap: .3rem; padding: .6rem; text-align: left; }
+#stream-timeline button:is(:hover,[aria-pressed=true]) { border-color: var(--accent); background: var(--soft); }
+#stream-timeline button[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--accent); }
+#stream-timeline button span { display: grid; grid-template-columns: 1fr 4ch; align-items: center; gap: .35rem; text-align: right; }
+#stream-output progress { width: 100%; height: .85rem; min-width: 0; accent-color: var(--accent); }
+#stream-timeline button span:first-of-type progress { accent-color: #a24324; }
+#stream-timeline button span:last-child progress { accent-color: #326393; }
+.stream-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .84rem; }
+.stream-legend span::before { content: ''; display: inline-block; width: .8rem; height: .45rem; border-radius: .12rem; margin-right: .4rem; background: #a24324; }
+.stream-legend span + span::before { background: #326393; }
+#stream-timeline button strong { white-space: nowrap; }
+#stream-detail h4 { font-size: 1rem; }
+#stream-owners { font-size: .9rem; }
+#stream-output .report-actions { margin-top: 1rem; }
+#stream-diff { margin-top: .55rem; }
+#stream-diff :is(td, th) { padding-block: .45rem; }
+#stream-diff :is(td, th):not(:first-child) { text-align: right; }
+#stream-diff tbody tr:nth-child(3) { background: var(--soft); }
+#stream-work { margin: .6rem 0; display: grid; gap: .3rem; }
+#stream-work > div { display: grid; grid-template-columns: 15rem 1fr 4.5ch; gap: .65rem; align-items: center; font-size: .9rem; }
+#stream-work > div:first-child progress { accent-color: var(--control); }
+#stream-work strong { text-align: right; }
+@media screen and (max-width: 800px) {
+  #stream-timeline { grid-template-columns: 1fr; gap: .25rem; }
+  #stream-timeline button { grid-template-columns: 5ch 1fr 1fr; gap: .6rem; align-items: center; font-size: .82rem; padding: .4rem; }
+  #stream-work > div { grid-template-columns: 1fr 4ch; gap: .1rem; }
+  #stream-work progress { grid-column: 1 / -1; grid-row: 2; }
+  #stream-diff, #stream-diff tbody, #stream-diff tr, #stream-diff tbody th { display: block; }
+  #stream-diff thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #stream-diff tbody tr { border-bottom: 1px solid var(--line); padding: .45rem .25rem; }
+  #stream-diff :is(td, th) { padding: .12rem 0; border: none; }
+  #stream-diff td { display: flex; justify-content: space-between; }
+  #stream-diff td::before { content: 'Лишних записей'; color: var(--muted); }
+  #stream-diff td:last-child::before { content: 'Других ответов'; }
+}
+@media print {
+  #unlearning-choice, #single-check > p, #stream-check > p, #stream-form,
+  body.stream-print #single-check, body:not(.stream-print) #stream-check { display: none !important; }
+  body.stream-print #stream-timeline button { display: grid !important; padding: 4pt; font-size: 9pt; gap: 0; }
+  #stream-output h3, #stream-detail h4 { font-size: 11pt; }
+  #stream-output > h3, #stream-detail, #stream-timeline { margin-top: 8pt; }
+  #stream-output p, #stream-diff, #stream-work { margin-top: 4pt; }
+  #stream-output p, #stream-work > div, .stream-legend { font-size: 10pt; line-height: 1.4; }
+  #stream-diff :is(td, th) { padding: 4pt; font-size: 9.6pt; }
+  #stream-summary { padding: 7pt; }
+  #stream-work { gap: 1pt; }
+}

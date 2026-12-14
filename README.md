@@ -32,6 +32,14 @@ by Jorge Reyes-Ortiz, Davide Anguita, Alessandro Ghio, Luca Oneto and Xavier Par
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Details in [HAR_NOTICE.md](src/erasemap/HAR_NOTICE.md).
 
+For five successive requests, open **Машинное забывание → Серия из 5 удалений**.
+The [stream experiment](docs/STREAM_RU.md) compares full training with authenticated
+checkpoint reuse when more data arrive after deletion. It includes features from
+[UCI EMG Data for Gestures](https://doi.org/10.24432/C5ZP5C) by N. Krilova et al.
+under CC BY 4.0. See [EMG_NOTICE.md](src/erasemap/EMG_NOTICE.md) for transformations.
+Run `python3 -m experiments.run_stream --check benchmark/results/stream-v1.json`
+in the installed environment to reproduce 48 fixed sequences offline.
+
 ## Run a local example
 
 Run the example from the repository root with Python 3.11 or newer.

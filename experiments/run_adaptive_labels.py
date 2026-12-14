@@ -111,7 +111,7 @@ def evaluate(r):
     case = {key: r[key] for key in ("dataset", "seed", "owner")}
     case.update(width=width, n=n)
     if digits:
-        compare([300, 280], r["steps"])
+        compare([300, 5 * ((3823 - r["removed"] + 63) // 64)], r["steps"])
         compare(239 if r["owner"] <= 15 else 238, r["removed"])
         if type(r["correct"]) is not int or r["correct"] not in range(1798):
             raise ValueError("Test quality")

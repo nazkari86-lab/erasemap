@@ -1,0 +1,40 @@
+{
+  "schema": "erasemap.har-mlp.1",
+  "scope": "internal, CPU, float64; no independent claim. compare same architecture fixed assignment, no tuning on test participants",
+  "data": "src/erasemap/har_v1.csv.gz decompressed sha256 33737a628f572ab613ad67b8ac9ffed47d6dcb4aa838476495aea0a7e440ec16. CSV split,person,label (1-based),18 signed integers divided by 10000. Preserve file order per person and in test set.",
+  "test_count": 2947,
+  "owners": [
+    1,
+    3,
+    5,
+    6,
+    7,
+    8,
+    11,
+    14,
+    15,
+    16,
+    17,
+    19,
+    21,
+    22,
+    23,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "update": 30,
+  "seeds": [
+    17,
+    41,
+    83
+  ],
+  "schedule": "20 cyclic starts * first 1..5 participants. Each of 4 shards s gets owners[s::4] in that order permanently, removing owners leaves remaining order and assignment unchanged. Future batch is participant 30 sent to shard 0 ONLY in all cases. Each row processed once per pass.",
+  "network": "18->12 tanh -> 6 raw logits. SGD lr=.035, momentum=.85, no dampening, no regularization, no dropout, mean cross-entropy. Each owner slice 2 passes in same file order with batches of 32, final smaller batch included; reset batches per pass. Same two passes for participant 30. Each shard is an independent MLP. Aggregate by arithmetic mean of the four logit vectors, then argmax with lowest index ties.",
+  "init": "random.Random(1000*seed+s) using Python stdlib. W1 in out-major (12 rows of 18) then W2 (6 rows of 12) each value uniform(-sqrt(6/(in+out)),+sqrt(6/(in+out))) via rng.uniform. biases and initial momentum zero. Flatten W1,b1,W2,b2 in this order, row major. No RNG after init.",
+  "branches": "initial=before erasure. clean=refit from scratch excluding selected persons. future=continue clean on #30 in shard 0. stale=continue with clean weights but frozen pre-deletion momentum of each original shard. reset=continue with clean weights but momentum zeroed for every shard. Also measure checkpoint replay of only affected suffixes vs clean, stale contributors that are dormant under one update, zero-gradient control probes, application of missing/corrupt checkpoint fallback.",
+  "measures": "integer label differences vs clean or future on all 2947 test rows, correct count, max absolute weights and velocity gap, checkpoint skip work in optimizer steps, test each shard with one synthetic no-data drift check. Emphasize zero changed classes does not imply no drift. Independent numerical implementation internal, tolerance 1e-8, compare all 60 single-person deletions with torch. Report all 300 including negatives.",
+  "reference_output": "JSON object {schema:'erasemap.har-mlp.1', torch_version:string, cases:[{seed:int,owner:int,clean:{weights:[floats for all shards in order 0..3],velocity:[floats same layout],correct:int},future:{weights:[floats shard 0 ONLY],velocity:[floats shard 0 ONLY],correct:int},stale:{weights:[floats shard 0 ONLY],velocity:[floats shard 0 ONLY],correct:int,changed:int vs future},reset:{same as stale}}]} in seeds order then owners order, SINGLE owner only. PyTorch reruns each clean training from scratch. Use torch.set_num_threads(1)."
+}

@@ -12,6 +12,7 @@ from erasemap.label_policy import BUDGETS
 from erasemap.label_routes import replay
 from erasemap.label_study import Ensemble
 from erasemap.neural_state import SHARDS, Samples, gradient
+from erasemap.proof_bundle import commitment
 
 
 def shadow_plan(clean: list[list[int]], shadows: list[list[int]]) -> dict[str, list[int]]:
@@ -99,11 +100,12 @@ def evaluate(
             first = state.advance(g)
             second = first.advance(gradient(first.weights, batches[(i + 1) % len(batches)]))
             two_steps.append(model(second)(bank))
+        result["probe_digest"] = commitment(bank)
         result["routes"] = replay(table, shadows, orders, dirty, two_steps, 6)
     return result
 
 
-def live_trial(dataset: str, seed: int, owner: int) -> dict[str, Any]:
+def live_trial(dataset: str, seed: int, owner: int, *, keep_bank: bool = False) -> dict[str, Any]:
     from erasemap.label_policy import policy_trial
     from erasemap.label_study import SCHEMA, trial
 
@@ -111,5 +113,7 @@ def live_trial(dataset: str, seed: int, owner: int) -> dict[str, Any]:
     base = trial(study, owner)
     policy = policy_trial(study, base)
     design = evaluate(study, base, policy, interactive=True)
-    design.pop("shadows")
+    if not keep_bank:
+        design.pop("shadows")
+        design.pop("probe_digest")
     return dict(schema=SCHEMA, base=base, policy=policy, design=design)

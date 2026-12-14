@@ -49,3 +49,11 @@ UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/license
 The original archive in benchmark/optdigits.zip is unchanged. Derived response
 tables use 64 features divided by 16, synthetic training blocks, and interpolated
 inputs. No endorsement by the dataset providers is implied.
+
+### Spoken Arabic Digit
+
+M. Bedda and N. Hammami (2008), [Spoken Arabic Digit](https://doi.org/10.24432/C52C9Q),
+UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The original archive in benchmark/spoken-arabic-digit.zip is unchanged. Derived
+model responses use transformed speech features and artificial training blocks.
+The authors and repository do not endorse this work.

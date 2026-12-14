@@ -44,6 +44,8 @@ from erasemap.recovery_comparison import sqlite_comparison
 from erasemap.resilience_study import run_resilience
 from erasemap.restricted_study import timed_case
 from erasemap.sqlite_copy_audit import compare_sqlite_copy
+from erasemap.step_demo import FIELDS as STEP_FIELDS
+from erasemap.step_demo import Example
 from erasemap.stream_study import run_stream
 from erasemap.training_audit import joint
 from erasemap.workspace_dashboard import serve_dashboard
@@ -132,6 +134,7 @@ def _serve(
 
     write_lock = Lock()
     comparison_lock = Lock()
+    example: Example | None = None
     comparison_kit = getattr(args, "comparison_kit", None)
     if comparison_kit is not None:
         comparison_kit = comparison_kit.resolve()
@@ -162,6 +165,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/step-check": STEP_FIELDS,
             "/api/labels": ("dataset", "seed", "owner"),
             "/api/adam": ("dataset", "seed", "owner"),
             "/api/missing": ("dataset", "start", "first", "second"),
@@ -176,7 +180,8 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/labels", "/api/adam", "/api/missing", "/api/audit-restore-model",
+        (*panel_routes, "/api/step-check", "/api/labels", "/api/adam", "/api/missing",
+         "/api/audit-restore-model",
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
          "/api/restricted")
     )
@@ -207,6 +212,15 @@ def _serve(
             guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
+        nonlocal example
+        if target == "/api/step-check":
+            with comparison_lock:
+                if example is None:
+                    raise StoreError("Сначала запустите проверку по ответам.")
+                try:
+                    return example.inspect(arguments)
+                except ValueError as error:
+                    raise StoreError("Сценарий изменился. Запустите проверку заново.") from error
         if target in ("/api/labels", "/api/adam"):
             dataset, seed, owner = arguments["dataset"], arguments["seed"], arguments["owner"]
             owners = TRAIN if dataset == "har" else tuple(range(1, 25))
@@ -219,7 +233,11 @@ def _serve(
                 raise StoreError("Проверка уже идёт. Дождитесь результата.")
             try:
                 if target == "/api/labels":
-                    return live_trial(dataset, int(seed), int(owner))
+                    example = None
+                    result = live_trial(dataset, int(seed), int(owner), keep_bank=True)
+                    example = Example.from_trial(result)
+                    result["revision"] = example.revision
+                    return result
                 return run_adam(dataset, int(seed), int(owner))
             except (OSError, ValueError, ArithmeticError, EOFError) as error:
                 raise StoreError("Проверка Adam прервана. Проверьте файлы набора.") from error

@@ -409,6 +409,15 @@ def test_label_panel(monkeypatch, source):
         args = dict(dataset="har", seed="17", owner="7")
         api("labels", 403, headers={"Origin": "https://invalid.example"}, **args)
         row = api("labels", **args)
+        scenario = dict(revision=row["revision"], source="two", index="0", budget="8",
+                        criterion="robust", change="1", service="ok")
+        assert "shadows" not in row["design"]
+        api("step-check", 403, headers={"Origin": "https://invalid.example"}, **scenario)
+        api("step-check", 409, **dict(scenario, revision="expired"))
+        assert api("step-check", **scenario)["status"] == "INCONCLUSIVE"
+        for service_state in ("broken", "missing"):
+            out = api("step-check", **dict(scenario, service=service_state))
+            assert out["status"] == "UNVERIFIED" and out["signature"] is None
         assert row["base"]["changes"]["stale"] == []
         assert row["design"]["results"]["4"]["shadow"]["outside"] == 8
         options = api(

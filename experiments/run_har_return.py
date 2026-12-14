@@ -3,12 +3,17 @@
 import random
 from dataclasses import replace
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 from erasemap.adam_study import Adam, _fit
 from erasemap.adaptive_labels import Router
 from erasemap.label_design import plan
 from erasemap.label_shadow import shadow_plan
 from erasemap.label_study import SELECTION_SEED, Ensemble, select_pairs
 from erasemap.neural_state import gradient
+from erasemap.proof_bundle import commitment
+from erasemap.step_marker import conflicts_for
+from erasemap.step_witness import Scheduler, audit, context_for
 from experiments.run_adaptive_labels import ORACLE
 from experiments.run_continuation import compare
 from experiments.run_labels import read_gzip
@@ -78,8 +83,49 @@ def advance_restored(study, owner, live, restored):
         step(repaired, b) != v for b, v in zip(batches, allowed, strict=True)
     ):
         raise ValueError("Replay and full refit disagree after repair")
+    # Keep the legitimate two-step continuations in scope. The journal sees
+    # the batch identifier but the verifier receives just one signed answer.
+    extra = [network(step(v, batches[(i + 1) % len(batches)]))(bank) for i, v in enumerate(allowed)]
+    scope = clean + extra
+    key = Ed25519PrivateKey.generate()
+    binding = commitment((study.data.digest, study.seed, owner, bank, batches))
+    journal = {}
+    for mode, t, b in (("one8", 1, 8), ("exact4", 0, 4), ("one16", 1, 16)):
+        prefix = orders["shadow3" if t else "shadow"][:2]
+        router = Router(scope, proxies, 6, prefix, t)
+        conflicts = conflicts_for(router, actual * 2, b)[: len(actual)]
+        counts = dict(
+            obs=0,
+            clean=0,
+            verified=0,
+            none=sum(not ids for _, ids in conflicts),
+            length=sum(all(j >= len(clean) for j in ids) for _, ids in conflicts),
+            guaranteed=sum(i not in ids for i, ids in conflicts),
+        )
+        for i, m in enumerate(dirty):
+            for name, subject in (("obs", m), ("clean", network(step(repaired, batches[i])))):
+                ctx = context_for(router, f"HAR-{mode}-{name}-{i}", binding, b)
+                scheduler = Scheduler(key, ctx, len(scope), i)
+                receipt = audit(
+                    router,
+                    lambda j, subject=subject: subject((bank[j],))[0],
+                    b,
+                    ctx,
+                    key.public_key(),
+                    scheduler.answer,
+                )
+                if receipt["status"] == "UNVERIFIED":
+                    raise ValueError("Journal unavailable")
+                counts["verified"] += 1
+                difference = sum(clean[i][z["point"]] != z["label"] for z in receipt["trace"]) > t
+                compare(difference, receipt["status"] == "INCONSISTENT")
+                counts[name] += difference
+        if counts["clean"] or counts["obs"] < counts["guaranteed"]:
+            raise ValueError("Unexpected journal decision")
+        journal[mode] = counts
     thresholds = [[p.guarantee(row) for row in actual] for p in policies]
     return dict(
+        journal=journal,
         repair=dict(
             matched=len(allowed),
             steps=repaired.steps - saved.steps,

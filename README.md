@@ -17,6 +17,15 @@ snapshot to a new collection and asks a compatible model API to create an isolat
 deployment. The copies remain on your servers. See [connections, limits and a local Docker
 example](docs/LIVE_QDRANT_MODEL_RU.md). No hand-written JSON is required in the UI.
 
+**Машинное забывание → Только ответы → Сверить ответы с журналом обучения**
+checks a signed response about a training step on the included datasets. On
+Spoken Arabic Digit the preselected one-bit marker lost to the step count
+(168 vs 179 of 1,024). A follow-up membership query matched the full ID
+(504 of 1,024) with the same probes. The log still needs the ID. These are
+conditional detections under one possible substitution, not proof of erasure.
+Use `python3 run.py --verify-marker` in the offline kit. See [method, results
+and receipt verification](docs/STEP_MARKER_RU.md).
+
 For **Машинное забывание → Только ответы → Как первые ответы меняют проверку**,
 compare a restored optimizer with a second legitimate update. Turn on the
 single-error setting and change the first answer. This is a replay on HAR

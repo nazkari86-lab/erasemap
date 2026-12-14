@@ -88,6 +88,42 @@
           <p id="label-summary" role="status" aria-atomic="true"></p>
           <div id="label-chart"></div>
           <p id="label-cost" class="field-help"></p>
+          <details id="step-panel">
+            <summary>Сверить ответы с журналом обучения</summary>
+            <p>Две модели могут дать одинаковые ответы после разных шагов. Проверим, подходит ли фактический шаг, который сохранил журнал.</p>
+            <div class="audit-grid">
+              <label>Состояние модели<select id="step-source">
+                <option value="old">Старая память Adam</option>
+                <option value="clean">Один чистый шаг</option>
+                <option value="two">Два чистых шага</option>
+              </select></label>
+              <label>Порция первого шага<select id="step-index"></select></label>
+              <label>Ответ журнала<select id="step-service">
+                <option value="ok">Подписан</option>
+                <option value="broken">Изменён после подписи</option>
+                <option value="missing">Журнал недоступен</option>
+              </select></label>
+            </div>
+            <div id="step-change-row" hidden>
+              <label><input type="checkbox" id="step-change"> Изменить первый класс</label>
+            </div>
+            <p id="step-rule" class="field-help"></p>
+            <button type="button" id="step-run" class="button button--primary">Сверить с журналом</button>
+            <section id="step-output" tabindex="-1" aria-labelledby="step-title" hidden>
+              <h3 id="step-title"></h3>
+              <p id="step-text"></p>
+              <p id="step-proof" class="field-help"></p>
+              <div id="step-counts" hidden>
+                <h3>Сколько сбоев выявляет каждый способ</h3>
+                <p id="step-scope"></p>
+                <div id="step-chart"></div>
+                <label>Отпечаток для проверки файла<input id="step-pin" type="text" readonly></label>
+                <p class="field-help">Сохраните отпечаток отдельно от файла. Он связывает запрос с открытым ключом этого запуска.</p>
+                <button type="button" id="step-save" class="button button--text">Скачать квитанцию</button>
+              </div>
+            </section>
+            <p class="field-help">Опыт на открытых данных с отдельным ключом для каждого запуска. Журнал хранит полный номер шага и сообщает только «да» или «нет». Используются варианты из одной порции или двух соседних порций по кругу.</p>
+          </details>
           <details id="route-inspect">
             <summary>Как первые ответы меняют проверку</summary>
             <p>Проверьте известный сбой или чистую модель после двух шагов. Разрешите второй шаг и посмотрите, изменится ли вывод.</p>

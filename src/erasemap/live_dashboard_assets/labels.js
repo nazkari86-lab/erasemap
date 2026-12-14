@@ -18,6 +18,8 @@
   }
   function clear() {
     current = null;
+    invalidateStep();
+    get('step-panel').open = false;
     result.hidden = status.hidden = true;
     get('label-inspect').open = get('route-inspect').open = false;
   }
@@ -35,6 +37,81 @@
     row.append(element('span',name),element('b',value + ' из ' + amount(count)),meter);
     parent.append(row);
   }
+  const output = get('step-output'), selected = get('step-index');
+  const stepFields = [selected,get('step-source'),get('step-change'),get('step-service')];
+  let receipt = null;
+  function invalidateStep() {
+    receipt = null;
+    get('step-pin').value = '';
+    output.hidden = true;
+    get('step-counts').hidden = true;
+    get('step-chart').replaceChildren();
+    const allow = criterion.value==='robust';
+    get('step-change-row').hidden = !allow;
+    if (!allow) get('step-change').checked = false;
+    get('step-rule').textContent = 'По настройкам выше проверим до ' + budget.value +
+      ' ответов. ' + (allow?'Допускаем одну ошибку.':'Считаем все ответы точными.');
+  }
+  for (const f of [...stepFields,criterion,budget]) f.addEventListener('change', invalidateStep);
+  function stepResult(r) {
+    const trusted = r.status!=='UNVERIFIED', conflict = r.status==='INCONSISTENT';
+    receipt = trusted ? {request:r.request,public_key:r.public_key,signature:r.signature,
+      response_bit:r.response_bit} : null;
+    get('step-pin').value = trusted ? r.pin : '';
+    get('step-title').textContent = !trusted ? 'Журнал не подтверждён' : conflict ?
+      'Ответы расходятся с записанным шагом' : 'Записанный шаг подходит';
+    const n = r.trace.length;
+    get('step-text').textContent = !trusted ?
+      (r.service==='missing' ? 'Ответ не получен. ' : 'Ответ изменён после подписания. ') +
+        'Вывод по журналу сделать нельзя.' :
+      'Проверено ответов — ' + n + '. До сверки подходило вариантов — ' + r.remaining +
+      '. ' + (conflict ? 'Фактического шага среди них нет. Причину расхождения ещё нужно установить.' :
+        'Это совпадение не подтверждает полное удаление.');
+    get('step-proof').textContent = trusted ? 'Подпись проверена. Запрос занял ' + r.request_bytes +
+      ' байт, подпись — ' + r.signature_bytes + ' байта. Ответ журнала — «' + (r.response_bit?'да':'нет') + '».' :
+      'Сравнение с другими способами скрыто до получения проверяемого ответа.';
+    get('step-counts').hidden = !trusted;
+    if (trusted) {
+      const c = r.comparison;
+      get('step-scope').textContent = 'Отдельный расчёт для всех ' + c.arms +
+        ' вариантов со старой памятью при лимите ' + r.budget +
+        (r.tolerance?' и любой одной ошибке.':' и точных ответах.');
+      const graph = get('step-chart');
+      line(graph,'Только классы',c.none,c.arms);
+      line(graph,'Известно число шагов',c.length,c.arms);
+      line(graph,'Сверка с журналом',c.journal,c.arms);
+    }
+    output.hidden = false;
+    output.focus();
+  }
+  get('step-run').addEventListener('click',() => {
+    if (!current) return;
+    run('Проверяем запись о шаге…',async () => {
+      invalidateStep();
+      const trial = current;
+      const args = { revision:trial.revision, source:get('step-source').value,
+        index:selected.value, budget:budget.value, criterion:criterion.value,
+        service:get('step-service').value, change:get('step-change').checked?'1':'0' };
+      const frozen = [...stepFields,data,owner,seed,budget,criterion];
+      for (const f of frozen) f.disabled = true;
+      try {
+        const r = await request('step-check',args);
+        if (trial===current) stepResult(r);
+      } catch (err) {
+        get('step-title').textContent = 'Сверка прервана';
+        get('step-text').textContent = err.message;
+        get('step-proof').textContent = '';
+        output.hidden = false;
+        output.focus();
+      } finally {
+        for (const f of frozen) f.disabled = false;
+      }
+    });
+  });
+  get('step-save').addEventListener('click',() => {
+    if (receipt) downloadReport(receipt,'EraSeMap-step.json');
+  });
+
   const source = get('route-case'), menu = get('route-menu'), change = get('route-change');
   function follow() {
     if (!current) return;
@@ -154,12 +231,17 @@
       a.session + ' · ' + ({first:'первые 32',last:'последние 32',short:'первые 30'}[a.position]), i)));
     method.replaceChildren(...Object.entries(names).map(([key,name]) => new Option(name,key)));
     routeArm.replaceChildren(...Array.from(arm.options, o => new Option(o.text,o.value)));
+    selected.replaceChildren(...Array.from(arm.options, o => new Option(o.text,o.value)));
+    get('step-source').value = 'old';
+    get('step-service').value = 'ok';
+    get('step-change').checked = false;
     source.value = 'stale';
     menu.value = 'one';
     change.checked = false;
     method.value = 'shadow';
     budget.value = '16';
     criterion.value = 'outside';
+    invalidateStep();
     plot();
     status.hidden = true;
     result.hidden = false;

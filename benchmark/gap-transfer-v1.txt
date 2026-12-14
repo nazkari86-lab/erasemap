@@ -1,0 +1,31 @@
+EraSeMap 2026-12-15 · local follow-up fixed before obtaining OptDigits gap predictions.
+The gap-v1 FSDD result is known and the primary hypothesis failed. We now test an
+alternative motivated by better performance after one ordinary training step. No claim
+of blind or external validation. OptDigits has previously been used in other experiments.
+
+Use UCI OptDigits as loaded by generate_digits_torch.py, divide attributes by 16.
+Four new seeds 2083,2099,2111,2129. Shuffle training IDs as in the prior digits experiment
+(seed 90210), exclude each position class modulo 8 in turn (artificial 477/478-item blocks,
+not identities). Test IDs 0:100 only for probes, 100:1797 for quality. Refit without
+one block at a time. Same optimizer, initial weights per seed, splits of retained train,
+sequence of policy steps, 8x8 choices, three simulations, injected fault, hidden batch,
+near probes and tolerance as gap-v1. All 32 x 8 x 8 = 2048 paths retained. No parameter
+search. No comparisons using other test sets count toward the primary endpoint.
+
+Use one extra ordinary training step on a separate copy. The challenger concatenates
+the passive and ordinary banks in this order, keeps paired row and proxy identities, and
+uses the same cap-3 prefix and two-stage Router as the adaptive single-bank methods.
+The state is part of the input coordinate. Get at most eight returned classes total
+across the two observations. Plan over eight clean paths and 24 proxy paths. Keep a
+single substitution allowance across the whole history. A query can switch between
+the saved states at any time. Charge the extra reference inference and access to both
+states separately from candidate calls. No per-state budget optimization after the fact.
+
+Primary success requires strictly more guaranteed detections at 8 responses than
+EVERY single-bank method (fixed and adaptive, passive, ordinary and coast) and the
+same joint fixed cap-3 order, with no false positives in admissible clean transcripts.
+Use the same exhaustive audit of adaptive results and minimum evidence check for b=8.
+Show b=4,16, hits unique to each vs adaptive ordinary, and paths on which the observed
+joint trace used both banks. Record actual calls separately. FSDD extension is
+exploratory, without changing gap-v1 scores. A negative result must be reported.
+This follow-up does not change the frozen primary of gap-v1.

@@ -19,7 +19,7 @@
   function clear() {
     current = null;
     result.hidden = status.hidden = true;
-    get('label-inspect').open = false;
+    get('label-inspect').open = get('route-inspect').open = false;
   }
   participants();
   data.addEventListener('change', participants);
@@ -35,9 +35,59 @@
     row.append(element('span',name),element('b',value + ' из ' + amount(count)),meter);
     parent.append(row);
   }
+  const source = get('route-case'), menu = get('route-menu'), change = get('route-change');
+  function follow() {
+    if (!current) return;
+    const d = current.design, i = Number(arm.value), b = Number(budget.value);
+    const wide = menu.value === 'two', control = source.value === 'two';
+    const t = Number(criterion.value === 'robust');
+    const rule = d.routes.modes[criterion.value], prefix = rule.prefix;
+    const rows = wide ? d.clean.concat(d.routes.extra) : d.clean;
+    const target = control ? d.routes.extra[i] : d.stale[i];
+    const pair = prefix.map(j => target[j]);
+    const real = pair[0];
+    if (!t) change.checked = false;
+    get('route-change-wrap').hidden = !t;
+    if (change.checked) pair[0] = (real+1)%d.routes.classes;
+    const ids = rule.plans[pair.join(',')].slice(0,b);
+    let alive = rows.map(() => 0);
+    const trail = get('route-trail');
+    trail.replaceChildren();
+    let left = rows.length;
+    for (const [k,j] of ids.entries()) {
+      const value = k ? target[j] : pair[0];
+      alive = alive.map((v,h) => v + Number(rows[h][j] !== value));
+      left = alive.filter(v => v<=t).length;
+      const entry = element('li','');
+      entry.append(element('span','№ ' + (j+1)),element('span','Класс ' + value),element('b',String(left)));
+      if (!k && change.checked) entry.children[1].textContent = 'Класс ' + real + ' → ' + value;
+      if (k===2) entry.className = 'route-branch';
+      trail.append(entry);
+      if (!left) break;
+    }
+    const message = left ? 'Подходящих вариантов осталось ' + left + '. Вывод открыт.' :
+      'После ' + trail.children.length + ' из ' + ids.length + ' ответов исключены все варианты.';
+    const note = control ? (wide ? 'В списке есть реальный второй шаг этой модели.' :
+      'Старой памяти здесь нет. Второй шаг отсутствует в списке разрешённых.') :
+      'В этом опыте мы заранее знаем, что восстановлена память Adam.';
+    const k = rule.minimum[source.value][i];
+    const certified = t && !wide ? (k && k<=b ?
+        ' Расхождение сохранится при любой одной ошибке.' :
+        ' Есть хотя бы один допустимый ход ответов, при котором проверка не заметит разницы.') : '';
+    get('route-result').textContent = message + ' ' + note + certified;
+    get('route-caption').textContent = 'В начале ' + rows.length + ' вариантов. ' +
+      (trail.children.length>2 ? 'С третьего запроса порядок зависит от первых двух ответов.' :
+        'Проверка завершилась ещё до выбора продолжения.');
+  }
+  for (const f of [source,menu,change]) f.addEventListener('change',follow);
+
+  const routeArm = get('route-arm');
+  routeArm.addEventListener('change',() => { arm.value = routeArm.value; explain(); });
   function explain() {
     if (!current) return;
     const d = current.design, b = Number(budget.value), i = Number(arm.value);
+    routeArm.value = arm.value;
+    follow();
     const ids = d.orders[method.value].slice(0,b);
     const actual = ids.map(j => d.stale[i][j]);
     const distances = d.clean.map(row => ids.filter(j => row[j] !== d.stale[i][j]).length);
@@ -71,8 +121,9 @@
     for (const [key,name] of Object.entries(names)) {
       line(chart,name,d.results[b][key][criterion.value],d.allowed);
     }
+    line(chart,'По первым двум ответам',d.routes.modes[criterion.value].counts[b],d.allowed);
     get('label-summary').textContent = 'Сколько сбоев удалось отличить от допустимых шагов при бюджете ' +
-      b + '. ' + (robust ? 'Требуем хотя бы три различия с каждым вариантом. Тогда даже после одной ошибки останутся хотя бы два.' :
+      b + '. ' + (robust ? 'Проверяем, останется ли расхождение при любой одной ошибке, даже если она меняет порядок запросов.' :
         'Достаточно одного различия с каждым вариантом.');
     get('label-cost').textContent = 'Имитируем сброс памяти, повтор и пропуск обучения. В варианте с запасом ищем до трёх различий для каждой пары моделей. Примеров в наборе — ' + d.points +
       '. При проверке всех примеров видны ' + d.ceiling.outside + ' из ' + d.allowed +
@@ -98,10 +149,14 @@
     get('label-control').textContent = 'Контроль без старой памяти. Если обучить модель на другой разрешённой порции данных, тоже меняются ответы — ' +
       count('other') + ' из 16. Поэтому одной разницы с эталоном недостаточно.';
     get('label-policy').textContent = 'Сравним всю последовательность ответов с каждым из ' +
-      design.allowed + ' допустимых шагов. Для каждого шага отдельно проверим сбой со старой памятью. Выбираем примеры до получения ответов проверяемой модели.';
+      design.allowed + ' допустимых шагов. Для каждого шага отдельно проверим сбой со старой памятью. Сравним пять готовых списков и выбор следующих примеров по первым двум ответам.';
     arm.replaceChildren(...policy.arms.map((a,i) => new Option('№ ' + a.owner + ' · сеанс ' +
       a.session + ' · ' + ({first:'первые 32',last:'последние 32',short:'первые 30'}[a.position]), i)));
     method.replaceChildren(...Object.entries(names).map(([key,name]) => new Option(name,key)));
+    routeArm.replaceChildren(...Array.from(arm.options, o => new Option(o.text,o.value)));
+    source.value = 'stale';
+    menu.value = 'one';
+    change.checked = false;
     method.value = 'shadow';
     budget.value = '16';
     criterion.value = 'outside';

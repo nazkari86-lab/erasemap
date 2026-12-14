@@ -40,3 +40,12 @@ EraSeMap redistributes a transformed subset in har_v1.csv.gz. We selected 18 of 
 features, rounded to four decimal places, scaled to integers and repacked the records
 with split, participant and activity IDs. The continuation experiment reserves one
 training participant for later updates. No endorsement by the authors is implied.
+
+
+## UCI Optical Recognition of Handwritten Digits
+
+E. Alpaydin and C. Kaynak (1998), [OptDigits](https://doi.org/10.24432/C50P49),
+UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The original archive in benchmark/optdigits.zip is unchanged. Derived response
+tables use 64 features divided by 16, synthetic training blocks, and interpolated
+inputs. No endorsement by the dataset providers is implied.

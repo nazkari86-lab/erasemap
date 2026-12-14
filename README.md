@@ -17,6 +17,14 @@ snapshot to a new collection and asks a compatible model API to create an isolat
 deployment. The copies remain on your servers. See [connections, limits and a local Docker
 example](docs/LIVE_QDRANT_MODEL_RU.md). No hand-written JSON is required in the UI.
 
+For **Машинное забывание → Только ответы → Как первые ответы меняют проверку**,
+compare a restored optimizer with a second legitimate update. Turn on the
+single-error setting and change the first answer. This is a replay on HAR
+or EMG. The external classifier comparison is separate. The kit command
+`python3 run.py --verify-adaptive` reproduces the scores and the independent
+path enumeration on stored predictions. See [the two-stage test, OptDigits
+results and the failed primary hypothesis](docs/ADAPTIVE_RU.md).
+
 For **Машинное забывание → Только ответы**, choose a participant and compare
 a stale optimizer with legitimate updates using just the predicted classes.
 Switch the candidate budget or inspect an individual sequence. For two connected

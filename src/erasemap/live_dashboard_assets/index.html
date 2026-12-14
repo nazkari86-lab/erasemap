@@ -88,8 +88,29 @@
           <p id="label-summary" role="status" aria-atomic="true"></p>
           <div id="label-chart"></div>
           <p id="label-cost" class="field-help"></p>
+          <details id="route-inspect">
+            <summary>Как первые ответы меняют проверку</summary>
+            <p>Проверьте известный сбой или чистую модель после двух шагов. Разрешите второй шаг и посмотрите, изменится ли вывод.</p>
+            <div class="audit-grid">
+              <label>Что произошло<select id="route-case">
+                <option value="stale">Вернулась память Adam</option>
+                <option value="two">Два чистых шага</option>
+              </select></label>
+              <label>Что разрешено<select id="route-menu">
+                <option value="one">Один шаг</option>
+                <option value="two">Один или два шага</option>
+              </select></label>
+            </div>
+            <div class="audit-grid"><label>Порция для первого шага<select id="route-arm"></select></label></div>
+            <label id="route-change-wrap" hidden><input type="checkbox" id="route-change"> Испортить первый ответ</label>
+            <p id="route-result" role="status" aria-atomic="true"></p>
+            <p id="route-caption" class="field-help"></p>
+            <div id="route-head"><span>Пример</span><span>Ответ</span><span>Осталось</span></div>
+            <ol id="route-trail" aria-label="Сколько вариантов ещё подходят после каждого ответа"></ol>
+            <p class="field-help">Для второго шага берём следующую порцию по кругу. Проверяем только эти пары шагов. При расширении списка сохраняем порядок запросов.</p>
+          </details>
           <details id="label-inspect">
-            <summary>Посмотреть ответы для отдельного шага</summary>
+            <summary>Сравнить ответы при фиксированном порядке</summary>
             <div class="audit-grid">
               <label>Способ выбора<select id="label-method"></select></label>
               <label>Данные для следующего шага<select id="label-arm"></select></label>

@@ -1,0 +1,1304 @@
+{
+  "checked": 256,
+  "arms": 1024,
+  "totals": {
+    "exact_both": [
+      769,
+      676
+    ],
+    "exact_two_clean": [
+      481,
+      0
+    ],
+    "one_both": [
+      779,
+      698
+    ],
+    "one_two_clean": [
+      486,
+      0
+    ]
+  },
+  "cases": [
+    {
+      "seed": 307,
+      "owner": 1,
+      "exact_both": [
+        14,
+        14
+      ],
+      "exact_two_clean": [
+        11,
+        0
+      ],
+      "one_both": [
+        15,
+        1
+      ],
+      "one_two_clean": [
+        7,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 2,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        1,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        6,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 3,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        0,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        4,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 4,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        5,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        2,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 5,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        12,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        8,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 6,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        10,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        7,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 7,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        11,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        11,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 8,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        14,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        7,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 9,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        2,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        12,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 10,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        13,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        12,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 11,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        6,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        11,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 12,
+      "exact_both": [
+        15,
+        15
+      ],
+      "exact_two_clean": [
+        8,
+        0
+      ],
+      "one_both": [
+        15,
+        15
+      ],
+      "one_two_clean": [
+        4,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 13,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        8,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        7,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 14,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        8,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        5,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 15,
+      "exact_both": [
+        15,
+        15
+      ],
+      "exact_two_clean": [
+        13,
+        0
+      ],
+      "one_both": [
+        12,
+        12
+      ],
+      "one_two_clean": [
+        11,
+        0
+      ]
+    },
+    {
+      "seed": 307,
+      "owner": 16,
+      "exact_both": [
+        12,
+        4
+      ],
+      "exact_two_clean": [
+        10,
+        0
+      ],
+      "one_both": [
+        10,
+        1
+      ],
+      "one_two_clean": [
+        8,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 1,
+      "exact_both": [
+        14,
+        10
+      ],
+      "exact_two_clean": [
+        4,
+        0
+      ],
+      "one_both": [
+        11,
+        11
+      ],
+      "one_two_clean": [
+        4,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 2,
+      "exact_both": [
+        14,
+        14
+      ],
+      "exact_two_clean": [
+        3,
+        0
+      ],
+      "one_both": [
+        13,
+        13
+      ],
+      "one_two_clean": [
+        1,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 3,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        2,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        0,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 4,
+      "exact_both": [
+        15,
+        8
+      ],
+      "exact_two_clean": [
+        4,
+        0
+      ],
+      "one_both": [
+        14,
+        14
+      ],
+      "one_two_clean": [
+        1,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 5,
+      "exact_both": [
+        14,
+        14
+      ],
+      "exact_two_clean": [
+        0,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        9,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 6,
+      "exact_both": [
+        7,
+        7
+      ],
+      "exact_two_clean": [
+        14,
+        0
+      ],
+      "one_both": [
+        14,
+        14
+      ],
+      "one_two_clean": [
+        8,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 7,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        1,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        3,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 8,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        8,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        10,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 9,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        5,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        7,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 10,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        2,
+        0
+      ],
+      "one_both": [
+        14,
+        14
+      ],
+      "one_two_clean": [
+        6,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 11,
+      "exact_both": [
+        10,
+        10
+      ],
+      "exact_two_clean": [
+        16,
+        0
+      ],
+      "one_both": [
+        14,
+        12
+      ],
+      "one_two_clean": [
+        15,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 12,
+      "exact_both": [
+        14,
+        14
+      ],
+      "exact_two_clean": [
+        3,
+        0
+      ],
+      "one_both": [
+        16,
+        15
+      ],
+      "one_two_clean": [
+        1,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 13,
+      "exact_both": [
+        11,
+        9
+      ],
+      "exact_two_clean": [
+        7,
+        0
+      ],
+      "one_both": [
+        9,
+        7
+      ],
+      "one_two_clean": [
+        11,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 14,
+      "exact_both": [
+        1,
+        1
+      ],
+      "exact_two_clean": [
+        9,
+        0
+      ],
+      "one_both": [
+        6,
+        6
+      ],
+      "one_two_clean": [
+        10,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 15,
+      "exact_both": [
+        13,
+        13
+      ],
+      "exact_two_clean": [
+        9,
+        0
+      ],
+      "one_both": [
+        14,
+        14
+      ],
+      "one_two_clean": [
+        10,
+        0
+      ]
+    },
+    {
+      "seed": 401,
+      "owner": 16,
+      "exact_both": [
+        13,
+        12
+      ],
+      "exact_two_clean": [
+        15,
+        0
+      ],
+      "one_both": [
+        11,
+        11
+      ],
+      "one_two_clean": [
+        13,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 1,
+      "exact_both": [
+        9,
+        5
+      ],
+      "exact_two_clean": [
+        12,
+        0
+      ],
+      "one_both": [
+        12,
+        6
+      ],
+      "one_two_clean": [
+        5,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 2,
+      "exact_both": [
+        14,
+        14
+      ],
+      "exact_two_clean": [
+        4,
+        0
+      ],
+      "one_both": [
+        12,
+        12
+      ],
+      "one_two_clean": [
+        6,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 3,
+      "exact_both": [
+        4,
+        0
+      ],
+      "exact_two_clean": [
+        8,
+        0
+      ],
+      "one_both": [
+        4,
+        4
+      ],
+      "one_two_clean": [
+        10,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 4,
+      "exact_both": [
+        15,
+        12
+      ],
+      "exact_two_clean": [
+        4,
+        0
+      ],
+      "one_both": [
+        14,
+        14
+      ],
+      "one_two_clean": [
+        4,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 5,
+      "exact_both": [
+        14,
+        14
+      ],
+      "exact_two_clean": [
+        3,
+        0
+      ],
+      "one_both": [
+        15,
+        14
+      ],
+      "one_two_clean": [
+        6,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 6,
+      "exact_both": [
+        11,
+        11
+      ],
+      "exact_two_clean": [
+        3,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        9,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 7,
+      "exact_both": [
+        16,
+        16
+      ],
+      "exact_two_clean": [
+        14,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        7,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 8,
+      "exact_both": [
+        12,
+        8
+      ],
+      "exact_two_clean": [
+        1,
+        0
+      ],
+      "one_both": [
+        14,
+        14
+      ],
+      "one_two_clean": [
+        9,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 9,
+      "exact_both": [
+        8,
+        8
+      ],
+      "exact_two_clean": [
+        3,
+        0
+      ],
+      "one_both": [
+        16,
+        16
+      ],
+      "one_two_clean": [
+        11,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 10,
+      "exact_both": [
+        6,
+        6
+      ],
+      "exact_two_clean": [
+        8,
+        0
+      ],
+      "one_both": [
+        9,
+        8
+      ],
+      "one_two_clean": [
+        8,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 11,
+      "exact_both": [
+        6,
+        5
+      ],
+      "exact_two_clean": [
+        7,
+        0
+      ],
+      "one_both": [
+        7,
+        7
+      ],
+      "one_two_clean": [
+        9,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 12,
+      "exact_both": [
+        12,
+        3
+      ],
+      "exact_two_clean": [
+        6,
+        0
+      ],
+      "one_both": [
+        10,
+        4
+      ],
+      "one_two_clean": [
+        8,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 13,
+      "exact_both": [
+        11,
+        0
+      ],
+      "exact_two_clean": [
+        8,
+        0
+      ],
+      "one_both": [
+        11,
+        1
+      ],
+      "one_two_clean": [
+        6,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 14,
+      "exact_both": [
+        9,
+        9
+      ],
+      "exact_two_clean": [
+        3,
+        0
+      ],
+      "one_both": [
+        8,
+        6
+      ],
+      "one_two_clean": [
+        5,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 15,
+      "exact_both": [
+        11,
+        5
+      ],
+      "exact_two_clean": [
+        10,
+        0
+      ],
+      "one_both": [
+        9,
+        1
+      ],
+      "one_two_clean": [
+        9,
+        0
+      ]
+    },
+    {
+      "seed": 503,
+      "owner": 16,
+      "exact_both": [
+        15,
+        15
+      ],
+      "exact_two_clean": [
+        14,
+        0
+      ],
+      "one_both": [
+        15,
+        15
+      ],
+      "one_two_clean": [
+        13,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 1,
+      "exact_both": [
+        3,
+        2
+      ],
+      "exact_two_clean": [
+        9,
+        0
+      ],
+      "one_both": [
+        2,
+        1
+      ],
+      "one_two_clean": [
+        11,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 2,
+      "exact_both": [
+        12,
+        7
+      ],
+      "exact_two_clean": [
+        3,
+        0
+      ],
+      "one_both": [
+        9,
+        5
+      ],
+      "one_two_clean": [
+        7,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 3,
+      "exact_both": [
+        7,
+        4
+      ],
+      "exact_two_clean": [
+        4,
+        0
+      ],
+      "one_both": [
+        10,
+        7
+      ],
+      "one_two_clean": [
+        6,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 4,
+      "exact_both": [
+        11,
+        10
+      ],
+      "exact_two_clean": [
+        11,
+        0
+      ],
+      "one_both": [
+        8,
+        8
+      ],
+      "one_two_clean": [
+        6,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 5,
+      "exact_both": [
+        12,
+        10
+      ],
+      "exact_two_clean": [
+        2,
+        0
+      ],
+      "one_both": [
+        10,
+        9
+      ],
+      "one_two_clean": [
+        4,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 6,
+      "exact_both": [
+        6,
+        5
+      ],
+      "exact_two_clean": [
+        10,
+        0
+      ],
+      "one_both": [
+        11,
+        7
+      ],
+      "one_two_clean": [
+        8,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 7,
+      "exact_both": [
+        15,
+        15
+      ],
+      "exact_two_clean": [
+        14,
+        0
+      ],
+      "one_both": [
+        8,
+        8
+      ],
+      "one_two_clean": [
+        10,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 8,
+      "exact_both": [
+        6,
+        5
+      ],
+      "exact_two_clean": [
+        14,
+        0
+      ],
+      "one_both": [
+        12,
+        11
+      ],
+      "one_two_clean": [
+        9,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 9,
+      "exact_both": [
+        3,
+        2
+      ],
+      "exact_two_clean": [
+        3,
+        0
+      ],
+      "one_both": [
+        7,
+        6
+      ],
+      "one_two_clean": [
+        8,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 10,
+      "exact_both": [
+        11,
+        11
+      ],
+      "exact_two_clean": [
+        2,
+        0
+      ],
+      "one_both": [
+        9,
+        8
+      ],
+      "one_two_clean": [
+        9,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 11,
+      "exact_both": [
+        11,
+        0
+      ],
+      "exact_two_clean": [
+        3,
+        0
+      ],
+      "one_both": [
+        13,
+        12
+      ],
+      "one_two_clean": [
+        3,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 12,
+      "exact_both": [
+        8,
+        8
+      ],
+      "exact_two_clean": [
+        12,
+        0
+      ],
+      "one_both": [
+        11,
+        11
+      ],
+      "one_two_clean": [
+        3,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 13,
+      "exact_both": [
+        2,
+        0
+      ],
+      "exact_two_clean": [
+        9,
+        0
+      ],
+      "one_both": [
+        2,
+        1
+      ],
+      "one_two_clean": [
+        8,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 14,
+      "exact_both": [
+        8,
+        8
+      ],
+      "exact_two_clean": [
+        14,
+        0
+      ],
+      "one_both": [
+        4,
+        4
+      ],
+      "one_two_clean": [
+        13,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 15,
+      "exact_both": [
+        11,
+        11
+      ],
+      "exact_two_clean": [
+        14,
+        0
+      ],
+      "one_both": [
+        2,
+        2
+      ],
+      "one_two_clean": [
+        12,
+        0
+      ]
+    },
+    {
+      "seed": 601,
+      "owner": 16,
+      "exact_both": [
+        16,
+        15
+      ],
+      "exact_two_clean": [
+        15,
+        0
+      ],
+      "one_both": [
+        13,
+        12
+      ],
+      "one_two_clean": [
+        13,
+        0
+      ]
+    }
+  ]
+}

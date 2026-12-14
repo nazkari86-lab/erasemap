@@ -698,3 +698,20 @@ dialog input {
  #label-result meter { height:8pt; }
  .label-lead { padding:6pt; margin:4pt 0; }
 }
+
+#route-inspect { border-top:1px solid var(--line); padding:.85rem 0 0; }
+#route-inspect summary { color:var(--forest); cursor:pointer; font-weight:660; }
+#route-change-wrap:not([hidden]) { display:flex; align-items:center; gap:.55rem; margin:.7rem 0; }
+#route-change { width:1.2rem; height:1.2rem; accent-color:var(--accent); }
+#route-result { border-left:3px solid var(--accent); background:var(--soft); padding:.8rem .9rem; }
+#route-trail { list-style:none; margin:0; padding:0; font-variant-numeric:tabular-nums; }
+#route-head,#route-trail li { display:grid; grid-template-columns:1fr 1.4fr auto; align-items:center; gap:.25rem; padding:.4rem .2rem; font-size:.9rem; }
+#route-head { color:var(--forest); font-weight:650; }
+#route-trail li { border-top:1px solid var(--line); }
+#route-trail li.route-branch { border-top:2px solid var(--accent); }
+#label-chart > div:last-child { font-weight:670; color:var(--forest); }
+@media(max-width:400px){#route-head,#route-trail li{font-size:.8rem}}
+@media print {
+ #label-chart > div { break-inside:avoid; }
+ #label-check .label-lead p, #label-result p { font-size:9pt; }
+}

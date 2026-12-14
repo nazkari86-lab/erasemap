@@ -9,6 +9,7 @@ from typing import Any
 from erasemap.adam_study import Adam, AdamStudy, _fit
 from erasemap.label_design import assess, choose, plan
 from erasemap.label_policy import BUDGETS
+from erasemap.label_routes import replay
 from erasemap.label_study import Ensemble
 from erasemap.neural_state import SHARDS, Samples, gradient
 
@@ -27,7 +28,9 @@ def shadow_plan(clean: list[list[int]], shadows: list[list[int]]) -> dict[str, l
     }
 
 
-def evaluate(study: AdamStudy, row: dict[str, Any], ref: dict[str, Any]) -> dict[str, Any]:
+def evaluate(
+    study: AdamStudy, row: dict[str, Any], ref: dict[str, Any], *, interactive: bool = False
+) -> dict[str, Any]:
     name, seed, owner = study.data.name, study.seed, row["owner"]
     if any(r["dataset"] != name or r["owner"] != owner or r["seed"] != seed for r in (row, ref)):
         raise ValueError("Study mismatch")
@@ -74,7 +77,7 @@ def evaluate(study: AdamStudy, row: dict[str, Any], ref: dict[str, Any]) -> dict
         scores = {k: assess(table, dirty, ids[:b]) for k, ids in orders.items()}
         scores["nominal"] = assess(legal, faults, list(range(b)))
         results[str(b)] = scores
-    return dict(
+    result: dict[str, Any] = dict(
         dataset=name,
         seed=seed,
         owner=owner,
@@ -90,6 +93,14 @@ def evaluate(study: AdamStudy, row: dict[str, Any], ref: dict[str, Any]) -> dict
         results=results,
         ceiling=assess(table, dirty, list(range(len(bank)))),
     )
+    if interactive:
+        two_steps = []
+        for i, g in enumerate(gradients):
+            first = state.advance(g)
+            second = first.advance(gradient(first.weights, batches[(i + 1) % len(batches)]))
+            two_steps.append(model(second)(bank))
+        result["routes"] = replay(table, shadows, orders, dirty, two_steps, 6)
+    return result
 
 
 def live_trial(dataset: str, seed: int, owner: int) -> dict[str, Any]:
@@ -99,6 +110,6 @@ def live_trial(dataset: str, seed: int, owner: int) -> dict[str, Any]:
     study = AdamStudy(dataset, seed)
     base = trial(study, owner)
     policy = policy_trial(study, base)
-    design = evaluate(study, base, policy)
+    design = evaluate(study, base, policy, interactive=True)
     design.pop("shadows")
     return dict(schema=SCHEMA, base=base, policy=policy, design=design)

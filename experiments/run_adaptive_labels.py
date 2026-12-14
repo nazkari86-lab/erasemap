@@ -170,7 +170,7 @@ def summarize(rows):
                                 positive=int(w > lost),
                                 negative=int(w < lost),
                             )
-                    results[str(budget)] = stats
+                    results[str(budget)] = {k: dict(v) for k, v in stats.items()}
                 d[mode][fault] = results
         summary[dataset] = d
     return summary

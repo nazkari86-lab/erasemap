@@ -22,6 +22,7 @@ from erasemap.reader_plan import Choice, check, frontier, select
 from erasemap.ridge_state import Rows, Statistics
 
 SCHEMA = "erasemap.reader.v1"
+EXPLICIT = "erasemap.reader.v2"
 MAX_PACKET = 800_000
 
 
@@ -62,6 +63,18 @@ class Request:
             raise ValueError("Bad request")
         return frontier(
             self.order, self.counts, self.drop, self.lost, self.blocked, protect=self.protect
+        )
+
+    def tilings(self) -> tuple[Choice, ...]:
+        self.options()  # Validate the request before any enumeration.
+        return frontier(
+            self.order,
+            self.counts,
+            self.drop,
+            self.lost,
+            self.blocked,
+            protect=self.protect,
+            exhaustive=True,
         )
 
     def validate(self, c: Choice) -> None:
@@ -126,9 +139,9 @@ def _key(prefix: str, i: int) -> str:
     return f"{prefix}-{i}"
 
 
-def publish(req: Request, data: Dataset) -> bytes:
+def publish(req: Request, data: Dataset, choice: Choice | None = None) -> bytes:
     """Trusted source step, before transfer. Never send any extra payloads."""
-    c = req.selected()
+    c = req.selected() if choice is None else choice
     if (
         req.ids != data.ids
         or req.counts != data.counts
@@ -144,7 +157,12 @@ def issue(req: Request, c: Choice, pairs: tuple[bytes, ...], rows: tuple[bytes, 
     req.validate(c)
     pieces = {_key("pair", i): b64encode(pairs[i]).decode() for i in c.files}
     pieces.update({_key("raw", i): b64encode(rows[i]).decode() for i, _ in c.raw})
-    body = canonical_json(dict(schema=SCHEMA, request=asdict(req), payload=pieces))
+    schema = SCHEMA
+    if c != req.selected():
+        if c not in req.tilings():
+            raise ValueError("Unknown tiling")
+        schema = EXPLICIT
+    body = canonical_json(dict(schema=schema, request=asdict(req), payload=pieces))
     if len(body) > MAX_PACKET:
         raise ValueError("Packet too large")
     return body
@@ -157,7 +175,7 @@ def parse(raw: bytes, expected_pin: str) -> tuple[Request, Choice, dict[str, str
     if (
         type(body) is not dict
         or body.keys() != {"schema", "request", "payload"}
-        or body["schema"] != SCHEMA
+        or body["schema"] not in (SCHEMA, EXPLICIT)
         or canonical_json(body) != raw
     ):
         raise ValueError("Malformed envelope")
@@ -169,10 +187,24 @@ def parse(raw: bytes, expected_pin: str) -> tuple[Request, Choice, dict[str, str
             raise ValueError("Bad list")
         fields[name] = tuple(fields[name])
     req = Request(**fields)
-    c = req.selected()
     pieces = body["payload"]
+    if type(pieces) is not dict or len(pieces) > 16:
+        raise ValueError("Invalid packet")
+    c = req.selected()
+    if body["schema"] == EXPLICIT:
+        # Payload keys identify a unique standalone tiling. No prior inputs travel.
+        (alternative,) = (
+            t
+            for t in req.tilings()
+            if {_key("pair", i) for i in t.files} | {_key("raw", i) for i, _ in t.raw}
+            == pieces.keys()
+        )
+        if alternative == c:
+            raise ValueError("Unexpected alternate format")
+        req.validate(alternative)
+        c = alternative
     keys = {_key("pair", i) for i in c.files} | {_key("raw", i) for i, _ in c.raw}
-    if type(pieces) is not dict or pieces.keys() != keys:
+    if pieces.keys() != keys:
         raise ValueError("Unexpected file list")
     return req, c, pieces
 

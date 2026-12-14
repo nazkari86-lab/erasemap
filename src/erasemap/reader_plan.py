@@ -52,10 +52,11 @@ def frontier(
     lost: Ring = (),
     blocked: Ring = (),
     *,
+    exhaustive: bool = False,
     matching: bool = False,
     protect: bool = False,
 ) -> tuple[Choice, ...]:
-    """All undominated points. Slot i connects order[i] and order[i+1]."""
+    """Pareto points or all tilings. Slot i connects order[i] and order[i+1]."""
     n = len(order)
     if (
         not 3 <= n <= 256
@@ -69,6 +70,8 @@ def frontier(
         or not set(drop).isdisjoint(blocked)
     ):
         raise ValueError("Bad order or availability")
+    if exhaustive and n > 8:
+        raise ValueError("Too many owners for enumeration")
     # Rotate beyond one exclusion. A tile never crosses a cut.
     start = order.index(drop[0]) + 1
     seq = order[start:] + order[:start]
@@ -96,7 +99,7 @@ def frontier(
             ):
                 tile = Choice(seq[j - 2 : j + 1], ((mid, -1),), (left, i), counts[mid])
                 options.extend(p.append(tile) for p in dp[j - 2])
-        dp.append(_prune(options))
+        dp.append(tuple(options) if exhaustive else _prune(options))
     return dp[-1]
 
 

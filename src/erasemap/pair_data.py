@@ -34,11 +34,28 @@ class Dataset:
         return Statistics.from_rows(rows, len(self.test[0]) - 1, self.classes)
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def public(name: str) -> Dataset:
     if name == "har":
         people = Cohort.load()
         return Dataset(TRAIN[:N], tuple(people.people[i] for i in TRAIN[:N]), people.test, 6)
+    if name == "emg":
+        from erasemap.stream_data import EMG_DIGEST
+
+        raw = gzip.decompress(Path(__file__).with_name("emg_v1.csv.gz").read_bytes())
+        if sha256(raw).hexdigest() != EMG_DIGEST:
+            raise ValueError("EMG changed")
+        owners: list[list[tuple[int, ...]]] = [[] for _ in range(10)]
+        for line in raw.splitlines():
+            person, _, _, *row = map(int, line.split(b","))
+            if 1 <= person <= 10:
+                owners[person - 1].append((row[0], *(round(x / 4) for x in row[1:])))
+        return Dataset(
+            tuple(range(1, 9)),
+            tuple(tuple(rows) for rows in owners[:8]),
+            tuple(owners[8] + owners[9]),
+            6,
+        )
     if name != "mhealth":
         raise ValueError("Unknown dataset")
     raw = gzip.decompress(Path(__file__).with_name("mhealth-v1.csv.gz").read_bytes())

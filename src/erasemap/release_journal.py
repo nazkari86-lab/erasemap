@@ -21,7 +21,7 @@ from erasemap.neural_state import SEEDS, SHARDS, classify
 from erasemap.proof_bundle import canonical_json
 from erasemap.resilient_replay import FORMAT, PARITY, Result, encode
 from erasemap.stream_archive import Snapshot, Unverified
-from erasemap.stream_data import ROUNDS, Data, Route, Routes
+from erasemap.stream_data import ROUNDS, Route, Routes, Stream
 
 DOMAIN = "erasemap.releases.v1"
 POLICY = "planned_xor"
@@ -41,7 +41,7 @@ class Release:
     model: str
 
 
-def batches(data: Data, deleted: tuple[int, ...]) -> Route:
+def batches(data: Stream, deleted: tuple[int, ...]) -> Route:
     return tuple(
         b for t in range(len(deleted) + 1) for b in data.arrivals(t) if b[0] not in deleted
     )
@@ -55,7 +55,7 @@ def fingerprint(state: Ensemble) -> str:
 
 @dataclass(frozen=True)
 class History:
-    data: Data
+    data: Stream
     seed: int
     anchor: Anchor
     chain: tuple[Release, ...]
@@ -92,7 +92,7 @@ class History:
 @dataclass(frozen=True)
 class Journal:
     path: Path
-    data: Data
+    data: Stream
     seed: int
 
     def initialize(self, key: Ed25519PublicKey) -> Anchor:

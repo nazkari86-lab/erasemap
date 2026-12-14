@@ -22,21 +22,20 @@ Routes: TypeAlias = tuple[Route, ...]
 
 
 @dataclass(frozen=True)
-class Data:
+class Stream:
+    """Training schedule. A recovery reader can resolve blocks lazily."""
+
     name: str
     digest: str
     owners: tuple[int, ...]
     parts: Mapping[Block, Samples]
     test: Samples
 
-    def __post_init__(self) -> None:
-        registered = {(p, s) for p in self.owners for s in (1, 2)}
-        if self.parts.keys() != registered or len(set(self.owners)) != len(self.owners):
-            raise ValueError("Invalid block inventory")
-        object.__setattr__(self, "parts", MappingProxyType(dict(self.parts)))
+    def sizes(self) -> dict[Block, int]:
+        return {k: len(rows) for k, rows in self.parts.items()}
 
     def routes(self, keys: Route) -> Routes:
-        if len(keys) != len(set(keys)) or not set(keys) <= self.parts.keys():
+        if len(keys) != len(set(keys)) or not set(keys) <= set(self.parts):
             raise ValueError("Unregistered or duplicate training block")
         return tuple(tuple(k for k in keys if k[0] in self.owners[i::SHARDS])
                      for i in range(SHARDS))
@@ -52,6 +51,15 @@ class Data:
         if type(start) is not int or start not in range(8):
             raise ValueError("Invalid starting position")
         return tuple(self.owners[(start + 7 * i) % len(self.owners)] for i in range(ROUNDS))
+
+
+@dataclass(frozen=True)
+class Data(Stream):
+    def __post_init__(self) -> None:
+        registered = {(p, s) for p in self.owners for s in (1, 2)}
+        if self.parts.keys() != registered or len(set(self.owners)) != len(self.owners):
+            raise ValueError("Invalid block inventory")
+        object.__setattr__(self, "parts", MappingProxyType(dict(self.parts)))
 
 
 def load_data(name: str) -> Data:

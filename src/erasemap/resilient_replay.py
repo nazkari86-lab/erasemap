@@ -13,7 +13,7 @@ from erasemap.neural_replay import Ensemble
 from erasemap.neural_state import SIZE, Network, steps
 from erasemap.proof_bundle import canonical_json, commitment
 from erasemap.stream_archive import DOMAIN, Head, Key, Snapshot, Unverified
-from erasemap.stream_data import ROUNDS, Data, Route, Routes
+from erasemap.stream_data import ROUNDS, Route, Routes, Stream
 from erasemap.stream_layout import LIMIT, POLICIES, place
 
 FORMAT = "erasemap.state.be64.xor.v1"
@@ -112,7 +112,7 @@ class Result:
 class Resilient:
     """Only current events reach placement. The operator holds the trusted cursor."""
 
-    def __init__(self, data: Data, seed: int, policy: str) -> None:
+    def __init__(self, data: Stream, seed: int, policy: str) -> None:
         if policy not in POLICIES:
             raise ValueError("Invalid retention policy")
         self.data = data
@@ -120,7 +120,7 @@ class Resilient:
         self.policy = policy
         self.head = Head("", -1, ())
         self.signer = Ed25519PrivateKey.generate()
-        self.costs = {k: steps(len(rows)) for k, rows in data.parts.items()}
+        self.costs = {k: steps(n) for k, n in data.sizes().items()}
 
     def _paths(self, deleted: tuple[int, ...], turn: int) -> Routes:
         return self.data.routes(tuple(

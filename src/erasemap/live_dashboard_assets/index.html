@@ -180,6 +180,30 @@
             <button type="button" class="button button--quiet" id="catch-save">Скачать все 15 сравнений</button>
             <button type="button" class="button button--quiet" id="catch-print">Печать выбранного сравнения / PDF</button>
           </div>
+          <section id="access-check" aria-labelledby="access-title">
+            <h3 id="access-title">Что пришлось прочитать при восстановлении?</h3>
+            <p id="access-hint" class="field-help">Сравните четыре способа на выбранной паре версий. Для проверки используются открытые данные из комплекта.</p>
+            <button type="button" class="button" id="access-run" aria-describedby="access-hint">Проверить чтение и время</button>
+            <p id="access-status" role="status" hidden></p>
+            <div id="access-result" tabindex="-1" aria-labelledby="access-verdict" hidden>
+              <p class="field-help" id="access-context"></p>
+              <div id="access-banner">
+                <h3 id="access-verdict"></h3>
+                <p id="access-impact"></p>
+              </div>
+              <table class="ledger" id="access-table" aria-label="Четыре способа восстановления">
+                <thead><tr><th scope="col">Способ</th><th scope="col">Все строки</th><th scope="col">Из них удалённых</th><th scope="col">Файлы модели</th><th scope="col">Время, мс</th></tr></thead>
+                <tbody id="access-rows"></tbody>
+              </table>
+              <p id="access-cost"></p>
+              <p id="access-files"></p>
+              <p class="field-help">Строки считаются при передаче данных в обучение, включая повторы. Время — медиана четырёх запусков на этом компьютере после прогрева, без подготовки данных. Проверены веса и память оптимизатора.</p>
+              <div class="report-actions">
+                <button type="button" class="button button--quiet" id="access-save">Скачать замеры</button>
+                <button type="button" class="button button--quiet" id="access-print">Печать замеров / PDF</button>
+              </div>
+            </div>
+          </section>
         </section>
         <section id="plan-output" tabindex="-1" aria-labelledby="plan-title" hidden>
           <div id="plan-summary">

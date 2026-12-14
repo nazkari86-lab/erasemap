@@ -39,7 +39,7 @@ class Catchup:
                 raise Unverified("Expected a strictly older release")
             inventory = self.history.inventory(snapshot, turn)
             self.parts[turn] = recover(snapshot.files, inventory, self.paths)
-        self.costs = {b: steps(len(rows)) for b, rows in journal.data.parts.items()}
+        self.costs = {b: steps(n) for b, n in journal.data.sizes().items()}
         self.plans = self._plans()
 
     def _plans(self) -> dict[tuple[int, ...], Plan]:

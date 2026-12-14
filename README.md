@@ -53,6 +53,15 @@ the failure when both trust sources roll back together. This is a bounded
 experiment on the two built-in datasets. See [protocol, proof and
 counterexample](docs/CATCHUP_RU.md).
 
+Then select **Проверить чтение и время**. This runs four methods locally for
+the selected pair. Checkpoints are filtered by the sequence of allowed blocks
+before file access. In 720 paired recoveries the restricted reader required zero
+withdrawn training rows. Replaying the old transitions under historical permissions
+would require such rows in 273 pairs. Both direct readers used the same SGD work.
+The [access study](docs/RESTRICTED_RU.md) documents the checks, individual timings,
+conditions, counterexamples and offline commands. This study uses the bundled MLP.
+The separate Qdrant and custom model tests observe external service responses.
+
 ## Run a local example
 
 Run the example from the repository root with Python 3.11 or newer.

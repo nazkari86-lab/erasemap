@@ -117,10 +117,103 @@
   orders();
   data.addEventListener('change', orders);
   function clear() {
+    resetTiming();
     report = null;
     rescue.hidden = plan.hidden = output.hidden = status.hidden = true;
   }
   form.addEventListener('change', clear);
+
+  let measured = null;
+  const access = get('access-result');
+  const message = get('access-status');
+  function resetTiming() {
+    measured = null;
+    access.hidden = message.hidden = true;
+  }
+  function showTiming(result, settings) {
+    const key = 'restricted';
+    const methods = [
+      [key, 'Только нужные файлы'], ['eager', 'Весь архив'],
+      ['sequential', 'Версия за версией'], ['full', 'С нуля']
+    ];
+    const a = result.access;
+    const rows = result.samples.flat();
+    const row = m => result.warmup.find(x => x.method === m);
+    if (!a || a.direct_forbidden !== 0 || !a.fingerprint || rows.length !== 16 ||
+        !Object.keys(settings).every(k => String(result[k]) === settings[k]) ||
+        result.samples.length !== 4 || result.warmup.length !== 4 ||
+        !methods.every(([m]) => row(m) && result.samples.every(
+          trial => trial.filter(x => x.method === m).length === 1)) ||
+        ![...rows, ...result.warmup].every(x => x.fingerprint === a.fingerprint &&
+          x.ns > 0 && x.forbidden_rows === (x.method === 'sequential' ? a.seq_forbidden : 0) &&
+          x.files === (x.method === key ? a.eligible_used : x.method === 'full' ? 0 : a.payloads))) {
+      throw new Error('Проверка неполная. Повторите измерение.');
+    }
+    const times = {};
+    for (const [m] of methods) {
+      const ns = rows.filter(x => x.method === m).map(x => x.ns).sort((x, y) => x - y);
+      times[m] = (ns[1] + ns[2]) / 2e6;
+    }
+    const format = x => x.toLocaleString('ru-RU', {maximumFractionDigits: 2});
+    get('access-context').textContent = get('catch-versions').textContent + ' · ' +
+      get('catch-context').textContent;
+    get('access-verdict').textContent = 'Модель совпала с эталоном. Строк удалённых участников прочитано — 0.';
+    const ids = Array.from(new Set(a.forbidden_blocks.map(b => b[0])));
+    get('access-impact').textContent = a.seq_forbidden ?
+      'При повторе старых этапов в обучение снова попали бы строки участников № ' +
+        ids.join(', № ') + '. С учётом повторов — ' + format(a.seq_forbidden) + '.' :
+      'На этой паре версий пошаговое восстановление тоже обошлось без строк удалённых участников.';
+    fillLedger('access-rows', methods.map(([m, label]) => [
+      label, format(m === 'sequential' ? a.seq_rows : m === 'full' ? a.full_rows : a.direct_rows),
+      format(row(m).forbidden_rows), row(m).files, format(times[m])
+    ]));
+    const labels = ['Все строки', 'Из них удалённых', 'Файлы модели', 'Время, мс'];
+    for (const tr of get('access-rows').rows) {
+      Array.from(tr.cells).slice(1).forEach((cell, index) => cell.dataset.label = labels[index]);
+    }
+    const diff = times.eager - times.restricted;
+    get('access-cost').textContent = 'Из ' + a.payloads + ' файлов архива открыто ' +
+      a.eligible_used + '. ' + (Math.abs(diff) < 0.01 ? 'Разница с чтением всего архива меньше 0,01 мс.' :
+      'По сравнению с чтением всего архива выборочное чтение заняло на ' +
+        format(Math.abs(diff)) + ' мс ' + (diff > 0 ? 'меньше.' : 'больше.'));
+    get('access-files').textContent = 'Файлов со следами удалённых участников в старой копии — ' +
+      a.revoked_files + '. При выборочном чтении все они пропущены. Сама копия осталась без изменений.';
+    measured = result;
+    message.hidden = true;
+    access.hidden = false;
+    access.focus({preventScroll:true});
+    access.scrollIntoView({block:'start'});
+  }
+  get('access-run').addEventListener('click', () => {
+    if (!report || rescue.hidden) return;
+    run('Сравниваем четыре способа восстановления…', async () => {
+      resetTiming();
+      message.hidden = false;
+      message.textContent = 'Выполняем прогрев и четыре замера для каждого способа…';
+      const fields = [data, seed, order, targetSelect, sourceSelect];
+      for (const field of fields) field.disabled = true;
+      const settings = {dataset:data.value, seed:seed.value, start:order.value,
+        target:targetSelect.value, source:sourceSelect.value};
+      try {
+        showTiming(await request('restricted', settings), settings);
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        for (const field of fields) field.disabled = false;
+      }
+    });
+  });
+  get('access-print').addEventListener('click', () => {
+    if (!measured || rescue.hidden || access.hidden) return;
+    document.body.classList.add('har-print', 'stream-print', 'access-print');
+    window.print();
+  });
+  get('access-save').addEventListener('click', () => {
+    if (measured && !rescue.hidden && !access.hidden) {
+      downloadReport(measured, 'EraSeMap-' + measured.dataset + '-v' +
+        measured.source + '-v' + measured.target + '-time.json');
+    }
+  });
 
   function bar(value, max, name) {
     const progress = document.createElement('progress');
@@ -130,6 +223,7 @@
     return progress;
   }
   function viewArchive() {
+    resetTiming();
     if (!report || report.schema !== 'erasemap.catchup.v1') return;
     const step = report.rounds[Number(targetSelect.value) - 1];
     const row = step.sources[Number(sourceSelect.value)];
@@ -314,6 +408,6 @@
     window.print();
   });
   window.addEventListener('afterprint', () => {
-    if (document.body.classList.contains('stream-print')) document.body.classList.remove('har-print', 'stream-print');
+    if (document.body.classList.contains('stream-print')) document.body.classList.remove('har-print', 'stream-print', 'access-print');
   });
 })();

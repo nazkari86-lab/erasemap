@@ -561,3 +561,28 @@ dialog input {
   #catch-table :is(td,th) { padding: 4pt; }
   #catch-bars { gap: 1pt; margin-top: 3pt; }
 }
+
+#access-check { margin: 1.2rem 0 0; border-top: 1px solid var(--line); padding-top: 1rem; }
+#access-run { margin-top: .75rem; }
+#access-result { scroll-margin: 1rem; }
+#access-banner { margin-top: .65rem; padding: 1rem; background: var(--soft); border-left: .25rem solid var(--accent); }
+#access-table { width: 100%; table-layout: fixed; margin: .9rem 0; }
+#access-table :is(th,td) { overflow-wrap: anywhere; padding: .5rem; }
+#access-table :is(th,td):not(:first-child) { text-align: right; }
+#access-table th:first-child { width: 31%; }
+#access-table tbody tr:first-child { background: var(--soft); font-weight: 700; color: var(--forest); }
+@media screen and (max-width: 840px) {
+  #access-table, #access-table tbody, #access-table tr, #access-table tbody th { display: block; }
+  #access-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #access-table tr { border-bottom: 1px solid var(--line); padding: .4rem; }
+  #access-table tbody th:first-child { width: 100%; }
+  #access-table :is(th,td) { border: none; padding: .16rem 0; }
+  #access-table td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem; }
+  #access-table td::before { content: attr(data-label); font-weight: 400; color: var(--muted); }
+}
+@media print {
+  body:not(.access-print) #access-check, body.access-print #catch-output > :not(#access-check),
+  #access-hint, #access-run, #access-status { display: none !important; }
+  #access-check { border: none; margin-top: .5rem; padding: 0; }
+  #access-table :is(th,td) { font-size: 9.6pt; padding: 4pt; }
+}

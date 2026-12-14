@@ -38,6 +38,7 @@ from erasemap.live_stores import (
 from erasemap.neural_state import SEEDS
 from erasemap.recovery_comparison import sqlite_comparison
 from erasemap.resilience_study import run_resilience
+from erasemap.restricted_study import timed_case
 from erasemap.sqlite_copy_audit import compare_sqlite_copy
 from erasemap.stream_study import run_stream
 from erasemap.training_audit import joint
@@ -156,6 +157,7 @@ def _serve(
         {
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
+            "/api/restricted": ("dataset", "seed", "start", "source", "target"),
             "/api/catchup": ("dataset", "seed", "start"),
             "/api/resilience": ("dataset", "seed", "start"),
             "/api/stream": ("dataset", "seed", "start"),
@@ -167,7 +169,7 @@ def _serve(
     )
     guarded_routes.update(
         (*panel_routes, "/api/audit-restore-model", "/api/continuation",
-         "/api/training", "/api/stream", "/api/resilience", "/api/catchup")
+         "/api/training", "/api/stream", "/api/resilience", "/api/catchup", "/api/restricted")
     )
     if demo:
         routes.update(
@@ -193,7 +195,7 @@ def _serve(
             guarded_routes.add("/api/continuation-vector")
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
-        if target in ("/api/stream", "/api/resilience", "/api/catchup"):
+        if target in ("/api/stream", "/api/resilience", "/api/catchup", "/api/restricted"):
             dataset, seed, start = arguments["dataset"], arguments["seed"], arguments["start"]
             if (
                 dataset not in ("emg", "har") or seed not in {str(s) for s in SEEDS}
@@ -203,11 +205,19 @@ def _serve(
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Проверка уже идёт. Дождитесь результата.")
             try:
+                if target == "/api/restricted":
+                    a, b = arguments["source"], arguments["target"]
+                    if (b not in {str(i) for i in range(1, 6)}
+                            or a not in {str(i) for i in range(int(b))}):
+                        raise StoreError("Выберите копию, которая старше нужной версии.")
+                    return timed_case(dataset, int(seed), int(start), int(a), int(b))
                 operation = {
                     "/api/stream": run_stream, "/api/resilience": run_resilience,
                     "/api/catchup": run_catchup,
                 }[target]
                 return operation(dataset, int(seed), int(start))
+            except StoreError:
+                raise
             except (OSError, ValueError, EOFError) as error:
                 raise StoreError(
                     "Ошибка истории обучения. Проверьте целостность комплекта."

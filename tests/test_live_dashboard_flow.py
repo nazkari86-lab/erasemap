@@ -480,6 +480,14 @@ def test_partial_log_and_gap_endpoints(monkeypatch, source):
         repair = dict(
             dataset="mhealth", excluded="1", fault="hidden", policy="cycle", loss="0", csv=""
         )
+        fork = dict(dataset="chest", excluded="1", csv="", packet="", digest="",
+                    places="8", fault="old")
+        api("forks", 403, headers={"Origin": "https://invalid.example"}, **fork)
+        api("forks", 409, **dict(fork, places="2"))
+        api("forks", 409, **dict(fork, fault="packet"))
+        result = api("forks", **fork)
+        assert result["after"]["changed"] == 166
+        assert result["repaired"]["changed"] == 0
         api("repair", 403, headers={"Origin": "https://invalid.example"}, **repair)
         api("repair", 409, **dict(repair, excluded="9"))
         assert api("repair", **repair)["continued"]["changed"] == 3

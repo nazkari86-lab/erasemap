@@ -18,6 +18,7 @@ from urllib.parse import urlencode
 
 from erasemap import (
     consensus_replay,
+    fork_panel,
     gap_replay,
     live_gap,
     pair_replay,
@@ -179,6 +180,7 @@ def _serve(
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
             "/api/repair": pair_replay.FIELDS,
+            "/api/forks": fork_panel.FIELDS,
             "/api/reader-prepare": reader_ledger.PREVIEW,
             "/api/reader-issue": reader_ledger.ISSUE,
             "/api/reader-local": reader_ledger.ISSUE,
@@ -203,7 +205,7 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/repair", "/api/reader-prepare", "/api/reader-open",
+        (*panel_routes, "/api/repair", "/api/forks", "/api/reader-prepare", "/api/reader-open",
          "/api/reader-issue", "/api/reader-example", "/api/reader-local", "/api/reader-import",
          "/api/consensus", "/api/gap", "/api/step-check", "/api/step-policy",
          "/api/labels", "/api/adam",
@@ -265,12 +267,20 @@ def _serve(
                 ) from error
             finally:
                 comparison_lock.release()
-        if target == "/api/repair":
+        if target in ("/api/repair", "/api/forks"):
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Дождитесь завершения предыдущей проверки.")
             try:
+                if target == "/api/forks":
+                    return fork_panel.inspect_case(arguments)
                 return pair_replay.inspect_case(arguments)
-            except (ValueError, OSError, EOFError, csv.Error) as error:
+            except (
+                ValueError, OSError, EOFError, csv.Error, ArithmeticError, RecursionError
+            ) as error:
+                if target == "/api/forks" and arguments.get("fault") == "packet":
+                    raise StoreError(
+                        "Проверьте таблицу, пакет «Только общая сумма», SHA-256 и исключения."
+                    ) from error
                 raise StoreError(
                     "Проверьте заголовок CSV и номера участников от 1 до 10. "
                     "Нужны целые признаки и хотя бы два класса от 1 без пропусков."
@@ -615,6 +625,7 @@ def _serve(
             ),
             "/continuation.js": ("live_dashboard_assets/continuation.js", "text/javascript"),
             "/reader.js": ("live_dashboard_assets/reader.js", "text/javascript"),
+            "/forks.js": ("live_dashboard_assets/forks.js", "text/javascript"),
             "/repair.js": ("live_dashboard_assets/repair.js", "text/javascript"),
             "/consensus.js": ("live_dashboard_assets/consensus.js", "text/javascript"),
             "/gap.js": ("live_dashboard_assets/gap.js", "text/javascript"),
@@ -651,6 +662,7 @@ def _serve(
         error_handler=map_error,
         body_limits={
             "/api/repair": 1_600_000,
+            "/api/forks": 1_700_000,
             **{"/api/reader-total-" + k: 1_600_000 for k in ("prepare", "local", "issue")},
             "/api/reader-prepare": 1_600_000,
             "/api/reader-issue": 1_600_000,

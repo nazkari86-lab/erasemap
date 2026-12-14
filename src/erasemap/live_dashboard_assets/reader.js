@@ -4,7 +4,7 @@
   const el=k=>get('reader-'+k), names=xs=>xs.length?'№ '+xs.join(', '):'нет';
   const form=el('form'), incoming=el('in');
   const fmt=n=>n.toLocaleString('ru-RU');
-  const tabs={demo:'comparison',make:'create',receive:'open'};
+  const tabs={demo:'comparison',fork:'fork-panel',make:'create',receive:'open'};
   const selected=id=>[...el(id).querySelectorAll('input:checked')].map(n=>n.value).join(',');
   let bundle, received, prepared;
   function forgetOutput() {
@@ -36,7 +36,7 @@
         el(tab).setAttribute('aria-pressed',String(key===tab));
         el(div).hidden=panel!==div;
       }
-      (key==='demo'?get('repair-source'):el(key==='make'?'source':'packet')).focus();
+      (key==='demo'?get('repair-source'):key==='fork'?get('fork-source'):el(key==='make'?'source':'packet')).focus();
     });
   }
   function blocks(id,values,active=[]) {
@@ -317,6 +317,7 @@
   });
   function restore(answer) {
     received=answer;
+    el('audit').hidden=answer.mode!=='total'||Boolean(answer.refit);
     const p=answer.plan;
     el('summary').textContent='Исключены участники '+names(answer.excluded)+'. В обучении осталось строк — '+
       fmt(answer.retained)+'. В расчёт переданы строки участников '+names(p.raw)+' и файлы '+names(p.files)+'.';
@@ -361,6 +362,18 @@
       if(actual!==digest)throw new Error('SHA-256 не совпала. Восстановление остановлено.');
       restore(await request('reader-open',{packet,digest}));
     },'invalid');
+  });
+  el('audit').addEventListener('click',()=>{
+    if(received?.mode!=='total'||received.refit)return;
+    const ownerIDs=received.excluded, sha=received.pin, files=el('packet').files;
+    el('fork').click();
+    get('fork-form').reset();
+    get('fork-case').value='packet';
+    get('fork-case').dispatchEvent(new Event('change',{bubbles:true}));
+    get('fork-packet').files=files;
+    get('fork-pin').value=sha;
+    for (const c of get('fork-owners').querySelectorAll('input')) c.checked=ownerIDs.includes(Number(c.value));
+    get('fork-source').focus();
   });
   el('report').addEventListener('click',()=>{
     if(!received)return;

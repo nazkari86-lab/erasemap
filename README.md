@@ -25,6 +25,15 @@ including its failed worst-case hypothesis. Only the isolated reconstruction
 stage counts rereads. The reference and archive construction use original inputs.
 This experiment does not modify the table, Qdrant, or a deployed model.
 
+**Check resumed training (dev40).** Open **Дообучение** in the model recovery
+view. Compare the same update on a reference fit, a restored state and a repair.
+Choose a built-in dataset, import a CSV, or check an aggregate .esm against
+the source table using its trusted digest. Save the calculation and replay it
+with `python3 -B -m scripts.verify_fork_report report.json` (see `--help` for custom inputs).
+The five probe designs measure numerical recovery of sufficient statistics.
+Rounded agreement alone cannot certify deletion. See [results, assumptions
+and the unsuccessful transfer hypothesis](docs/FORK_RU.md).
+
 **Default handoff (dev39).** Choose **Подготовить пакет → Только общая сумма**.
 A trusted sender pools the retained normalized-ridge sufficient statistics.
 Compare them with a fresh fit via **Сверить с переобучением** before issuing

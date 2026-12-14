@@ -92,8 +92,8 @@ def run():
     return dict(protocol=LOCK, results={name: study(name) for name in ("mhealth", "har", "emg")})
 
 
-def compare(a, b):
-    for name in ("mhealth", "har", "emg"):
+def compare(a, b, names=("mhealth", "har", "emg")):
+    for name in names:
         for arm in DESIGNS:
             for m in PRECISIONS:
                 x, y = [

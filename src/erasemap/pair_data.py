@@ -34,8 +34,23 @@ class Dataset:
         return Statistics.from_rows(rows, len(self.test[0]) - 1, self.classes)
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=4)
 def public(name: str) -> Dataset:
+    if name == "chest":
+        raw = gzip.decompress(Path(__file__).with_name("chest-v1.csv.gz").read_bytes())
+        expected = "3a3fb6bb93843d3bb6fcca60f8fec5f7f1083f5e607b10966103b46a101af116"
+        if sha256(raw).hexdigest() != expected:
+            raise ValueError("UCI chest features changed")
+        groups: list[list[tuple[int, ...]]] = [[] for _ in range(15)]
+        for line in raw.splitlines():
+            owner, *fields = map(int, line.split(b","))
+            groups[owner - 1].append(tuple(fields))
+        return Dataset(
+            tuple(range(1, 9)),
+            tuple(tuple(rows) for rows in groups[:8]),
+            tuple(r for group in groups[8:] for r in group),
+            7,
+        )
     if name == "har":
         people = Cohort.load()
         return Dataset(TRAIN[:N], tuple(people.people[i] for i in TRAIN[:N]), people.test, 6)

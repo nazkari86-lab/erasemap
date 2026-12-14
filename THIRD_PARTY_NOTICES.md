@@ -96,3 +96,12 @@ N. Krilova, I. Kastalskiy, V. Kazantsev, V.A. Makarov and S. Lobov (2018).
 See the packaged EMG_NOTICE.md for feature preparation. For the repeated release
 study only, divide the fixed-point inputs by four and round to nearest, ties to
 even. Owners 1-8 train, owners 9-10 held out. No endorsement is implied.
+
+## UCI chest motion, additional offline unlearning study
+
+Casale, P., Pujol, O., & Radeva, P. (2012).
+[Activity Recognition from Single Chest-Mounted Accelerometer](https://doi.org/10.24432/C56P5J).
+UCI Machine Learning Repository. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+EraSeMap derives 18 quantized features per 208-sample activity window, retaining 240 windows per
+participant in `src/erasemap/chest-v1.csv.gz`. See `scripts/build_chest.py` and the transfer
+protocol. Changes include selection, rescaling, rounding and compression. No endorsement is implied.

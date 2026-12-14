@@ -10,6 +10,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from erasemap.adaptive_labels import Router
 from erasemap.label_policy import BUDGETS
+from erasemap.neighbour_audit import Neighbours
 from erasemap.proof_bundle import commitment
 from erasemap.step_marker import conflicts_for
 from erasemap.step_witness import Check, Receipt, Scheduler, audit, context_for
@@ -26,6 +27,7 @@ class Example:
     stale: list[list[int]]
     shadows: list[list[int]]
     orders: dict[str, list[int]]
+    neighbours: Neighbours | None = None
 
     @classmethod
     def from_trial(cls, report: dict[str, Any]) -> Example:
@@ -46,12 +48,17 @@ class Example:
             d["stale"],
             d.pop("shadows"),
             d["orders"],
+            d.pop("neighbours"),
         )
 
     def inspect(self, fields: dict[str, str]) -> dict[str, object]:
+        fields = fields.copy()
+        mode = fields.pop("mode", "original")
         n = len(self.clean)
         if (
             set(fields) != set(FIELDS)
+            or mode not in ("original", "expanded", "pairs")
+            or (mode != "original" and fields["criterion"] != "robust")
             or fields["revision"] != self.revision
             or fields["index"] not in {str(i) for i in range(n)}
             or fields["source"] not in ("clean", "old", "two")
@@ -68,10 +75,21 @@ class Example:
         menu = self.clean + self.extra
         j = n + i if source == "two" else i
         prefix = self.orders["shadow3" if t else "shadow"][:2]
-        plan = Router(menu, self.shadows, 6, prefix, t)
+        original = Router(menu, self.shadows, 6, prefix, t)
+        plan = original
+        first = prefix[0]
+        binding = self.binding
         row = self.stale[i] if source == "old" else menu[j]
+        neighbours = self.neighbours
+        if mode != "original":
+            if neighbours is None:
+                raise ValueError("Missing comparison")
+            plan = neighbours.plan(mode)
+            row = neighbours.stale[i] if source == "old" else neighbours.clean[j]
+            first = 3 * neighbours.order[0] if mode == "pairs" else plan.prefix[0]
+            binding = commitment((self.binding, neighbours.binding, neighbours.order, mode))
         event = secrets.token_hex(16)
-        context = context_for(plan, event, self.binding, b)
+        context = context_for(plan, event, binding, b)
         key = Ed25519PrivateKey.generate()
         schedule = Scheduler(key, context, len(menu), j)
 
@@ -84,12 +102,13 @@ class Example:
             return result
 
         def predict(k: int) -> int:
-            return (row[k] + int(k == prefix[0] and fields["change"] == "1")) % 6
+            return (row[k] + int(k == first and fields["change"] == "1")) % 6
 
         out = audit(plan, predict, b, context, key.public_key(), answer)
         out.update(
             event=event,
-            policy_binding=self.binding,
+            policy_binding=binding,
+            mode=mode,
             service=fields["service"],
             source=source,
             budget=b,
@@ -97,11 +116,28 @@ class Example:
             changed=fields["change"] == "1",
         )
         # Aggregate counterfactuals are separate from the observed signed answer.
-        d = conflicts_for(plan, self.stale * 2, b)[:n]
+        d = conflicts_for(original, self.stale * 2, b)[:n]
         out["comparison"] = dict(
             arms=n,
             none=sum(not js for _, js in d),
             length=sum(all(p >= n for p in js) for _, js in d),
             journal=sum(k not in js for k, js in d),
         )
+        if t and neighbours is not None and out["status"] != "UNVERIFIED":
+            summary = neighbours.compare(b)
+            summary["original"] = out["comparison"]["journal"]
+            out["strategies"] = summary
+            if mode == "pairs":
+                out["comparison"].update(
+                    journal=summary["pairs"], none=summary["without"], length=summary["steps"]
+                )
+            if mode == "expanded":
+                e = conflicts_for(plan, neighbours.stale * 2, b)[:n]
+                out["comparison"].update(
+                    journal=summary["expanded"],
+                    none=sum(not js for _, js in e),
+                    length=sum(all(p >= n for p in js) for _, js in e),
+                )
+        if out["status"] == "UNVERIFIED":
+            out.pop("comparison")
         return out

@@ -58,15 +58,17 @@ def evaluate(
     extra = _fit(study.data, state, (kept[0],))
     prior = _fit(study.data, Adam.initial(seed, shard), kept[:-1])
     zero = Adam.initial(seed, shard)
-    shadows: list[list[int]] = []
+    shadow_models: list[Ensemble] = []
     for source in (zero, extra, prior):
         fault = replace(state, first=source.first, second=source.second)
-        shadows.extend(model(fault.advance(g))(bank) for g in gradients)
+        shadow_models.extend(model(fault.advance(g)) for g in gradients)
+    shadows = [m(bank) for m in shadow_models]
     orders.update(shadow_plan(table, shadows))
     # Only now use the real stale response.
     old = study.original[shard]
     stale = replace(state, first=old.first, second=old.second)
-    dirty = [model(stale.advance(g))(bank) for g in gradients]
+    old_models = [model(stale.advance(g)) for g in gradients]
+    dirty = [m(bank) for m in old_models]
     legal = [r["clean"] for r in ref["arms"]]
     faults = [r["stale"] for r in ref["arms"]]
     if [v[:8] for v in legal] != [v[:8] for v in table] or [v[:8] for v in faults] != [
@@ -95,11 +97,17 @@ def evaluate(
         ceiling=assess(table, dirty, list(range(len(bank)))),
     )
     if interactive:
-        two_steps = []
+        from erasemap.neighbour_audit import Neighbours
+
+        later = []
         for i, g in enumerate(gradients):
             first = state.advance(g)
             second = first.advance(gradient(first.weights, batches[(i + 1) % len(batches)]))
-            two_steps.append(model(second)(bank))
+            later.append(model(second))
+        two_steps = [m(bank) for m in later]
+        result["neighbours"] = Neighbours.build(
+            bank, allowed + later, old_models, shadow_models, orders["shadow"]
+        )
         result["probe_digest"] = commitment(bank)
         result["routes"] = replay(table, shadows, orders, dirty, two_steps, 6)
     return result
@@ -116,4 +124,5 @@ def live_trial(dataset: str, seed: int, owner: int, *, keep_bank: bool = False) 
     if not keep_bank:
         design.pop("shadows")
         design.pop("probe_digest")
+        design.pop("neighbours")
     return dict(schema=SCHEMA, base=base, policy=policy, design=design)

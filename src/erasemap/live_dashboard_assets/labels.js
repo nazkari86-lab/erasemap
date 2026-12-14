@@ -38,7 +38,8 @@
     parent.append(row);
   }
   const output = get('step-output'), selected = get('step-index');
-  const stepFields = [selected,get('step-source'),get('step-change'),get('step-service')];
+  const stepMethod = get('step-method');
+  const stepFields = [selected,stepMethod,get('step-source'),get('step-change'),get('step-service')];
   let receipt = null;
   function invalidateStep() {
     receipt = null;
@@ -46,6 +47,15 @@
     output.hidden = true;
     get('step-counts').hidden = true;
     get('step-chart').replaceChildren();
+    get('paired-comparison').hidden = true;
+    get('paired-chart').replaceChildren();
+    get('paired-steps').replaceChildren();
+    get('paired-trace').open = false;
+    get('step-method-help').textContent = {
+      pairs:'Дадим модели два близких примера. Если классы разойдутся, проверим третий, пока есть запас запросов.',
+      expanded:'Для каждого исходного примера добавим два близких. После первых двух ответов пересчитаем порядок.',
+      original:'После двух ответов выберем следующие примеры из исходного списка.'
+    }[stepMethod.value];
     const allow = criterion.value==='robust';
     get('step-change-row').hidden = !allow;
     if (!allow) get('step-change').checked = false;
@@ -64,7 +74,7 @@
     get('step-text').textContent = !trusted ?
       (r.service==='missing' ? 'Ответ не получен. ' : 'Ответ изменён после подписания. ') +
         'Вывод по журналу сделать нельзя.' :
-      'Проверено ответов — ' + n + '. До сверки подходило вариантов — ' + r.remaining +
+      'Проверено ответов — ' + n + '. До сверки оставалось вариантов — ' + r.remaining +
       '. ' + (conflict ? 'Фактического шага среди них нет. Причину расхождения ещё нужно установить.' :
         'Это совпадение не подтверждает полное удаление.');
     get('step-proof').textContent = trusted ? 'Подпись проверена. Запрос занял ' + r.request_bytes +
@@ -80,6 +90,25 @@
       line(graph,'Только классы',c.none,c.arms);
       line(graph,'Известно число шагов',c.length,c.arms);
       line(graph,'Сверка с журналом',c.journal,c.arms);
+      if (r.strategies) {
+        const m = r.strategies, plot=get('paired-chart');
+        get('paired-comparison').hidden=false;
+        for (const [id,label] of Object.entries({original:'Исходные точки',fixed:'Фиксированные тройки',
+            expanded:'Все соседние точки',pairs:'Пары с дополнительной проверкой'})) {
+          line(plot,label,m[id],c.arms);
+          if (id===r.mode) plot.lastChild.className='chosen-strategy';
+        }
+        get('paired-help').textContent='Выбранный метод выделен. Троек с разными классами при старой памяти — '+m.drifting+
+          ' из '+(m.groups*c.arms)+'. Каждый ответ сверяем отдельно.';
+        for (const [i,z] of r.trace.entries()) {
+          const group=r.mode==='original'?z.point:Math.floor(z.point/3);
+          let point=r.mode==='original'?'исходная точка':['центр','соседняя точка','третья точка'][z.point%3];
+          if (r.mode==='pairs' && z.point%3===2) point='ответы разошлись, добавлен третий пример';
+          const suffix=i===0&&r.changed?' (изменён)':'';
+          get('paired-steps').append(element('li','Группа '+(group+1)+' · '+point+
+            '. Класс '+z.label+suffix+'. Осталось вариантов — '+z.left+'.'));
+        }
+      }
     }
     output.hidden = false;
     output.focus();
@@ -95,7 +124,8 @@
       const frozen = [...stepFields,data,owner,seed,budget,criterion];
       for (const f of frozen) f.disabled = true;
       try {
-        const r = await request('step-check',args);
+        if (criterion.value==='robust') args.mode=stepMethod.value;
+        const r = await request(args.mode?'step-policy':'step-check',args);
         if (trial===current) stepResult(r);
       } catch (err) {
         get('step-title').textContent = 'Сверка прервана';
@@ -279,11 +309,16 @@
   });
 
   const external = get('label-live-form'), out = get('label-live-output');
-  function hide() { out.hidden = true; out.replaceChildren(); }
+  const neighbours=get('label-neighbours');
+  function hide() {
+    out.hidden = true;
+    out.replaceChildren();
+    get('neighbour-info').hidden=!neighbours.checked;
+  }
   external.addEventListener('input',hide);
   get('audit-subject').addEventListener('input',hide);
   get('audit-checkpoint').addEventListener('input',hide);
-  external.addEventListener('reset',hide);
+  external.addEventListener('reset',()=>{hide();queueMicrotask(hide);});
   get('model-connect').addEventListener('input',hide);
   external.addEventListener('submit',e => {
     e.preventDefault();
@@ -291,13 +326,30 @@
       out.hidden = false;
       out.replaceChildren(element('p','Ждём ответы обеих моделей…'));
       try {
-        const r = await request('audit-labels',{pairs:get('label-pairs').value,depth:get('label-depth').value,
+        const r = await request(neighbours.checked?'audit-neighbours':'audit-labels',{pairs:get('label-pairs').value,depth:get('label-depth').value,
           revision:auditRevision});
         const n = 2*r.pairs;
-        out.replaceChildren(element('h3',r.differences.length ? 'Модели ответили по-разному' : 'Различий на этих примерах нет'),
+        out.replaceChildren(element('h3',r.status==='DIFFERENT' ? 'Модели ответили по-разному' : 'Различий на этих примерах нет'),
           element('p','Рабочая версия — ' + r.live + '. Копия — ' + r.copy + '.'));
         line(out,'Различия на исходных примерах',r.raw,n);
         line(out,'Различия у границы решения',r.refined,n);
+        if (r.stability) {
+          const a=r.stability;
+          out.append(element('h4','Насколько устойчивы различия'));
+          line(out,'Разных ответов в тройках',a.mismatches,a.distinct);
+          line(out,'Различия во всех трёх точках',a.all_three,n);
+          out.append(element('p',a.lower?
+            'Даже если каждая версия ошиблась один раз, остаётся различий не меньше '+a.lower+'.':
+            'Если каждая версия могла ошибиться один раз, по этим тройкам нельзя подтвердить устойчивое различие.'));
+          const details=document.createElement('details');
+          details.append(element('summary','Ответы на соседних точках'));
+          details.append(element('p','Сначала край отрезка, затем две точки ближе к середине. В каждой строке показаны рабочая версия и копия.'));
+          for (const g of a.groups) {
+            details.append(element('p','Пара '+g.pair+', '+(g.side?'правый':'левый')+
+              ' край · '+g.live.join(' / ')+' → '+g.copy.join(' / ')+'. Различий — '+g.changed+' из 3.'));
+          }
+          out.append(details);
+        }
         if (r.differences.length) {
           const details = document.createElement('details');
           details.append(element('summary','Где изменился класс'));
@@ -309,7 +361,7 @@
           out.append(details);
         }
         out.append(element('p','С повтором в обратном порядке — ' + r.live_calls + ' запросов к рабочей модели и ' +
-          r.copy_calls + ' к копии. По ответам нельзя установить причину различий или подтвердить удаление.'));
+          r.copy_calls + ' к копии. Проверено с повторами '+r.live_inputs+' и '+r.copy_inputs+' примеров соответственно. По ответам нельзя установить причину различий или подтвердить удаление.'));
         const save = element('button','Скачать сравнение');
         save.type = 'button';
         save.className = 'button button--quiet';

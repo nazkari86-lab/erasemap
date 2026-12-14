@@ -139,6 +139,11 @@ class AuditPanel:
     def label_pairs(self, args: dict[str, str]) -> dict[str, object]:
         return compare_labels(self.audit.model, self.restored_version, args, self.revision)
 
+    def neighbours(self, args: dict[str, str]) -> dict[str, object]:
+        return compare_labels(
+            self.audit.model, self.restored_version, args, self.revision, neighbours=True
+        )
+
     def save_probes(self, args: dict[str, str]) -> dict[str, object]:
         subject = args["subject"]
         valid_subject(subject)

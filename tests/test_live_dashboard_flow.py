@@ -411,7 +411,18 @@ def test_label_panel(monkeypatch, source):
         row = api("labels", **args)
         scenario = dict(revision=row["revision"], source="two", index="0", budget="8",
                         criterion="robust", change="1", service="ok")
-        assert "shadows" not in row["design"]
+        assert not {"neighbours", "shadows", "probe_digest"}.intersection(row["design"])
+        api("step-policy", 403, headers={"Origin": "https://bad"}, mode="pairs", **scenario)
+        api("step-policy", 409, mode="other", **scenario)
+        for mode in ("pairs", "original", "expanded"):
+            answer = api("step-policy", mode=mode, **scenario)
+            assert answer["status"] == "INCONCLUSIVE"
+            assert answer["strategies"][mode] == answer["comparison"]["journal"]
+            assert answer["strategies"]["pairs"] == 8
+            assert answer["strategies"]["original"] == 0
+            assert answer["strategies"]["expanded"] == 4
+            bad = api("step-policy", mode=mode, **dict(scenario,service="broken"))
+            assert "strategies" not in bad and "comparison" not in bad
         api("step-check", 403, headers={"Origin": "https://invalid.example"}, **scenario)
         api("step-check", 409, **dict(scenario, revision="expired"))
         assert api("step-check", **scenario)["status"] == "INCONCLUSIVE"
@@ -433,4 +444,10 @@ def test_label_panel(monkeypatch, source):
         assert audit["raw"] == 0 and audit["refined"] == 1
         assert audit["differences"][0]["numerator"] == 2048
         assert (audit["live_calls"], audit["copy_calls"]) == (15, 2)
+        api("audit-neighbours", 403, headers={"Origin": "https://invalid.example"}, **fields)
+        api("audit-neighbours", 409, **dict(fields, revision="changed"))
+        rich = api("audit-neighbours", **fields)
+        assert (rich["live_calls"], rich["copy_calls"]) == (18, 5)
+        assert rich["stability"]["mismatches"] == 1 and rich["stability"]["lower"] == 0
+        assert "inputs" not in rich and "revision" not in rich
         assert "inputs" not in audit and "revision" not in audit

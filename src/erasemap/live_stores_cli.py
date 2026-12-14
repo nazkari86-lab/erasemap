@@ -156,6 +156,7 @@ def _serve(
             external.connect_qdrant,
         ),
         "/api/audit-labels": (LABEL_FIELDS, external.label_pairs),
+        "/api/audit-neighbours": (LABEL_FIELDS, external.neighbours),
         "/api/audit-connect-model": (MODEL_FIELDS, external.connect_model),
         "/api/audit-probes": (PROBE_FIELDS, external.save_probes),
         "/api/audit-probe-set": (("subject", "input_type", "tests"), external.save_probe_set),
@@ -166,6 +167,7 @@ def _serve(
             "/api/audit-options": (),
             "/api/continuation": ("start", "length"),
             "/api/step-check": STEP_FIELDS,
+            "/api/step-policy": (*STEP_FIELDS, "mode"),
             "/api/labels": ("dataset", "seed", "owner"),
             "/api/adam": ("dataset", "seed", "owner"),
             "/api/missing": ("dataset", "start", "first", "second"),
@@ -180,8 +182,8 @@ def _serve(
         }
     )
     guarded_routes.update(
-        (*panel_routes, "/api/step-check", "/api/labels", "/api/adam", "/api/missing",
-         "/api/audit-restore-model",
+        (*panel_routes, "/api/step-check", "/api/step-policy", "/api/labels", "/api/adam",
+         "/api/missing", "/api/audit-restore-model",
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
          "/api/restricted")
     )
@@ -213,7 +215,7 @@ def _serve(
 
     def operate(target: str, arguments: dict[str, str]) -> dict[str, object]:
         nonlocal example
-        if target == "/api/step-check":
+        if target in ("/api/step-check", "/api/step-policy"):
             with comparison_lock:
                 if example is None:
                     raise StoreError("Сначала запустите проверку по ответам.")

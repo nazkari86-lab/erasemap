@@ -58,9 +58,9 @@ class Paired(Router):
         if type(budget) is not int or not 1 <= budget <= 16:
             raise ValueError("Expected an integer budget in [1,16]")
         a, b = self.all, 0
-        trace = []
+        trace: list[dict[str, int]] = []
         for group in self.order:
-            pair = []
+            pair: list[int] = []
             for j in range(3 * group, 3 * group + 3):
                 if len(trace) >= budget or not (a | b):
                     break

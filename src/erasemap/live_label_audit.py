@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+from typing import Any
 
 from erasemap.label_pairs import Brackets, Inputs, Label, checked, valid_label
 from erasemap.live_external_audit import ModelTarget, _service_json
@@ -66,7 +67,12 @@ class Reader:
 
 
 def compare_labels(
-    targets: dict[str, ModelTarget], checkpoint: str, fields: dict[str, str], revision: str
+    targets: dict[str, ModelTarget],
+    checkpoint: str,
+    fields: dict[str, str],
+    revision: str,
+    *,
+    neighbours: bool = False,
 ) -> dict[str, object]:
     if not revision or fields["revision"] != revision:
         raise StoreError("Подключения изменились. Откройте панель заново.")
@@ -126,8 +132,15 @@ def compare_labels(
                     else (j % 2) * (2**depth),
                 )
             )
+    details = (
+        _neighbours(live, copy, seg, expected[len(anchors) :], observed[len(anchors) :])
+        if neighbours
+        else {}
+    )
+    different = bool(rows) or bool(details and details["stability"]["mismatches"])
     return dict(
-        schema="erasemap.live-labels.v1",
+        **details,
+        schema="erasemap.live-neighbours.v1" if neighbours else "erasemap.live-labels.v1",
         depth=depth,
         pairs=n,
         live=live.version,
@@ -139,5 +152,53 @@ def compare_labels(
         raw=sum(not r["synthetic"] for r in rows),
         refined=sum(bool(r["synthetic"]) for r in rows),
         differences=rows,
-        status="DIFFERENT" if rows else "NO_DIFFERENCE_OBSERVED",
+        status="DIFFERENT" if different else "NO_DIFFERENCE_OBSERVED",
+    )
+
+
+def _neighbours(
+    live: Reader, copy: Reader, seg: Brackets, clean: tuple[Label, ...], old: tuple[Label, ...]
+) -> dict[str, Any]:
+    """Stay inside each authorized segment. Never silently duplicate a coordinate."""
+    near = []
+    for j, x in enumerate(seg.points):
+        opposite = seg.points[j ^ 1]
+        for fraction in (1 / 8, 1 / 4):
+            near.append(tuple(v + (u - v) * fraction for v, u in zip(x, opposite, strict=True)))
+    if len(set((*near, *seg.points))) != 3 * len(clean):
+        raise StoreError("Примеры совпали. Уменьшите число делений или выберите другие пары.")
+    inputs = tuple(near)
+    sides = []
+    for reader, original in ((live, clean), (copy, old)):
+        responses = checked(reader, inputs)
+        if (
+            type(responses[0]) is not type(original[0])
+            or checked(reader, inputs[::-1])[::-1] != responses
+            or checked(reader, seg.points) != original
+        ):
+            raise StoreError("При повторной проверке поменялись ответы или тип класса.")
+        sides.append([(v, *responses[2 * i : 2 * i + 2]) for i, v in enumerate(original)])
+    groups: list[dict[str, Any]] = []
+    for j, (left, right) in enumerate(zip(*sides, strict=True)):
+        changed = sum(a != b for a, b in zip(left, right, strict=True))
+        groups.append(
+            dict(
+                pair=j // 2 + 1,
+                side=j % 2,
+                live=list(left),
+                copy=list(right),
+                changed=changed,
+                lower=max(changed - 2, 0),
+            )
+        )
+    total = sum(int(g["changed"]) for g in groups)
+    return dict(
+        stability=dict(
+            groups=groups,
+            distinct=3 * len(clean),
+            mismatches=total,
+            lower=max(0, total - 2),
+            all_three=sum(g["changed"] == 3 for g in groups),
+            center_only=sum(g["changed"] == 1 and clean[j] != old[j] for j, g in enumerate(groups)),
+        )
     )

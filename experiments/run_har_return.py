@@ -10,6 +10,7 @@ from erasemap.adaptive_labels import Router
 from erasemap.label_design import plan
 from erasemap.label_shadow import shadow_plan
 from erasemap.label_study import SELECTION_SEED, Ensemble, select_pairs
+from erasemap.neighbour_audit import Neighbours
 from erasemap.neural_state import gradient
 from erasemap.proof_bundle import commitment
 from erasemap.step_marker import conflicts_for
@@ -44,9 +45,11 @@ def advance_restored(study, owner, live, restored):
     bank, clean, _, _ = plan([network(s) for s in allowed], anchors)
     init = Adam.initial(study.seed, shard)
     proxies = []
+    simulations = []
     for source in (init, _fit(data, start, kept[:1]), _fit(data, init, kept[:-1])):
         state = replace(start, first=source.first, second=source.second)
-        proxies.extend(network(step(state, b))(bank) for b in batches)
+        simulations.extend(network(step(state, b)) for b in batches)
+    proxies.extend(m(bank) for m in simulations)
     orders = shadow_plan(clean, proxies)
     policies = [
         Router(clean, proxies, 6, orders[k][:2], t) for t, k in enumerate(("shadow", "shadow3"))
@@ -85,7 +88,14 @@ def advance_restored(study, owner, live, restored):
         raise ValueError("Replay and full refit disagree after repair")
     # Keep the legitimate two-step continuations in scope. The journal sees
     # the batch identifier but the verifier receives just one signed answer.
-    extra = [network(step(v, batches[(i + 1) % len(batches)]))(bank) for i, v in enumerate(allowed)]
+    later = [network(step(v, batches[(i + 1) % len(batches)])) for i, v in enumerate(allowed)]
+    extra = [m(bank) for m in later]
+    nearby = Neighbours.build(
+        bank, [network(v) for v in allowed] + later, dirty, simulations, orders["shadow"]
+    )
+    compare(clean + extra, [row[::3] for row in nearby.clean])
+    compare(actual, [row[::3] for row in nearby.stale])
+    compare(proxies, [row[::3] for row in nearby.shadows])
     scope = clean + extra
     key = Ed25519PrivateKey.generate()
     binding = commitment((study.data.digest, study.seed, owner, bank, batches))
@@ -123,9 +133,37 @@ def advance_restored(study, owner, live, restored):
         if counts["clean"] or counts["obs"] < counts["guaranteed"]:
             raise ValueError("Unexpected journal decision")
         journal[mode] = counts
+    neighbours = {}
+    for b in (4, 8, 16):
+        result = nearby.compare(b)
+        pairing = nearby.plan("pairs")
+        # Replay over the real recovered model and compare with the precomputed bank.
+        points = [
+            tuple(x * scale for x in v) for v in bank for scale in (1, 1 - 2**-13, 1 + 2**-13)
+        ]
+        compare(nearby.binding, commitment(points))
+        hits = 0
+        for i, model in enumerate(dirty):
+            ctx = context_for(pairing, f"HAR-pairs-{b}-{i}", nearby.binding, b)
+            receipt = audit(
+                pairing,
+                lambda j, m=model, pts=points: m((pts[j],))[0],
+                b,
+                ctx,
+                key.public_key(),
+                Scheduler(key, ctx, len(scope), i).answer,
+            )
+            compare(receipt["trace"], pairing.run(nearby.stale[i].__getitem__, b)["trace"])
+            if receipt["status"] == "UNVERIFIED":
+                raise ValueError("Unsigned neighbourhood")
+            hits += receipt["status"] == "INCONSISTENT"
+        if hits < result["pairs"]:
+            raise ValueError("Paired bound")
+        neighbours[str(b)] = dict(**result, observed=hits)
     thresholds = [[p.guarantee(row) for row in actual] for p in policies]
     return dict(
         journal=journal,
+        neighbours=neighbours,
         repair=dict(
             matched=len(allowed),
             steps=repaired.steps - saved.steps,

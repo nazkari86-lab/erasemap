@@ -729,3 +729,22 @@ dialog input {
 @media(max-width:400px){ #step-chart > div { grid-template-columns:minmax(0,1fr); } }
 
 #step-panel #step-pin { display:block; width:100%; margin-block:.4rem; height:2.4rem; padding:.35rem; font: .88rem monospace; }
+
+#step-panel #step-method { display:block; width:100%; max-width:28rem; margin-top:.25rem; border:1px solid var(--control); border-radius:.45rem; min-height:42px; padding:.5rem .65rem; font:inherit; color:inherit; background:var(--white); }
+#step-change-row { margin-top:.55rem; font-size:.9rem; }
+#step-change-row label { display:block; }
+#paired-comparison { margin-block:1rem; border-block:1px solid var(--line); padding-block:.25rem .9rem; }
+#paired-chart>div { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:.7rem; margin:.7rem 0; font-size:.94rem; }
+#paired-chart meter { grid-column:1/-1; border:0; height:1rem; width:100%; }
+#paired-chart>div:not(.chosen-strategy) meter::-webkit-meter-optimum-value { background:#63788a; }
+#paired-chart .chosen-strategy { color:var(--forest); font-weight:700; padding-left:.6rem; border-left:3px solid currentColor; }
+#paired-steps { padding-left:1.5rem; line-height:1.5; }
+#paired-steps li { padding:.4rem .2rem; border-bottom:1px solid var(--line); }
+#label-live-form .neighbour-option { display:flex; align-items:center; gap:.6rem; cursor:pointer; min-height:44px; }
+#label-live-form #label-neighbours { width:1.15rem; height:1.15rem; accent-color:var(--accent); flex:none; }
+#label-live-output h4 { font-size:1rem; margin:1.4rem 0 .6rem; }
+#label-live-output details { margin:.8rem 0; }
+@media(max-width:520px) {
+ #paired-chart>div,#label-live-output>div { grid-template-columns:minmax(0,1fr); }
+ #step-panel #step-method { font-size:.89rem; padding-inline:.3rem; }
+}

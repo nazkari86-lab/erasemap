@@ -160,6 +160,7 @@ def context_for(plan: Router, run: str, probe_digest: str, budget: int) -> str:
             plan.clean,
             plan.proxies,
             plan.prefix,
+            getattr(plan, "binding", "router.v1"),
             plan.classes,
             plan.t,
             budget,

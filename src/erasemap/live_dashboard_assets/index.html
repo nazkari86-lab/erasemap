@@ -105,6 +105,12 @@
               </select></label>
             </div>
             <div id="step-change-row" hidden>
+              <label>Как выбирать примеры<select id="step-method">
+                <option value="pairs">Пара и третий при расхождении</option>
+                <option value="expanded">Выбор из всех соседних точек</option>
+                <option value="original">Только исходные точки</option>
+              </select></label>
+              <p class="field-help" id="step-method-help"></p>
               <label><input type="checkbox" id="step-change"> Изменить первый класс</label>
             </div>
             <p id="step-rule" class="field-help"></p>
@@ -117,6 +123,15 @@
                 <h3>Сколько сбоев выявляет каждый способ</h3>
                 <p id="step-scope"></p>
                 <div id="step-chart"></div>
+                <div id="paired-comparison" hidden>
+                  <h3>Если изменить порядок запросов</h3>
+                  <p>Во всех строках доступен один ответ журнала. Длина полосы показывает число обнаруженных сбоев при любой одной ошибке.</p>
+                  <div id="paired-chart"></div>
+                  <p id="paired-help" class="field-help"></p>
+                  <details id="paired-trace"><summary>Как менялись ответы в этом запуске</summary>
+                    <ol id="paired-steps"></ol>
+                  </details>
+                </div>
                 <label>Отпечаток для проверки файла<input id="step-pin" type="text" readonly></label>
                 <p class="field-help">Сохраните отпечаток отдельно от файла. Он связывает запрос с открытым ключом этого запуска.</p>
                 <button type="button" id="step-save" class="button button--text">Скачать квитанцию</button>
@@ -774,9 +789,11 @@
           <label>Делений пополам<select id="label-depth">
             <option>4</option><option>8</option><option selected>12</option><option>16</option>
           </select></label>
+          <label class="neighbour-option"><input type="checkbox" id="label-neighbours" aria-describedby="neighbour-info"> Проверить соседние точки</label>
           <button class="button button--quiet" type="submit">Сравнить классы</button>
         </form>
         <p class="field-help">При запуске обе модели получат введённые и промежуточные примеры. Мы повторим проверку в обратном порядке. Используйте только разрешённые данные.</p>
+        <p class="field-help" id="neighbour-info" hidden>Дополнительно проверим два промежуточных значения рядом с каждым краем найденного отрезка. Обе версии получат ещё по три запроса. Рабочие данные останутся без изменений.</p>
         <div id="label-live-output" tabindex="-1" role="status" hidden></div>
       </details>
       <details class="audit-settings" id="onnx-settings">

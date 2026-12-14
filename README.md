@@ -17,6 +17,15 @@ snapshot to a new collection and asks a compatible model API to create an isolat
 deployment. The copies remain on your servers. See [connections, limits and a local Docker
 example](docs/LIVE_QDRANT_MODEL_RU.md). No hand-written JSON is required in the UI.
 
+**Проверить соседние точки** compares the two connected classifiers on nearby
+inputs. It reports how many class changes remain even allowing one erroneous label
+per service. It never uploads the speech corpus. For a separate experiment on
+the included HAR and EMG examples, use the one-error setting under **Только ответы**
+and open **Сверить ответы с журналом обучения**. In the [FSDD study](docs/PAIRED_RU.md)
+with eight candidate labels, paired probing detected 654 of 768 faults. The
+old policy using the larger input bank performed better (685). Run
+`python3 run.py --verify-paired` in the offline kit to reproduce the scores.
+
 **Машинное забывание → Только ответы → Сверить ответы с журналом обучения**
 checks a signed response about a training step on the included datasets. On
 Spoken Arabic Digit the preselected one-bit marker lost to the step count

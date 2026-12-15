@@ -1,0 +1,27 @@
+EraSeMap internal follow-up, 2026-12-16. Freeze before running deletion trials.
+Already inspected shapes, labels and timings of dummy optimizer steps. No grid search.
+Inputs pinned by file hashes. No author identifiers in BANKING77. Delete sets of training
+examples, never infer person-level unlearning, absence of leakage or pretraining removal.
+Three seeds 13, 37, 71. Use the official test split only for evaluation. Check train vs
+test exact text overlap. Fix original ordering, batch boundaries, random draws and update
+hyperparameters before deletions. Keep every scenario. CPU deterministic replay.
+Tiny: loaded Google BERT-tiny with all encoder weights trainable plus classifier.
+First 12 numeric intents, 48 examples per intent sorted by stable SHA-256, next 8 for
+continuation. Four equal chronological blocks stratified by label, four epochs per block,
+batch size 24, AdamW. Remove one example per label from block 0, 1, 2, 3, respectively,
+then a fifth deletion scattered across blocks. Start replay from the latest checkpoint
+strictly before the first affected block. Reuse no later state. Empty batches skipped.
+Mini: frozen MiniLM encoder, masked mean pooling and unit normalization. All 77 intents.
+Hold back the last four training examples per label in digest order for continuation.
+Assign remaining examples cyclically to 4 fixed shards by label, one two-layer ReLU head
+per shard. 12 epochs, batch size 64. Refit exactly affected heads. Remove one example per
+class in shard 0, 1, 2, 3, respectively, then a fifth set scattered across shards.
+All: paired clean retraining of the same architecture on the retained examples from the
+same initial weights. Check every parameter, AdamW steps, both moments and hyperparameters,
+and public evaluation logits before and after continuation. Negative controls: no correction
+and clean weights with matching step counts but old moments. Compare top-1 mismatches,
+max absolute logit gap, utility accuracy and macro F1. Primary criterion is exact state
+and logits in the fixed environment. A future update tests a consequence, not a proof by itself.
+Time refresh (including state loading) and matched refit separately, alternate order.
+Exclude initial fitting, checkpoint creation, feature extraction, post-check and update from
+refresh time. Time the phases separately. No latency claim for a deployed service.

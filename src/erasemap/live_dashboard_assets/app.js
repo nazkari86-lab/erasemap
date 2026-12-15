@@ -913,7 +913,7 @@ function updateGuide() {
     const btn=list.children[i].firstChild;
     btn.disabled=i===2?get('audit-model-tests').hidden:i===3?!steps[0][1]||!steps[1][1]||!steps[2][1]:false;
     btn.dataset.state=done?'done':first===i?'next':'pending';
-    btn.lastChild.textContent=done?'Готово':first===i?'Заполнить':'Далее';
+    btn.lastChild.textContent=done?(i===1?'Сохранено':'Готово'):first===i?'Заполнить':'Далее';
   });
 }
 get('go-both').addEventListener('click',()=>{

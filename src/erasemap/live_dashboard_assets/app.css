@@ -103,6 +103,8 @@ dialog input {
 #audit-both-list [data-state="checked"] { border-color: var(--accent); }
 #audit-both-list h4 { margin: 0; color: var(--muted); font-size: .96rem; }
 #audit-both-list strong { display: block; margin: .3rem 0; font-size: 1.19rem; font-variant-numeric: tabular-nums; }
+#audit-both-list .button { display:block; text-align:left; width:fit-content; max-width:100%; }
+#audit-both-list .button + .button { border-top:1px solid var(--line); border-radius:0; }
 #audit-both-list p { margin: .25rem 0; }
 .research-grid {
   display: grid;

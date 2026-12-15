@@ -81,6 +81,9 @@ def command(args):
         "costs",
     }:
         raise ValueError("Expected old, clean, optional k and costs")
-    result = plan(**doc, capacity=args.capacity, limit=args.budget)
+    from erasemap.star import plan_stars
+
+    solver = plan_stars if args.stars else plan
+    result = solver(**doc, capacity=args.capacity, limit=args.budget)
     print(json.dumps(result))
     return 0 if result["status"] == "OPTIMAL" else 3

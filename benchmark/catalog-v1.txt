@@ -1,0 +1,26 @@
+2026-12-15, internal extension, before running the mixed catalogue measurement.
+The baskets, example owners, replay outcomes and Adam comparisons are already known.
+Reuse row-replay-v1 UCI transformations and all History.examples() without exclusions.
+For each of the 16 owners in each dataset remove all of their training events from
+SQLite. Compare the sparse replay with refitting on the retained SQL rows. Keep
+the original public row address space, reset unused rows to deterministic init.
+Test an old SQL backup in isolation, replay the deletion and recheck all retained rows.
+Serve 4096 public OUTPUT slots (including untrained slots). Keep the clean context
+fixed. Quantize every coordinate to round(2048*w), clipped to [-1023,1023].
+Rank by integer dot product descending then slot ID ascending. Use the first 32
+distinct context IDs in the held-out log excluding events by the removed owner.
+Primary endpoint per owner/context: some mix of fresh and stale output rows puts
+a slot into the first five absent from BOTH pure top fives. Report denominators,
+owners, number of additional possible slots, smallest rollback sizes and changed
+vector counts, including negative results. Do not pool contexts as IID observations.
+Compare endpoint union and all-rows comparison with exact mixed reachability.
+Validate minimum cardinalities per ID by exhaustive subsets over scores {-1,0,1}
+for n<=4 all k, and 360 seeded tied cases n=5..10. Validate actual witnesses.
+For display, first qualifying context per owner, else first differing top five,
+else first. Choose minimum rollback size then smallest ID then smallest eligible
+blocker IDs. For real Qdrant replay choose first qualifying owner in each source,
+else first changed, else first. Also include retail 317 (prior UI example).
+Verify untouched original after isolated snapshot recovery, partial rollback and
+repair. Compare every ID, vector and dot score with the reference. This is a
+controlled mechanism test, not anonymous user reidentification, physical erasure,
+ranking utility evaluation, or an estimate of deployed failure frequency.

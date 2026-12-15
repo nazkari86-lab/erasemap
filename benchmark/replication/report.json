@@ -1,0 +1,1293 @@
+{
+  "verdict": "PASS",
+  "commit": "51dbd5676b5fead2e17d845e2a6a1d607f5eb4e3ce7b61254ea9c5398a3580ec",
+  "frozen": "9a38b37a4f0c7c7bdb5c07e211709df79b4e82378e163b23fe94b8e1c3b09c5a",
+  "cases": 160,
+  "eligible_cases": 128,
+  "eligible": 499,
+  "excluded": 414,
+  "vulnerable": 272,
+  "controls": 227,
+  "records": [
+    {
+      "id": "oblique-20",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "controls-4",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 3,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-14",
+      "predicted": 5,
+      "states": 64,
+      "eligible": 6,
+      "vulnerable": 6,
+      "required": 5
+    },
+    {
+      "id": "mixed-23",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-8",
+      "predicted": 3,
+      "states": 128,
+      "eligible": 4,
+      "vulnerable": 4,
+      "required": 3
+    },
+    {
+      "id": "ties-5",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-15",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-6",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-18",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "controls-1",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 7,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-18",
+      "predicted": 5,
+      "states": 32,
+      "eligible": 5,
+      "vulnerable": 5,
+      "required": 5
+    },
+    {
+      "id": "controls-19",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 5,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-29",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 2,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "conflicts-11",
+      "predicted": 5,
+      "states": 32,
+      "eligible": 5,
+      "vulnerable": 5,
+      "required": 5
+    },
+    {
+      "id": "mixed-30",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-14",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 4,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-19",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-16",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 4,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-1",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-28",
+      "predicted": 4,
+      "states": 16,
+      "eligible": 4,
+      "vulnerable": 4,
+      "required": 4
+    },
+    {
+      "id": "oblique-12",
+      "predicted": 2,
+      "states": 32,
+      "eligible": 6,
+      "vulnerable": 4,
+      "required": 2
+    },
+    {
+      "id": "oblique-28",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 1
+    },
+    {
+      "id": "controls-3",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 4,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-26",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-19",
+      "predicted": 2,
+      "states": 8,
+      "eligible": 4,
+      "vulnerable": 3,
+      "required": 2
+    },
+    {
+      "id": "ties-27",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "ties-18",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-15",
+      "predicted": 8,
+      "states": 256,
+      "eligible": 8,
+      "vulnerable": 8,
+      "required": 8
+    },
+    {
+      "id": "controls-12",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 9,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-8",
+      "predicted": 5,
+      "states": 32,
+      "eligible": 5,
+      "vulnerable": 5,
+      "required": 5
+    },
+    {
+      "id": "conflicts-30",
+      "predicted": 5,
+      "states": 32,
+      "eligible": 5,
+      "vulnerable": 5,
+      "required": 5
+    },
+    {
+      "id": "conflicts-29",
+      "predicted": 5,
+      "states": 32,
+      "eligible": 5,
+      "vulnerable": 5,
+      "required": 5
+    },
+    {
+      "id": "mixed-10",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-11",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "controls-30",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 4,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-1",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-12",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-27",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 6,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-18",
+      "predicted": 2,
+      "states": 64,
+      "eligible": 2,
+      "vulnerable": 2,
+      "required": 2
+    },
+    {
+      "id": "oblique-13",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 5,
+      "vulnerable": 4,
+      "required": 1
+    },
+    {
+      "id": "ties-20",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-2",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "mixed-20",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-10",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 6,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-21",
+      "predicted": 4,
+      "states": 16,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 4
+    },
+    {
+      "id": "conflicts-13",
+      "predicted": 6,
+      "states": 64,
+      "eligible": 6,
+      "vulnerable": 6,
+      "required": 6
+    },
+    {
+      "id": "ties-7",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-9",
+      "predicted": 5,
+      "states": 32,
+      "eligible": 5,
+      "vulnerable": 5,
+      "required": 5
+    },
+    {
+      "id": "ties-4",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-28",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "mixed-0",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "ties-0",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 3,
+      "vulnerable": 2,
+      "required": 1
+    },
+    {
+      "id": "conflicts-24",
+      "predicted": 3,
+      "states": 8,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 3
+    },
+    {
+      "id": "mixed-29",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-14",
+      "predicted": 8,
+      "states": 256,
+      "eligible": 8,
+      "vulnerable": 8,
+      "required": 8
+    },
+    {
+      "id": "oblique-17",
+      "predicted": 2,
+      "states": 256,
+      "eligible": 5,
+      "vulnerable": 5,
+      "required": 2
+    },
+    {
+      "id": "mixed-16",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-8",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-28",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 9,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "mixed-8",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-10",
+      "predicted": 3,
+      "states": 64,
+      "eligible": 4,
+      "vulnerable": 3,
+      "required": 3
+    },
+    {
+      "id": "conflicts-22",
+      "predicted": 6,
+      "states": 64,
+      "eligible": 6,
+      "vulnerable": 6,
+      "required": 6
+    },
+    {
+      "id": "ties-22",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 3,
+      "vulnerable": 2,
+      "required": 1
+    },
+    {
+      "id": "controls-9",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 3,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-27",
+      "predicted": 8,
+      "states": 256,
+      "eligible": 8,
+      "vulnerable": 8,
+      "required": 8
+    },
+    {
+      "id": "ties-17",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-1",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 2,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-31",
+      "predicted": 7,
+      "states": 128,
+      "eligible": 7,
+      "vulnerable": 7,
+      "required": 7
+    },
+    {
+      "id": "conflicts-25",
+      "predicted": 8,
+      "states": 256,
+      "eligible": 8,
+      "vulnerable": 8,
+      "required": 8
+    },
+    {
+      "id": "mixed-4",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-13",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "conflicts-26",
+      "predicted": 4,
+      "states": 16,
+      "eligible": 4,
+      "vulnerable": 4,
+      "required": 4
+    },
+    {
+      "id": "conflicts-3",
+      "predicted": 7,
+      "states": 128,
+      "eligible": 7,
+      "vulnerable": 7,
+      "required": 7
+    },
+    {
+      "id": "ties-11",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "controls-20",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 5,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-17",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "mixed-27",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-24",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 7,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-4",
+      "predicted": 4,
+      "states": 16,
+      "eligible": 4,
+      "vulnerable": 4,
+      "required": 4
+    },
+    {
+      "id": "mixed-7",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 4,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-4",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 4,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "conflicts-23",
+      "predicted": 3,
+      "states": 8,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 3
+    },
+    {
+      "id": "conflicts-21",
+      "predicted": 7,
+      "states": 128,
+      "eligible": 7,
+      "vulnerable": 7,
+      "required": 7
+    },
+    {
+      "id": "oblique-11",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-31",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "controls-2",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 5,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-14",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-22",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-25",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 4,
+      "vulnerable": 2,
+      "required": 1
+    },
+    {
+      "id": "ties-23",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "controls-6",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 6,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-21",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 3,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-0",
+      "predicted": 3,
+      "states": 8,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 3
+    },
+    {
+      "id": "mixed-3",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-14",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 2,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "mixed-21",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-5",
+      "predicted": 2,
+      "states": 256,
+      "eligible": 4,
+      "vulnerable": 4,
+      "required": 2
+    },
+    {
+      "id": "controls-25",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 6,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-12",
+      "predicted": 4,
+      "states": 16,
+      "eligible": 4,
+      "vulnerable": 4,
+      "required": 4
+    },
+    {
+      "id": "oblique-16",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 2,
+      "vulnerable": 2,
+      "required": 1
+    },
+    {
+      "id": "oblique-2",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 3,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "mixed-12",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-17",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 8,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-13",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-25",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-6",
+      "predicted": 7,
+      "states": 128,
+      "eligible": 7,
+      "vulnerable": 7,
+      "required": 7
+    },
+    {
+      "id": "oblique-3",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 3,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "oblique-24",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 1
+    },
+    {
+      "id": "controls-8",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 4,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-10",
+      "predicted": 3,
+      "states": 8,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 3
+    },
+    {
+      "id": "controls-13",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 3,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-25",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-3",
+      "predicted": 2,
+      "states": 32,
+      "eligible": 2,
+      "vulnerable": 2,
+      "required": 2
+    },
+    {
+      "id": "oblique-27",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "conflicts-5",
+      "predicted": 3,
+      "states": 8,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 3
+    },
+    {
+      "id": "controls-22",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 6,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-5",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 9,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-20",
+      "predicted": 5,
+      "states": 32,
+      "eligible": 5,
+      "vulnerable": 5,
+      "required": 5
+    },
+    {
+      "id": "ties-21",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-2",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-16",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 2,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-26",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 7,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-2",
+      "predicted": 8,
+      "states": 256,
+      "eligible": 8,
+      "vulnerable": 8,
+      "required": 8
+    },
+    {
+      "id": "oblique-0",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 3,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "oblique-6",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 3,
+      "vulnerable": 2,
+      "required": 1
+    },
+    {
+      "id": "mixed-24",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-15",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-6",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "controls-15",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 3,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-17",
+      "predicted": 5,
+      "states": 32,
+      "eligible": 5,
+      "vulnerable": 5,
+      "required": 5
+    },
+    {
+      "id": "conflicts-19",
+      "predicted": 4,
+      "states": 16,
+      "eligible": 4,
+      "vulnerable": 4,
+      "required": 4
+    },
+    {
+      "id": "controls-11",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 6,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-9",
+      "predicted": 3,
+      "states": 64,
+      "eligible": 7,
+      "vulnerable": 6,
+      "required": 3
+    },
+    {
+      "id": "conflicts-1",
+      "predicted": 4,
+      "states": 16,
+      "eligible": 4,
+      "vulnerable": 4,
+      "required": 4
+    },
+    {
+      "id": "ties-26",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-9",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-24",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 1,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "oblique-29",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 3,
+      "vulnerable": 2,
+      "required": 1
+    },
+    {
+      "id": "ties-30",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-7",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 4,
+      "vulnerable": 3,
+      "required": 1
+    },
+    {
+      "id": "controls-18",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 8,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-31",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-30",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 2,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "mixed-9",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 6,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "oblique-15",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 5,
+      "vulnerable": 4,
+      "required": 1
+    },
+    {
+      "id": "controls-0",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 5,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-23",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 8,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "conflicts-16",
+      "predicted": 3,
+      "states": 8,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 3
+    },
+    {
+      "id": "controls-29",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 3,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "ties-28",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-31",
+      "predicted": 1,
+      "states": 128,
+      "eligible": 3,
+      "vulnerable": 2,
+      "required": 1
+    },
+    {
+      "id": "controls-31",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 4,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-23",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 3,
+      "vulnerable": 3,
+      "required": 1
+    },
+    {
+      "id": "conflicts-7",
+      "predicted": 7,
+      "states": 128,
+      "eligible": 7,
+      "vulnerable": 7,
+      "required": 7
+    },
+    {
+      "id": "mixed-26",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 1,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "controls-7",
+      "predicted": 1,
+      "states": 8,
+      "eligible": 5,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "oblique-22",
+      "predicted": 1,
+      "states": 256,
+      "eligible": 2,
+      "vulnerable": 2,
+      "required": 1
+    },
+    {
+      "id": "ties-10",
+      "predicted": 1,
+      "states": 32,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    },
+    {
+      "id": "mixed-5",
+      "predicted": 1,
+      "states": 16,
+      "eligible": 2,
+      "vulnerable": 1,
+      "required": 1
+    },
+    {
+      "id": "mixed-19",
+      "predicted": 1,
+      "states": 64,
+      "eligible": 0,
+      "vulnerable": 0,
+      "required": 1
+    }
+  ]
+}

@@ -22,6 +22,7 @@ from erasemap.live_stores import (
     load_stores,
     prepare,
     preview,
+    review,
     valid_subject,
 )
 from erasemap.overview import overview
@@ -203,7 +204,10 @@ def build_server(
                 **settings,
                 lab=bool(connected),
                 idle_seconds=idle_seconds,
-                stores=[dict(name=s.name, kind=s.kind, label=s.label) for s in stores],
+                stores=[
+                    dict(name=s.name, kind=s.kind, label=s.label, preview=bool(s.preview_columns))
+                    for s in stores
+                ],
                 delete="/api/delete" in routes,
                 participants=TRAIN,
             )
@@ -220,7 +224,7 @@ def build_server(
             if target == "/api/preview":
                 return preview(stores, subject, args["store"])
             if target == "/api/prepare":
-                return prepare(stores, subject)
+                return review(stores, subject)
             if target == "/api/delete":
                 if args["confirmation"] != subject:
                     raise StoreError("Подтвердите ID без изменений.")

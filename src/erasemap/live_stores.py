@@ -163,7 +163,9 @@ def _sqlite_predicate(db: sqlite3.Connection, store: Store) -> str:
     )
 
 
-def preview(stores: tuple[Store, ...], subject: str, name: str) -> dict[str, object]:
+def preview(
+    stores: tuple[Store, ...], subject: str, name: str, *, expected: _Snapshot | None = None
+) -> dict[str, object]:
     valid_subject(subject)
     store = next((item for item in stores if item.name == name), None)
     if store is None or not store.preview_columns:
@@ -173,7 +175,10 @@ def preview(stores: tuple[Store, ...], subject: str, name: str) -> dict[str, obj
     try:
         with closing(sqlite3.connect(uri, uri=True, timeout=3)) as db:
             db.execute("PRAGMA trusted_schema = OFF")
+            db.execute("BEGIN")
             predicate = _sqlite_predicate(db, store)
+            if expected is not None:
+                _check_snapshot(_read_rows(db, predicate, subject), expected)
             cursor = db.execute(
                 f"SELECT {columns} {predicate} ORDER BY {columns} LIMIT 51", (subject,)
             )
@@ -236,6 +241,12 @@ def _check_snapshot(actual: int | _Snapshot, expected: int | _Snapshot) -> int:
     return actual.count if isinstance(actual, _Snapshot) else actual
 
 
+def _read_rows(db, predicate, subject):
+    cursor = db.execute(f"SELECT * {predicate}", (subject,))
+    columns = _row_digest(field[0] for field in cursor.description)
+    return _multiset(columns, (_row_digest(row) for row in cursor))
+
+
 def _sqlite_operation(
     store: Store, subject: str, expected: int | _Snapshot | None, bind: bool
 ) -> int | _Snapshot:
@@ -250,9 +261,7 @@ def _sqlite_operation(
         table = store.table
         current: int | _Snapshot
         if bind:
-            cursor = db.execute(f"SELECT * {predicate}", (subject,))
-            columns = _row_digest(field[0] for field in cursor.description)
-            current = _multiset(columns, (_row_digest(row) for row in cursor))
+            current = _read_rows(db, predicate, subject)
         else:
             current = int(db.execute(f"SELECT count(*) {predicate}", (subject,)).fetchone()[0])
         if expected is None:
@@ -513,6 +522,20 @@ def _plan(stores: tuple[Store, ...], subject: str) -> tuple[dict[str, Any], dict
 
 def prepare(stores: tuple[Store, ...], subject: str) -> dict[str, Any]:
     return _plan(stores, subject)[0]
+
+
+def review(stores: tuple[Store, ...], subject: str) -> dict[str, Any]:
+    """Show only allowed fields from the same logical snapshot as the approval."""
+    report, snapshots = _plan(stores, subject)
+    if report["unavailable_stores"]:
+        return report
+    examples = []
+    for store, snapshot in snapshots.items():
+        if store.kind == "sqlite" and store.preview_columns and snapshot.count:
+            examples.append(
+                dict(name=store.name, **preview(stores, subject, store.name, expected=snapshot))
+            )
+    return dict(**report, examples=examples)
 
 
 def execute(stores: tuple[Store, ...], subject: str, expected_digest: str) -> dict[str, Any]:

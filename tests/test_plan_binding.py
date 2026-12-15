@@ -236,3 +236,21 @@ def test_postgres_rechecks_binary_row_hashes_after_lock(monkeypatch: pytest.Monk
     lock = next(i for i, query in enumerate(queries) if query.startswith("LOCK TABLE"))
     assert any("pg_catalog.record_send" in query for query in queries[lock + 1 :])
     assert not any(query.startswith("DELETE") for query in queries)
+
+
+def test_approval_screen_is_bound_to_the_same_rows(target, monkeypatch):
+    import erasemap.live_stores as live
+
+    stores = (replace(target, preview_columns=("id",)),)
+    report = live.review(stores, "T1")
+    assert report["examples"][0]["rows"] == [[1], [2]]
+    assert "secret" not in json.dumps(report)
+    original = live.preview
+
+    def concurrent(*args, **kwargs):
+        change(target, "UPDATE items SET value='different' WHERE id=2")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(live, "preview", concurrent)
+    with pytest.raises(StoreError, match="Snapshot changed"):
+        live.review(stores, "T1")

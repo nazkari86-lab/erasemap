@@ -1,0 +1,82 @@
+{
+  "bert/config.json": {
+    "url": "https://huggingface.co/google-bert/bert-base-uncased/resolve/86b5e0934494bd15c9632b12f734a8a67f723594/config.json",
+    "sha256": "7160e1553ad2ca51d8c1cb066be533db31826e12d173824c1bb0cb1a4f187d20",
+    "size": 570
+  },
+  "bert/vocab.txt": {
+    "url": "https://huggingface.co/google-bert/bert-base-uncased/resolve/86b5e0934494bd15c9632b12f734a8a67f723594/vocab.txt",
+    "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+    "size": 231508
+  },
+  "bert/model.safetensors": {
+    "url": "https://huggingface.co/google-bert/bert-base-uncased/resolve/86b5e0934494bd15c9632b12f734a8a67f723594/model.safetensors",
+    "sha256": "68d45e234eb4a928074dfd868cead0219ab85354cc53d20e772753c6bb9169d3",
+    "size": 440449768
+  },
+  "bge/config.json": {
+    "url": "https://huggingface.co/BAAI/bge-base-en-v1.5/resolve/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a/config.json",
+    "sha256": "bc00af31a4a31b74040d73370aa83b62da34c90b75eb77bfa7db039d90abd591",
+    "size": 777
+  },
+  "bge/vocab.txt": {
+    "url": "https://huggingface.co/BAAI/bge-base-en-v1.5/resolve/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a/vocab.txt",
+    "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+    "size": 231508
+  },
+  "bge/model.safetensors": {
+    "url": "https://huggingface.co/BAAI/bge-base-en-v1.5/resolve/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a/model.safetensors",
+    "sha256": "c7c1988aae201f80cf91a5dbbd5866409503b89dcaba877ca6dba7dd0a5167d7",
+    "size": 437955512
+  },
+  "tofu/forget01.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/forget01.json",
+    "sha256": "d0047332bd27a489c552659831f4ffff080e2b9b6e063c7c951ac4de9d494a63",
+    "size": 11655
+  },
+  "tofu/forget05.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/forget05.json",
+    "sha256": "88542818f98fd6f880ecaea71bc3f3e7a34f959944e5ff1cdef7ea8c5c137173",
+    "size": 56437
+  },
+  "tofu/forget10.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/forget10.json",
+    "sha256": "0044c8c2e70a38be93f62ec6cb1c1cc2a1f55a8df2fb549a4da2da8dde9d92f6",
+    "size": 114856
+  },
+  "tofu/full.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/full.json",
+    "sha256": "667baef2f26f781f1328701d8ea54bf25123ff22fb2d98574c96cd991cb54086",
+    "size": 1077844
+  },
+  "tofu/holdout01.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/holdout01.json",
+    "sha256": "4de5388d2e5927eab81f3d9fb491439b7c63359002452cfd3177a6c0977c08b5",
+    "size": 12263
+  },
+  "tofu/holdout05.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/holdout05.json",
+    "sha256": "9617de2b6e99bfc65d90763db1b2cfd4f1e2cbc8b5c446e6dd62df7360c57df9",
+    "size": 64327
+  },
+  "tofu/holdout10.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/holdout10.json",
+    "sha256": "efec32c7a7f66bfefaa90b8a4cc583296b0bbf882495db61076dec2d6edf44dd",
+    "size": 131049
+  },
+  "tofu/retain90.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/retain90.json",
+    "sha256": "debcf019c41db7b30b62ca6ad41fd8a4bcd29a5b321c21d2961974e308dfca55",
+    "size": 962987
+  },
+  "tofu/retain95.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/retain95.json",
+    "sha256": "6625bb8e7e01f27a237bd273b961fcf2fb51568157702acdcd934b13398aa2fc",
+    "size": 1021406
+  },
+  "tofu/retain99.json": {
+    "url": "https://huggingface.co/datasets/locuslab/TOFU/resolve/324592d84ae4f482ac7249b9285c2ecdb53e3a68/retain99.json",
+    "sha256": "e699ae5fe685996cd7d0a60cbcbeae717e989a2fd0caf00b4d545ba39ccefc61",
+    "size": 1066188
+  }
+}

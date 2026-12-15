@@ -1,0 +1,38 @@
+EraSeMap v0.10 — prospective protocol, 2026-12-16 Almaty. Keep all observations.
+Prior runs at 4M / 22M and their outcomes are known. Shapes and split integrity checked.
+No claim of third-party execution, blind human review or model privacy. Public replication.
+1) Scheduler from 2af8cc5, SHA in docs/Слепая_проверка.md. 200 tasks / 5 interleaved
+families from scripts/heldout_z3.py, written by a separate AI with only the public schema.
+Use drand default chain 8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce
+round 6731465 randomness hex as the sole seed. No rerolls or discards. Publish input and
+prediction hashes before scoring. Require exact included/excluded/vulnerable sets, valid
+replacement partition, safe transitions and width minimality in every case, by both
+scripts/blind.py and standalone SMT over visible times. Reject timeouts or unknowns.
+2) BERT base uncased, 12 layers, full float32 fine-tuning with AdamW. BANKING77 (pinned
+in text_inputs.json), labels 0..3 in numeric order, official test, first 32 train rows
+per class by sha256(text) and next four for continuation. Four sequential blocks of 8
+per label. Two epochs per block, batches 16 stratified by label, LR 0.00004, dropout
+keyed by original step; skipped rows do not shift later batches. Seeds 13,37,71.
+Remove 4 examples (one per label) in each block separately and one request spread
+across all blocks. All 15 paired cases. First 4 per block selected from position 0,
+spread uses position 1 of block indexed by label. Warm start immediately before the
+first affected block or repeat from initialization. Compare to full fresh AdamW
+training with exactly the same filtered schedule. Compare tensor digests including
+per-parameter steps, moments and model parameters, finite logits, before and after
+one identical update. No action and correct weights with stale moments are controls.
+Retain all outcomes regardless of accuracy or time. Report trainable count, number
+of changed parameters, full steps, paired update wall time and checkpoint cost.
+3) Frozen BGE-base-en-v1.5. Separate ridge classifier for BANKING77 on ALL 77 classes
+with all official train rows except 4 per class reserved for continuation. Use normalized
+CLS features rounded on a fixed 4096 scale and ridge lambda=1, no tuning. Evaluate
+all test rows. Delete sets of 1/10/100/1000 training rows from a shuffled order for
+each seed 13,37,71. Compare all sufficient statistics, solution and classes to full
+refit on cached embeddings before/after continuation. Compare incremental rank update
+with freshly solved ridge, keep time for even slow cases. Measure feature extraction
+separately. No adaptive selection of seeds, examples or scales.
+4) External TOFU exact forget01/05/10 vs retain99/95/90 splits, revision
+324592d84ae4f482ac7249b9285c2ecdb53e3a68. Question to answer-vector retrieval,
+all 4000 question/answer pairs, BGE CLS. Apply identical ridge settings. Evaluate
+on retained, removed and official matched holdout sets. Require clean state equality,
+not low accuracy alone. This is a retrieval adaptation, NOT the generative TOFU task.
+No new training using holdouts. Optional paired timing repetitions use identical inputs.

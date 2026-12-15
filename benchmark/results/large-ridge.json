@@ -1,0 +1,857 @@
+{
+  "info": {
+    "device": "mps",
+    "machine": "arm64",
+    "torch": "2.12.0",
+    "transformers": "5.9.0",
+    "scale": 4096,
+    "pins": {
+      "bank/test-00000-of-00001.parquet": "1f40f777c33f0edfa6c530ff84fe2878db6490838c12d22d036f626948905341",
+      "bank/train-00000-of-00001.parquet": "8dc89b87a188509c42cce5a086e8f7c1ff4a225bdd9ae3f23e6cdfa5806e363a",
+      "bge/config.json": "bc00af31a4a31b74040d73370aa83b62da34c90b75eb77bfa7db039d90abd591",
+      "bge/vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+      "bge/model.safetensors": "c7c1988aae201f80cf91a5dbbd5866409503b89dcaba877ca6dba7dd0a5167d7",
+      "tofu/forget01.json": "d0047332bd27a489c552659831f4ffff080e2b9b6e063c7c951ac4de9d494a63",
+      "tofu/forget05.json": "88542818f98fd6f880ecaea71bc3f3e7a34f959944e5ff1cdef7ea8c5c137173",
+      "tofu/forget10.json": "0044c8c2e70a38be93f62ec6cb1c1cc2a1f55a8df2fb549a4da2da8dde9d92f6",
+      "tofu/full.json": "667baef2f26f781f1328701d8ea54bf25123ff22fb2d98574c96cd991cb54086",
+      "tofu/holdout01.json": "4de5388d2e5927eab81f3d9fb491439b7c63359002452cfd3177a6c0977c08b5",
+      "tofu/holdout05.json": "9617de2b6e99bfc65d90763db1b2cfd4f1e2cbc8b5c446e6dd62df7360c57df9",
+      "tofu/holdout10.json": "efec32c7a7f66bfefaa90b8a4cc583296b0bbf882495db61076dec2d6edf44dd",
+      "tofu/retain90.json": "debcf019c41db7b30b62ca6ad41fd8a4bcd29a5b321c21d2961974e308dfca55",
+      "tofu/retain95.json": "6625bb8e7e01f27a237bd273b961fcf2fb51568157702acdcd934b13398aa2fc",
+      "tofu/retain99.json": "e699ae5fe685996cd7d0a60cbcbeae717e989a2fd0caf00b4d545ba39ccefc61"
+    },
+    "code": "5e49066dbdd94a78a2846927c9f53ae0f0cc0700bfcb78267b90347029838872",
+    "frozen": 109482240,
+    "bank": {
+      "rows": 13083,
+      "seconds": 65.832,
+      "sha256": "ff49893b7c75620fb56dd0286813b60dd74721233a950fe4973c4da4540de95d"
+    },
+    "question": {
+      "rows": 4640,
+      "seconds": 18.566,
+      "sha256": "1c131819324f6f3dbccce0c461937731ba592c45003482575a106badd9441afe"
+    },
+    "answer": {
+      "rows": 4640,
+      "seconds": 41.753,
+      "sha256": "b7d24fe7c60ad2d5cd87bb15bfbe729e04efc68174428fc44754ec438e2c750e"
+    }
+  },
+  "numpy": "2.4.6",
+  "threads": "2",
+  "code": "9eb693567ecbf9104c88a9bc7cbf60e964464ef749582f04dd0440a7414bc375",
+  "protocol": "eb8f489434a36020506f79f379a3352bbb33698b2baa7df96d988ec84eb15f54",
+  "bank": {
+    "train": 9695,
+    "test": 3080,
+    "future": 308,
+    "base_correct": 2730,
+    "setup": {
+      "first_fit_s": 0.09413666699947498,
+      "inversion_s": 0.020229375000781147
+    },
+    "trials": [
+      {
+        "removed": 1,
+        "retain": 9694,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "179612de091b5607cfb3ca974fd051f16ec5f64cd138af838f97a700674c7128",
+          "8dd78f43ae48002bf7c2d695fc5e1ddc81c8ed27e32855d3f438102d132bfaea"
+        ],
+        "solution": "56d062728451a6c938c5e1e793966bb00f6d6c5178ede07c3b27ef1702267417",
+        "rank_relative_error": 1.0888900904194002e-14,
+        "timing_ms": {
+          "partial": [
+            19.25021,
+            10.33317,
+            9.272,
+            11.90433,
+            12.13946,
+            8.79971
+          ],
+          "full": [
+            137.49596,
+            84.00158,
+            69.53646,
+            88.81046,
+            79.34812,
+            77.3535
+          ],
+          "rank": [
+            1.69688,
+            1.66675,
+            1.86483,
+            1.86142,
+            2.44958,
+            1.69642
+          ]
+        },
+        "median_ms": {
+          "partial": 11.11875,
+          "full": 81.67484999999999,
+          "rank": 1.77915
+        },
+        "seed": 13,
+        "correct": 2730,
+        "next_correct": 2734,
+        "changed_labels": 0,
+        "next_weights": "7480af146a86209ab39dee65277218e1076fb4c1ddbd84edf1e3985e605496ce",
+        "exact_future": true,
+        "next_logits": "55cf78dcabf281260244d799a61a18108ad8c7a722e0d117f317a2941c54ccb7",
+        "logits": "2705efaa319c212031c6a63beee3dfb4036a467b75cc7bde865dd2cd1ca9217d"
+      },
+      {
+        "removed": 10,
+        "retain": 9685,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "79f3f622629d07f4becc1ebdb22e581f72ad1db0919fcd185b2ca39bbe104fad",
+          "cc209f7e8919669d38750393a7bfdafafa22d5175b9ccabf4b1ddde71dd963c1"
+        ],
+        "solution": "5d926405bd5d91d8ebddba3f8d3beadc5d364013efb257753142cc7dba9e2347",
+        "rank_relative_error": 1.1213944002397511e-14,
+        "timing_ms": {
+          "partial": [
+            9.66854,
+            10.38079,
+            9.69867,
+            8.345,
+            8.75021,
+            8.26013
+          ],
+          "full": [
+            81.00187,
+            78.16404,
+            76.59625,
+            72.04633,
+            75.21263,
+            69.721
+          ],
+          "rank": [
+            1.65542,
+            1.55383,
+            1.81658,
+            1.85479,
+            1.31046,
+            0.99325
+          ]
+        },
+        "median_ms": {
+          "partial": 9.209375,
+          "full": 75.90444,
+          "rank": 1.604625
+        },
+        "seed": 13,
+        "correct": 2728,
+        "next_correct": 2735,
+        "changed_labels": 2,
+        "next_weights": "0c08494657583a233979b35f2fa97ca96fbc3ad1a5581b505d727f0fc3f66bfe",
+        "exact_future": true,
+        "next_logits": "071be9254a85d6c74d3bf2d238578d167a3bed747842d85a31ef9f43058da795",
+        "logits": "d7c25413484729e3ca0cf48783fb077a054300f3bf2413dec654d6a7bd55bf9e"
+      },
+      {
+        "removed": 100,
+        "retain": 9595,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "61e36153cd3133be20b3f975722d704533e5dae08922fab74ded07d3934a0281",
+          "7ac9567dabfa61c1c6f0255c88e9af089ae109d77d6d21e31776c6e2450aa8bb"
+        ],
+        "solution": "03f7bf1b9a854336b14e6c36529ee1cabb7ade4bbf43a6e9940c97dc62cd68c6",
+        "rank_relative_error": 1.12713801194151e-14,
+        "timing_ms": {
+          "partial": [
+            13.12108,
+            9.15225,
+            9.21575,
+            11.14342,
+            11.60767,
+            10.18567
+          ],
+          "full": [
+            70.82546,
+            69.08038,
+            70.61696,
+            77.86621,
+            90.44567,
+            86.91538
+          ],
+          "rank": [
+            3.7585,
+            4.15833,
+            3.50721,
+            4.87379,
+            3.69167,
+            3.52746
+          ]
+        },
+        "median_ms": {
+          "partial": 10.664545,
+          "full": 74.345835,
+          "rank": 3.725085
+        },
+        "seed": 13,
+        "correct": 2727,
+        "next_correct": 2734,
+        "changed_labels": 7,
+        "next_weights": "3c4b952b18dbee6689e00a0227de756547d729b94ab82ffd58f68719751a5dac",
+        "exact_future": true,
+        "next_logits": "d434ee486a710f55a63868e7782c72fcf0d46a2552eb88064564077c8b4a23e0",
+        "logits": "038cc956b70acc9df8db68226c763f55e9dfc79c2dc7060fa5815fba1a6d733c"
+      },
+      {
+        "removed": 1000,
+        "retain": 8695,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "3b91756fe31fd42189313128b06824e12974b4ff9fcd7f119fd6189dcaada739",
+          "04013f4b25860063dcaa57f6d9bf6447201fcd5233ac045fa6d2722f8d70bab8"
+        ],
+        "solution": "7b7097446f7a0542939a5d5da87f85950d79b79011cd48a0175bf2fb7d3f4382",
+        "rank_relative_error": 1.2010420263759493e-14,
+        "timing_ms": {
+          "partial": [
+            14.05363,
+            13.68183,
+            14.30646,
+            18.51321,
+            18.03771,
+            23.55104
+          ],
+          "full": [
+            68.45992,
+            71.91675,
+            60.60058,
+            61.34463,
+            64.34346,
+            67.09646
+          ],
+          "rank": [
+            61.32371,
+            98.32029,
+            49.67942,
+            50.56067,
+            81.89704,
+            71.50713
+          ]
+        },
+        "median_ms": {
+          "partial": 16.172085,
+          "full": 65.71995999999999,
+          "rank": 66.41542
+        },
+        "seed": 13,
+        "correct": 2717,
+        "next_correct": 2726,
+        "changed_labels": 39,
+        "next_weights": "9a298b5a908ecd5079b394a8ce29676934a383bc87be5cde1e6847f5a8f72325",
+        "exact_future": true,
+        "next_logits": "6057e8a96c4d258be2e7ec487cd9609f360e282ed0453d958073721315dd949e",
+        "logits": "598f611959138b80ac25b93e9a92592507efc8fd5b8d8978f5f9087834ccb0f6"
+      },
+      {
+        "removed": 1,
+        "retain": 9694,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "eeb3909aee3f81167c1695eeb700a10d83e380df0f5469310a17d996b16ad4e7",
+          "83711a6d13a44f9cacaf87dcd40bcdbe32b46287c4c4e692b441849853ccd843"
+        ],
+        "solution": "e342104a300fbcedf781cdc7fb91951e97791daef25c99b9a01d240044089b6b",
+        "rank_relative_error": 1.0956109389680816e-14,
+        "timing_ms": {
+          "partial": [
+            8.85296,
+            9.54092,
+            9.79046,
+            11.23754,
+            10.32242,
+            8.23083
+          ],
+          "full": [
+            79.91721,
+            71.86538,
+            79.34425,
+            78.17225,
+            79.58163,
+            86.369
+          ],
+          "rank": [
+            1.95742,
+            1.98796,
+            1.877,
+            1.75863,
+            1.93888,
+            2.02471
+          ]
+        },
+        "median_ms": {
+          "partial": 9.66569,
+          "full": 79.46294,
+          "rank": 1.94815
+        },
+        "seed": 37,
+        "correct": 2730,
+        "next_correct": 2733,
+        "changed_labels": 0,
+        "next_weights": "0d1a235a2ae5c4c70925b23410a0c036465e829d77715e4395ad85e53baf5734",
+        "exact_future": true,
+        "next_logits": "31aba02851545ef302b78cfc0dc9fce17153f57c4eb540934ab0cf2961f144bd",
+        "logits": "c2b2f2a2a924ed876f6b297a8b985de409cc2a87ee241895ff1d20a342c114d5"
+      },
+      {
+        "removed": 10,
+        "retain": 9685,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "bca0b6bdc854ef9b8d3ec8fdeb23f9daaa283eb6ab4de81ab49185fb37427970",
+          "e759a990e51d37e6d4692184646b9361804eca6bd8499137f5f7426fe73ca40b"
+        ],
+        "solution": "126490b9d08fa54a8b5491eeddfc6604361aa143127244d0d4248b54af7e214c",
+        "rank_relative_error": 1.120081087216725e-14,
+        "timing_ms": {
+          "partial": [
+            8.1765,
+            7.34575,
+            8.44867,
+            9.5025,
+            12.43217,
+            9.45225
+          ],
+          "full": [
+            61.97167,
+            52.75671,
+            77.83271,
+            79.75758,
+            55.61463,
+            64.90163
+          ],
+          "rank": [
+            1.31087,
+            1.33825,
+            1.38029,
+            2.72621,
+            2.48921,
+            1.86662
+          ]
+        },
+        "median_ms": {
+          "partial": 8.95046,
+          "full": 63.43665,
+          "rank": 1.6234549999999999
+        },
+        "seed": 37,
+        "correct": 2730,
+        "next_correct": 2732,
+        "changed_labels": 0,
+        "next_weights": "d71e37b85e42989893162565832d88f9aede6f0e01d8d23d8362c91788188d2d",
+        "exact_future": true,
+        "next_logits": "b42b7b959fc723464d91a9d62acc7e7f122b8f5d0f05dd7a1432046260aa213d",
+        "logits": "e4bd2ca29e822201d72a77d7915d7588d0637d3c6815cf84ab2ad7686119aac2"
+      },
+      {
+        "removed": 100,
+        "retain": 9595,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "9ffdfdf2d411aee10e87a9e753f726bfc149470c582dd828dc1ab213971d7898",
+          "6c2af43121f9b15f30f9bfdec6b69450cbf26a057294fa42e36f43655b089a54"
+        ],
+        "solution": "463a040a7418f69dbafc65aab9096af4155e8da00e3f19ea7027e8814f1a78a1",
+        "rank_relative_error": 1.1040663079169347e-14,
+        "timing_ms": {
+          "partial": [
+            9.54987,
+            11.33517,
+            13.65871,
+            11.41379,
+            11.21908,
+            10.17417
+          ],
+          "full": [
+            65.30654,
+            88.09646,
+            71.62213,
+            77.86762,
+            93.73688,
+            84.70129
+          ],
+          "rank": [
+            4.11121,
+            5.77404,
+            5.67229,
+            4.42504,
+            4.33213,
+            3.72608
+          ]
+        },
+        "median_ms": {
+          "partial": 11.277125,
+          "full": 81.28445500000001,
+          "rank": 4.378585
+        },
+        "seed": 37,
+        "correct": 2723,
+        "next_correct": 2735,
+        "changed_labels": 9,
+        "next_weights": "5e2d4d8e7276d3744f7c9afd7906816247cef6cbab1ff1b34e008cfd4add5268",
+        "exact_future": true,
+        "next_logits": "5f6b312e373b09a24c729b6b605cf16686e004c1487801011f28154a19f00f28",
+        "logits": "5ce0b58238fef1f141e0a7754e8f128b7e3cc3d401926c1dac1d1532406302dd"
+      },
+      {
+        "removed": 1000,
+        "retain": 8695,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "43bded734aa78fe180ef7c7a4df2016d910a137a36d7883a6c18856cf6390a50",
+          "45c3dbe0e2b5c6871caf1ec3cfb33386cefe64849f0cb32d3a44d0041b57c5d6"
+        ],
+        "solution": "012fd9ecd6f19372b9a29a470f831afe7d3db491ad8c29d75a6cf48b1ea286cf",
+        "rank_relative_error": 1.13751026411633e-14,
+        "timing_ms": {
+          "partial": [
+            19.24642,
+            24.27667,
+            20.55633,
+            20.75667,
+            30.69433,
+            19.94721
+          ],
+          "full": [
+            74.60133,
+            96.60954,
+            55.14229,
+            86.79104,
+            76.26963,
+            82.72833
+          ],
+          "rank": [
+            82.23729,
+            111.84104,
+            129.36487,
+            100.59375,
+            125.12229,
+            83.00175
+          ]
+        },
+        "median_ms": {
+          "partial": 20.6565,
+          "full": 79.49898,
+          "rank": 106.21739500000001
+        },
+        "seed": 37,
+        "correct": 2714,
+        "next_correct": 2718,
+        "changed_labels": 39,
+        "next_weights": "1104efb253b0e60510efa245448d19805f8056c7b7fb30cb9e871eaa38a78982",
+        "exact_future": true,
+        "next_logits": "87bc2a8226d47ce8b510f68013ac25647e83b11c8f3fc202ef055ffceec21c93",
+        "logits": "ae0f1b456a5fac6efae8810a3a4dbafa56a6201206b74f77d1f1142511bdda9a"
+      },
+      {
+        "removed": 1,
+        "retain": 9694,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "593bd83d7bf4c5cfa8ac628b7b3e6c0286c12dcee4cdc3f21382df7052d5ca91",
+          "d2505597e7cc5e20358cd7ab40daaebb213d902ba73e23fe4c2c81f9c14b08b3"
+        ],
+        "solution": "36dcfe86a27a3b5101a0fe1d212786b3a0bf13c2e3fc43d185f762e71ce89d5a",
+        "rank_relative_error": 1.1023905280999156e-14,
+        "timing_ms": {
+          "partial": [
+            12.24146,
+            13.28742,
+            10.72267,
+            8.78717,
+            9.62017,
+            9.81083
+          ],
+          "full": [
+            95.73796,
+            97.75533,
+            94.70979,
+            91.32329,
+            98.58533,
+            87.18704
+          ],
+          "rank": [
+            2.1255,
+            2.21096,
+            2.62625,
+            1.68996,
+            1.77588,
+            1.73575
+          ]
+        },
+        "median_ms": {
+          "partial": 10.26675,
+          "full": 95.22387499999999,
+          "rank": 1.95069
+        },
+        "seed": 71,
+        "correct": 2730,
+        "next_correct": 2732,
+        "changed_labels": 0,
+        "next_weights": "bf7cf77e07c643b4ff2252410b2625ba14f79a81c6893970ec5dfe9db518419a",
+        "exact_future": true,
+        "next_logits": "a657b055befb2355e6d4e29ee5d9e7045e3a8c8faed7bd5e1a3cc1868f74c068",
+        "logits": "ab9a5dc14857aff8f78a98f91436a872e8147bc4a7226ce1ed8b14b7992552f8"
+      },
+      {
+        "removed": 10,
+        "retain": 9685,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "31c8912f7cc974ce6c936eaa90b2678879941ba057c2ecd0536ac82fb1d3a9bf",
+          "aafc5d2545499bbc6c6ea1947f671a145c742ec819c43d8e6dd8b820bba86da9"
+        ],
+        "solution": "f77e53fd5e278a4ccdd13d49a7952aefe4178e6c3c0bdf3dbdecc3aed84efdc2",
+        "rank_relative_error": 1.1013930294542855e-14,
+        "timing_ms": {
+          "partial": [
+            14.2865,
+            11.046,
+            11.36475,
+            11.92208,
+            10.46887,
+            10.75013
+          ],
+          "full": [
+            95.88904,
+            83.72738,
+            96.52279,
+            90.70967,
+            93.19508,
+            95.68979
+          ],
+          "rank": [
+            2.83358,
+            1.68088,
+            1.4675,
+            1.58992,
+            2.24929,
+            2.90904
+          ]
+        },
+        "median_ms": {
+          "partial": 11.205375,
+          "full": 94.442435,
+          "rank": 1.9650849999999997
+        },
+        "seed": 71,
+        "correct": 2728,
+        "next_correct": 2732,
+        "changed_labels": 2,
+        "next_weights": "53fb1f643847922f86903c306672935a549fa7bce686f2d6d5acde9bd2dc94fc",
+        "exact_future": true,
+        "next_logits": "2236311ad9d90be30562094d33f7dad1eae9063403da059130d9df0a4f8b5012",
+        "logits": "a3e9b0bb57f92881f45627a3dad809a2ba07b4c49c4b3bb8ef09a7f2f4f75d03"
+      },
+      {
+        "removed": 100,
+        "retain": 9595,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "87dbe0dfa5e0c915172b58e0b8bc66e229dd5b51d97dcb436032105af9d0cef8",
+          "46508df270ca8103ef491ff4f9f9372e259b58921caa98ba33f25f32e13bf3c5"
+        ],
+        "solution": "9f5284eef9b0b434b32bdf61a16ad2e095c88ce8f7aaad3724f02d11bdfc1c20",
+        "rank_relative_error": 1.1706681568686913e-14,
+        "timing_ms": {
+          "partial": [
+            13.58304,
+            14.22058,
+            16.77246,
+            16.929,
+            17.61646,
+            11.21813
+          ],
+          "full": [
+            92.61629,
+            88.24896,
+            121.92521,
+            104.98375,
+            98.98996,
+            86.18975
+          ],
+          "rank": [
+            5.59025,
+            4.82875,
+            6.65371,
+            6.11154,
+            5.25446,
+            4.54658
+          ]
+        },
+        "median_ms": {
+          "partial": 15.49652,
+          "full": 95.803125,
+          "rank": 5.422355
+        },
+        "seed": 71,
+        "correct": 2726,
+        "next_correct": 2730,
+        "changed_labels": 6,
+        "next_weights": "7cfc3fcfd67bc27916d69b0f765652eb62e3b2b697c804b971e2913ebbe8faab",
+        "exact_future": true,
+        "next_logits": "659663a58499158d1860db3764710a06d6278fb964a3ff70338d019122a728b1",
+        "logits": "e561aefb4c75906421cb3c9bee5e371b94c80cb0b438bc33174fff8dc19898c5"
+      },
+      {
+        "removed": 1000,
+        "retain": 8695,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "7e2f442d21cedbe68b66183ac8aa0a3689062fe004b30255305583b05380ba2b",
+          "76c18667625821301e55b49c941141faa1d34a17d836af1ec0c7d4af9ae84419"
+        ],
+        "solution": "e6547302ec3436650051d16fb5197ab015f49b7bd9fe37e69443d1e1be20f358",
+        "rank_relative_error": 1.186876043266753e-14,
+        "timing_ms": {
+          "partial": [
+            19.93679,
+            19.16171,
+            16.47392,
+            17.35433,
+            16.58387,
+            28.71913
+          ],
+          "full": [
+            82.90567,
+            87.41596,
+            74.04892,
+            71.93292,
+            82.44171,
+            115.43854
+          ],
+          "rank": [
+            86.91304,
+            86.12721,
+            78.55471,
+            72.29783,
+            76.03579,
+            103.53458
+          ]
+        },
+        "median_ms": {
+          "partial": 18.258020000000002,
+          "full": 82.67369,
+          "rank": 82.34096
+        },
+        "seed": 71,
+        "correct": 2720,
+        "next_correct": 2725,
+        "changed_labels": 40,
+        "next_weights": "cfe542755f1999936c3963ab1ed8435b238fa8c13107c310e4f540352eb7da1a",
+        "exact_future": true,
+        "next_logits": "22a53970f534b368f3d6963a195ca3f69e03d9105bd7c9a16c6524917921e6d5",
+        "logits": "49f41ee458d13f4a6d386c130e6051656aa8e48bb52de1ac1389085d10c62ab4"
+      }
+    ]
+  },
+  "tofu": {
+    "total": 4000,
+    "setup": {
+      "first_fit_s": 0.20863720899978944,
+      "inversion_s": 0.035767082999882405
+    },
+    "trials": [
+      {
+        "removed": 40,
+        "retain": 3960,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "29f1b4d0fd65abc4ed115d3c0a7580df028bd501f464db1718ff3b36dd14a465",
+          "c863c09e5ee7d949d8ae9a5809b378c6a69e674f25bcb13f39a168b6f75c958f"
+        ],
+        "solution": "1d0233e459c533fbaf33a22097a7cb97ceeec8ec0c7d3180c495d2bb048f2015",
+        "rank_relative_error": 1.1945456000922309e-14,
+        "timing_ms": {
+          "partial": [
+            35.08954,
+            33.83542,
+            30.77933,
+            30.83854,
+            32.33604,
+            34.35588
+          ],
+          "full": [
+            128.05412,
+            144.98104,
+            113.947,
+            117.07142,
+            116.11767,
+            117.17612
+          ],
+          "rank": [
+            6.086,
+            5.1565,
+            5.18158,
+            5.14492,
+            3.65363,
+            5.69804
+          ]
+        },
+        "median_ms": {
+          "partial": 33.08573,
+          "full": 117.12377000000001,
+          "rank": 5.169040000000001
+        },
+        "split": "01",
+        "removed_hits": {
+          "n": 40,
+          "before": 32,
+          "after": 27
+        },
+        "retained_hits": {
+          "n": 3960,
+          "before": 2971,
+          "after": 2970
+        },
+        "unseen_hits": {
+          "n": 40,
+          "before": 28,
+          "after": 28
+        }
+      },
+      {
+        "removed": 200,
+        "retain": 3800,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "65df722378741dea32429e8a8989393b1fd78c09104c69e8473785d1f769dcb6",
+          "803ad9e25bc11a8d6c08cc5ab1e9b6a3e528072b4aedc0ba9725c2469e48551f"
+        ],
+        "solution": "d4e4e6c680d70f7c8955c238c7f77c279174cba444c842312da2839bfb201f42",
+        "rank_relative_error": 1.3232777553598e-14,
+        "timing_ms": {
+          "partial": [
+            27.21512,
+            31.39162,
+            26.76954,
+            25.79812,
+            27.79408,
+            26.13517
+          ],
+          "full": [
+            97.60975,
+            120.24763,
+            80.54829,
+            84.68967,
+            113.63963,
+            80.03217
+          ],
+          "rank": [
+            21.24888,
+            16.37767,
+            10.76329,
+            12.54504,
+            17.93375,
+            10.43213
+          ]
+        },
+        "median_ms": {
+          "partial": 26.99233,
+          "full": 91.14971,
+          "rank": 14.461355
+        },
+        "split": "05",
+        "removed_hits": {
+          "n": 200,
+          "before": 150,
+          "after": 127
+        },
+        "retained_hits": {
+          "n": 3800,
+          "before": 2853,
+          "after": 2854
+        },
+        "unseen_hits": {
+          "n": 200,
+          "before": 155,
+          "after": 155
+        }
+      },
+      {
+        "removed": 400,
+        "retain": 3600,
+        "exact_stats": true,
+        "exact_weights": true,
+        "grams": [
+          "31b8d75b748b05d515036f4363c36669c25b735a9e08c0c2875947b7abc786fe",
+          "661ef51b428a653f339802b2d2ad4866e836a516e4c6c58c36f6187e2144ae58"
+        ],
+        "solution": "132685c2ec09fc68a987dc996f409e6615dff2f4c4d28845f71394ad7f50841a",
+        "rank_relative_error": 1.6984741238037275e-14,
+        "timing_ms": {
+          "partial": [
+            41.6905,
+            39.28771,
+            37.19846,
+            47.87925,
+            45.75471,
+            41.37004
+          ],
+          "full": [
+            130.83842,
+            129.82108,
+            110.41846,
+            118.66496,
+            117.20279,
+            103.29337
+          ],
+          "rank": [
+            37.56337,
+            35.61371,
+            35.09337,
+            31.30037,
+            35.13183,
+            37.25883
+          ]
+        },
+        "median_ms": {
+          "partial": 41.53027,
+          "full": 117.933875,
+          "rank": 35.37277
+        },
+        "split": "10",
+        "removed_hits": {
+          "n": 400,
+          "before": 313,
+          "after": 254
+        },
+        "retained_hits": {
+          "n": 3600,
+          "before": 2690,
+          "after": 2705
+        },
+        "unseen_hits": {
+          "n": 400,
+          "before": 310,
+          "after": 304
+        }
+      }
+    ]
+  }
+}

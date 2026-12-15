@@ -1,0 +1,329 @@
+{
+  "pins": {
+    "bank/test-00000-of-00001.parquet": "1f40f777c33f0edfa6c530ff84fe2878db6490838c12d22d036f626948905341",
+    "bank/train-00000-of-00001.parquet": "8dc89b87a188509c42cce5a086e8f7c1ff4a225bdd9ae3f23e6cdfa5806e363a",
+    "bert/config.json": "7160e1553ad2ca51d8c1cb066be533db31826e12d173824c1bb0cb1a4f187d20",
+    "bert/vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+    "bert/model.safetensors": "68d45e234eb4a928074dfd868cead0219ab85354cc53d20e772753c6bb9169d3"
+  },
+  "machine": "x86_64",
+  "torch": "2.12.0+cpu",
+  "python": "3.12.16",
+  "transformers": "5.9.0",
+  "code": "a1b7bfbc627b23e9e73424cdbdae87b390188a9debac185cc24347fab1d6d9c8",
+  "protocol": "eb8f489434a36020506f79f379a3352bbb33698b2baa7df96d988ec84eb15f54",
+  "study": {
+    "seed": 13,
+    "trainable": 109485316,
+    "optimizer_tensors": 201,
+    "changed_tensors": 201,
+    "changed_scalars": 109484926,
+    "state_bytes_excluding_steps": 1313823792,
+    "train": 128,
+    "test": 160,
+    "future": 16,
+    "base_correct": 160,
+    "trials": [
+      {
+        "request": 0,
+        "removed_indices": [
+          0,
+          36,
+          72,
+          108
+        ],
+        "full": {
+          "steps": 16,
+          "seconds": 29.88701,
+          "inspection_s": 6.2214,
+          "now": {
+            "weights": "a284e08ad0aa460f20d232d74bc95e7cd8a587a0484bd54f62acef49e35e9386",
+            "optimizer": "a3c47d498799eb5f74b5856e6c9af073fb05c72585227100c44c5041fec76fd3",
+            "logits": "d5953c5cea3377787cc7d7eb56339e2c93fe3695f15b45da442a98a7fd64a2a8",
+            "correct": 156
+          },
+          "next": {
+            "weights": "a5434e8bd3a8534b3052a1007bf8585a5a3162d1cc317b069ef148ac812dec48",
+            "optimizer": "7de3f2797bab1fdd8489e8996be3399c26ebcaf166ace6fc5c5953e6ece0ec96",
+            "logits": "4a8daf7459938554ab6a64e6e09fff0fa3c84854d38af7bdfaefc866317e940e",
+            "correct": 158
+          }
+        },
+        "repair": {
+          "steps": 16,
+          "seconds": 28.95399,
+          "inspection_s": 6.03011,
+          "now": {
+            "weights": "a284e08ad0aa460f20d232d74bc95e7cd8a587a0484bd54f62acef49e35e9386",
+            "optimizer": "a3c47d498799eb5f74b5856e6c9af073fb05c72585227100c44c5041fec76fd3",
+            "logits": "d5953c5cea3377787cc7d7eb56339e2c93fe3695f15b45da442a98a7fd64a2a8",
+            "correct": 156
+          },
+          "next": {
+            "weights": "a5434e8bd3a8534b3052a1007bf8585a5a3162d1cc317b069ef148ac812dec48",
+            "optimizer": "7de3f2797bab1fdd8489e8996be3399c26ebcaf166ace6fc5c5953e6ece0ec96",
+            "logits": "4a8daf7459938554ab6a64e6e09fff0fa3c84854d38af7bdfaefc866317e940e",
+            "correct": 158
+          }
+        },
+        "no_action": {
+          "classes": 4,
+          "max_gap": 1.3061550855636597
+        },
+        "stale_now": {
+          "classes": 0,
+          "max_gap": 0.0
+        },
+        "stale_next": {
+          "classes": 1,
+          "max_gap": 0.3818431794643402
+        },
+        "stale_state": {
+          "weights": "a284e08ad0aa460f20d232d74bc95e7cd8a587a0484bd54f62acef49e35e9386",
+          "optimizer": "e182d8c2d878077bebc67d852c5483d9c54fe3ef731891aaf31f4ec14405f4aa"
+        },
+        "exact": true
+      },
+      {
+        "request": 1,
+        "removed_indices": [
+          8,
+          44,
+          80,
+          116
+        ],
+        "repair": {
+          "steps": 12,
+          "seconds": 22.45284,
+          "inspection_s": 6.06051,
+          "now": {
+            "weights": "0b625d85aa7aa3dffdea506aab34d736cf06d1b812a7cfb56c52b4291b511ba9",
+            "optimizer": "656f41fd913bdb0cd2db81b99adf8f9e2b0d66653601ef0b45df9fd22205e75d",
+            "logits": "b956a11bb58b7e68ed1509163b2c659e9d9447ffe041b3c329afec6a7bcfaa69",
+            "correct": 159
+          },
+          "next": {
+            "weights": "9690d5f722ccbf3c14e6e9af1ef2ec72d76eaea5663299b3c3ac012292893907",
+            "optimizer": "2814e402c0fa859d2667d74c1cd33f10391c1b59c8afeabc0212ef0e2a02c079",
+            "logits": "1010532e5e85bf3645d0168c69cd8d8447399ae352d3e8c194c2a53eac3822c2",
+            "correct": 160
+          }
+        },
+        "full": {
+          "steps": 16,
+          "seconds": 29.4664,
+          "inspection_s": 6.2633,
+          "now": {
+            "weights": "0b625d85aa7aa3dffdea506aab34d736cf06d1b812a7cfb56c52b4291b511ba9",
+            "optimizer": "656f41fd913bdb0cd2db81b99adf8f9e2b0d66653601ef0b45df9fd22205e75d",
+            "logits": "b956a11bb58b7e68ed1509163b2c659e9d9447ffe041b3c329afec6a7bcfaa69",
+            "correct": 159
+          },
+          "next": {
+            "weights": "9690d5f722ccbf3c14e6e9af1ef2ec72d76eaea5663299b3c3ac012292893907",
+            "optimizer": "2814e402c0fa859d2667d74c1cd33f10391c1b59c8afeabc0212ef0e2a02c079",
+            "logits": "1010532e5e85bf3645d0168c69cd8d8447399ae352d3e8c194c2a53eac3822c2",
+            "correct": 160
+          }
+        },
+        "no_action": {
+          "classes": 1,
+          "max_gap": 0.5102673172950745
+        },
+        "stale_now": {
+          "classes": 0,
+          "max_gap": 0.0
+        },
+        "stale_next": {
+          "classes": 0,
+          "max_gap": 0.15254783630371094
+        },
+        "stale_state": {
+          "weights": "0b625d85aa7aa3dffdea506aab34d736cf06d1b812a7cfb56c52b4291b511ba9",
+          "optimizer": "e182d8c2d878077bebc67d852c5483d9c54fe3ef731891aaf31f4ec14405f4aa"
+        },
+        "exact": true
+      },
+      {
+        "request": 2,
+        "removed_indices": [
+          16,
+          52,
+          88,
+          124
+        ],
+        "full": {
+          "steps": 16,
+          "seconds": 30.22925,
+          "inspection_s": 6.23573,
+          "now": {
+            "weights": "ac0427bce1b7db8610b6acdce05384317c8c93479461fe0af098fdb13a7c7d41",
+            "optimizer": "91b2c3d041c7142aa095aea5f2c0c22bbe941d74ba4318855ac7452e5bf1d304",
+            "logits": "936adfebb09a653d782b230770d07cb613f0461d47aa5db78dbc2eb2d494b1a5",
+            "correct": 159
+          },
+          "next": {
+            "weights": "68c844b3de0e22a0fd0d089d8ba6c637290b4ff8d5397a614b2554d4f450be71",
+            "optimizer": "cebae342f1cdda181573f37dee8c3b1a40677ce6a48d7205ef92ddf47fc0e9c7",
+            "logits": "5def883b3f050550d04fc890566a582235ce17dfe12aecfce8e24d9722cfe2f3",
+            "correct": 159
+          }
+        },
+        "repair": {
+          "steps": 8,
+          "seconds": 14.78318,
+          "inspection_s": 6.4232,
+          "now": {
+            "weights": "ac0427bce1b7db8610b6acdce05384317c8c93479461fe0af098fdb13a7c7d41",
+            "optimizer": "91b2c3d041c7142aa095aea5f2c0c22bbe941d74ba4318855ac7452e5bf1d304",
+            "logits": "936adfebb09a653d782b230770d07cb613f0461d47aa5db78dbc2eb2d494b1a5",
+            "correct": 159
+          },
+          "next": {
+            "weights": "68c844b3de0e22a0fd0d089d8ba6c637290b4ff8d5397a614b2554d4f450be71",
+            "optimizer": "cebae342f1cdda181573f37dee8c3b1a40677ce6a48d7205ef92ddf47fc0e9c7",
+            "logits": "5def883b3f050550d04fc890566a582235ce17dfe12aecfce8e24d9722cfe2f3",
+            "correct": 159
+          }
+        },
+        "no_action": {
+          "classes": 1,
+          "max_gap": 0.795122504234314
+        },
+        "stale_now": {
+          "classes": 0,
+          "max_gap": 0.0
+        },
+        "stale_next": {
+          "classes": 0,
+          "max_gap": 0.18942008912563324
+        },
+        "stale_state": {
+          "weights": "ac0427bce1b7db8610b6acdce05384317c8c93479461fe0af098fdb13a7c7d41",
+          "optimizer": "e182d8c2d878077bebc67d852c5483d9c54fe3ef731891aaf31f4ec14405f4aa"
+        },
+        "exact": true
+      },
+      {
+        "request": 3,
+        "removed_indices": [
+          24,
+          60,
+          96,
+          132
+        ],
+        "repair": {
+          "steps": 4,
+          "seconds": 7.21255,
+          "inspection_s": 6.33149,
+          "now": {
+            "weights": "8d545d17d3d85b8594ec7f97e184b5052d66186c8c7221a153e386a6ccdf217a",
+            "optimizer": "96eec7cf1d7aeddd21528ceedd2652cd65feac1db4d3bf829a3305d20ce6f839",
+            "logits": "cfbe074d078f790499bc5d3e953f87b29862713e4125f506e378187cd98b7438",
+            "correct": 160
+          },
+          "next": {
+            "weights": "b92d25ed2cd5f03a653ea8a921e6331161d32a4e5a454c2715bcf941ecab693f",
+            "optimizer": "d8d147fc9f46c688d4f121d8fdae102d1ba422d6cd61249dda65f67080878532",
+            "logits": "de5f5374a9b415e7a4d771209a4ac773b0a1a8050d7a30ddea82e8a10ea817ba",
+            "correct": 160
+          }
+        },
+        "full": {
+          "steps": 16,
+          "seconds": 28.99118,
+          "inspection_s": 6.04009,
+          "now": {
+            "weights": "8d545d17d3d85b8594ec7f97e184b5052d66186c8c7221a153e386a6ccdf217a",
+            "optimizer": "96eec7cf1d7aeddd21528ceedd2652cd65feac1db4d3bf829a3305d20ce6f839",
+            "logits": "cfbe074d078f790499bc5d3e953f87b29862713e4125f506e378187cd98b7438",
+            "correct": 160
+          },
+          "next": {
+            "weights": "b92d25ed2cd5f03a653ea8a921e6331161d32a4e5a454c2715bcf941ecab693f",
+            "optimizer": "d8d147fc9f46c688d4f121d8fdae102d1ba422d6cd61249dda65f67080878532",
+            "logits": "de5f5374a9b415e7a4d771209a4ac773b0a1a8050d7a30ddea82e8a10ea817ba",
+            "correct": 160
+          }
+        },
+        "no_action": {
+          "classes": 0,
+          "max_gap": 0.10490956157445908
+        },
+        "stale_now": {
+          "classes": 0,
+          "max_gap": 0.0
+        },
+        "stale_next": {
+          "classes": 0,
+          "max_gap": 0.06514564156532288
+        },
+        "stale_state": {
+          "weights": "8d545d17d3d85b8594ec7f97e184b5052d66186c8c7221a153e386a6ccdf217a",
+          "optimizer": "e182d8c2d878077bebc67d852c5483d9c54fe3ef731891aaf31f4ec14405f4aa"
+        },
+        "exact": true
+      },
+      {
+        "request": 4,
+        "removed_indices": [
+          1,
+          45,
+          89,
+          133
+        ],
+        "full": {
+          "steps": 16,
+          "seconds": 29.48753,
+          "inspection_s": 6.04516,
+          "now": {
+            "weights": "a7a7b303262055e7ca5b3499e22b93ae032d5f64a631d74b08905e564e8deb02",
+            "optimizer": "79b45577d1ae48e48bdd43f63c5379a916a63e394ce71a0f5713ba8e12119998",
+            "logits": "f5fb794f5ecbc0f57275c16f577172dc27417902d7f80f31a32bb700c43594ad",
+            "correct": 159
+          },
+          "next": {
+            "weights": "6458dc50f4dc8d16b962b4992137e9db9f61a33997619e03e219fd9f457abdb4",
+            "optimizer": "36c885de20adcf888b2fe785174953306eef6c2dac39913af75fbea1f3dc3cbf",
+            "logits": "33521955d8b9b2d513c4082d3eeca7235e74f5263db7b9c40fbf4b88059879c2",
+            "correct": 160
+          }
+        },
+        "repair": {
+          "steps": 16,
+          "seconds": 28.99181,
+          "inspection_s": 6.01709,
+          "now": {
+            "weights": "a7a7b303262055e7ca5b3499e22b93ae032d5f64a631d74b08905e564e8deb02",
+            "optimizer": "79b45577d1ae48e48bdd43f63c5379a916a63e394ce71a0f5713ba8e12119998",
+            "logits": "f5fb794f5ecbc0f57275c16f577172dc27417902d7f80f31a32bb700c43594ad",
+            "correct": 159
+          },
+          "next": {
+            "weights": "6458dc50f4dc8d16b962b4992137e9db9f61a33997619e03e219fd9f457abdb4",
+            "optimizer": "36c885de20adcf888b2fe785174953306eef6c2dac39913af75fbea1f3dc3cbf",
+            "logits": "33521955d8b9b2d513c4082d3eeca7235e74f5263db7b9c40fbf4b88059879c2",
+            "correct": 160
+          }
+        },
+        "no_action": {
+          "classes": 1,
+          "max_gap": 1.2316436767578125
+        },
+        "stale_now": {
+          "classes": 0,
+          "max_gap": 0.0
+        },
+        "stale_next": {
+          "classes": 0,
+          "max_gap": 0.2290058583021164
+        },
+        "stale_state": {
+          "weights": "a7a7b303262055e7ca5b3499e22b93ae032d5f64a631d74b08905e564e8deb02",
+          "optimizer": "e182d8c2d878077bebc67d852c5483d9c54fe3ef731891aaf31f4ec14405f4aa"
+        },
+        "exact": true
+      }
+    ]
+  }
+}

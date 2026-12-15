@@ -1,0 +1,122 @@
+{
+  "five-1-unit": {
+    "trials": 200,
+    "mandatory": 200,
+    "optional": 120,
+    "optimal": 320,
+    "total": 960,
+    "direct": 640,
+    "divert": 320,
+    "peak": 4
+  },
+  "five-1-weighted": {
+    "trials": 200,
+    "mandatory": 10081,
+    "optional": 4517,
+    "optimal": 14598,
+    "total": 48199,
+    "direct": 633,
+    "divert": 327,
+    "peak": 4
+  },
+  "five-2-unit": {
+    "trials": 200,
+    "mandatory": 200,
+    "optional": 40,
+    "optimal": 240,
+    "total": 960,
+    "direct": 720,
+    "divert": 240,
+    "peak": 2
+  },
+  "five-2-weighted": {
+    "trials": 200,
+    "mandatory": 10081,
+    "optional": 1028,
+    "optimal": 11109,
+    "total": 48199,
+    "direct": 720,
+    "divert": 240,
+    "peak": 2
+  },
+  "five-3-unit": {
+    "trials": 200,
+    "mandatory": 200,
+    "optional": 0,
+    "optimal": 200,
+    "total": 960,
+    "direct": 760,
+    "divert": 200,
+    "peak": 1
+  },
+  "five-3-weighted": {
+    "trials": 200,
+    "mandatory": 10081,
+    "optional": 0,
+    "optimal": 10081,
+    "total": 48199,
+    "direct": 760,
+    "divert": 200,
+    "peak": 1
+  },
+  "dense-1-unit": {
+    "trials": 120,
+    "mandatory": 176,
+    "optional": 251,
+    "optimal": 427,
+    "total": 1440,
+    "direct": 1013,
+    "divert": 427,
+    "peak": 533
+  },
+  "dense-1-weighted": {
+    "trials": 120,
+    "mandatory": 9240,
+    "optional": 10273,
+    "optimal": 19513,
+    "total": 72789,
+    "direct": 998,
+    "divert": 442,
+    "peak": 800
+  },
+  "dense-2-unit": {
+    "trials": 120,
+    "mandatory": 176,
+    "optional": 134,
+    "optimal": 310,
+    "total": 1440,
+    "direct": 1130,
+    "divert": 310,
+    "peak": 112
+  },
+  "dense-2-weighted": {
+    "trials": 120,
+    "mandatory": 9240,
+    "optional": 4857,
+    "optimal": 14097,
+    "total": 72789,
+    "direct": 1106,
+    "divert": 334,
+    "peak": 89
+  },
+  "dense-3-unit": {
+    "trials": 120,
+    "mandatory": 176,
+    "optional": 56,
+    "optimal": 232,
+    "total": 1440,
+    "direct": 1208,
+    "divert": 232,
+    "peak": 29
+  },
+  "dense-3-weighted": {
+    "trials": 120,
+    "mandatory": 9240,
+    "optional": 1566,
+    "optimal": 10806,
+    "total": 72789,
+    "direct": 1197,
+    "divert": 243,
+    "peak": 18
+  }
+}

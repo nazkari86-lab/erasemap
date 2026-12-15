@@ -1,0 +1,62 @@
+"""Check the public reports, separately from the costly runs producing them."""
+
+import hashlib
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def sha(path):
+    return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+
+
+def load(name):
+    return json.loads((ROOT / "benchmark/results" / (name + ".json")).read_text())
+
+
+def test_full_parameters_and_continuation():
+    for platform, seed in [("linux", i) for i in (13, 37, 71)] + [("mac", 13)]:
+        r = load(f"bert-base-{platform}{seed}")
+        assert r["code"] == sha("experiments/run_bert_base.py")
+        assert r["protocol"] == sha("benchmark/large10.txt")
+        s = r["study"]
+        assert s["seed"] == seed
+        assert s["trainable"] >= s["changed_scalars"] > 100_000_000
+        assert s["changed_tensors"] == s["optimizer_tensors"] == 201
+        rows = s["trials"]
+        assert len(rows) == 5
+        assert sum(t["repair"]["steps"] for t in rows) == 56
+        for t in rows:
+            assert t["exact"] and t["full"]["steps"] == 16
+            assert len(set(t["removed_indices"])) == 4
+            for when in ("now", "next"):
+                assert t["repair"][when] == t["full"][when]
+                for field in ("weights", "optimizer", "logits"):
+                    assert len(bytes.fromhex(t["full"][when][field])) == 32
+            assert t["stale_now"]["max_gap"] == 0 < t["stale_next"]["max_gap"]
+
+
+def test_split_pairs_and_index_restoration():
+    r = load("large-ridge")
+    assert r["code"] == sha("experiments/run_large_ridge.py")
+    assert r["info"]["code"] == sha("experiments/large_features.py")
+    assert r["protocol"] == sha("benchmark/large10.txt")
+    b = r["bank"]["trials"]
+    assert len(b) == 12 and all(t["exact_future"] for t in b)
+    assert {(t["seed"], t["removed"]) for t in b} == {
+        (i, n) for i in (13, 37, 71) for n in (1, 10, 100, 1000)
+    }
+    tofu = r["tofu"]["trials"]
+    assert [t["removed"] for t in tofu] == [40, 200, 400]
+    assert all(t["exact_stats"] and t["exact_weights"] for t in b + tofu)
+    q = load("tofu-recovery")
+    assert q["code"] == sha("experiments/tofu_recovery.py")
+    for t, x in zip(tofu, q["trials"], strict=True):
+        assert x["split"] == t["split"]
+        assert x["clean_weights"] == t["solution"]
+        n = t["removed"]
+        assert x["remaining"] == 4000 - n
+        assert x["inventory"] == [n, 0, n, 0]
+        m = t["removed_hits"]
+        assert x["top1_exact_id"] == [m["before"], m["after"], 0, m["after"], 0]

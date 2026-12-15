@@ -52,7 +52,7 @@ def test_feedback_arc_embedding():
     for width in (1, 2, 3):
         old, clean = [], []
 
-        def edge(i, j):
+        def edge(i, j, width=width, old=old, clean=clean):
             a, b = [-1] * (3 * width), [-1] * (3 * width)
             a[i], a[j], b[i], b[j] = 2, 3, 0, 1
             old.append(a)

@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 
+from erasemap.divert import command as divert
 from erasemap.live_stores import _load_unique
 from erasemap.live_stores_cli import add_live_stores_command
 from erasemap.overlay import resolve
@@ -39,6 +40,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="erasemap")
     commands = parser.add_subparsers(required=True)
     add_live_stores_command(commands)
+    route = commands.add_parser(
+        "divert", help="Minimum-cost registered queries to serve from target"
+    )
+    route.add_argument("--capacity", type=int, default=1)
+    route.add_argument("--budget", type=int, default=10000)
+    route.set_defaults(handler=divert)
     commands.add_parser(
         "serve", help="Serve new queries against a mixed catalogue using clean replacements"
     ).set_defaults(handler=serve)

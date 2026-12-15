@@ -1,0 +1,80 @@
+[
+  {
+    "capacity": 1,
+    "weighted": false,
+    "cases": 200,
+    "base_all": 960,
+    "mandatory": 200,
+    "risk_only": 440,
+    "optional": 120,
+    "optimal": 320,
+    "direct": 640,
+    "divert": 320,
+    "popped": 355
+  },
+  {
+    "capacity": 1,
+    "weighted": true,
+    "cases": 200,
+    "base_all": 2640,
+    "mandatory": 558,
+    "risk_only": 1208,
+    "optional": 230,
+    "optimal": 788,
+    "direct": 632,
+    "divert": 328,
+    "popped": 355
+  },
+  {
+    "capacity": 2,
+    "weighted": false,
+    "cases": 200,
+    "base_all": 960,
+    "mandatory": 200,
+    "risk_only": 440,
+    "optional": 40,
+    "optimal": 240,
+    "direct": 720,
+    "divert": 240,
+    "popped": 240
+  },
+  {
+    "capacity": 2,
+    "weighted": true,
+    "cases": 200,
+    "base_all": 2640,
+    "mandatory": 558,
+    "risk_only": 1208,
+    "optional": 53,
+    "optimal": 611,
+    "direct": 720,
+    "divert": 240,
+    "popped": 240
+  },
+  {
+    "capacity": 3,
+    "weighted": false,
+    "cases": 200,
+    "base_all": 960,
+    "mandatory": 200,
+    "risk_only": 440,
+    "optional": 0,
+    "optimal": 200,
+    "direct": 760,
+    "divert": 200,
+    "popped": 200
+  },
+  {
+    "capacity": 3,
+    "weighted": true,
+    "cases": 200,
+    "base_all": 2640,
+    "mandatory": 558,
+    "risk_only": 1208,
+    "optional": 0,
+    "optimal": 558,
+    "direct": 760,
+    "divert": 200,
+    "popped": 200
+  }
+]

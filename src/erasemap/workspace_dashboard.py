@@ -2,26 +2,16 @@
 
 from __future__ import annotations
 
-import gzip
 import json
 import secrets
-import shlex
-import sys
 from collections.abc import Callable
-from contextlib import nullcontext, suppress
+from contextlib import suppress
 from hmac import compare_digest
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
-from pathlib import Path
 from tempfile import TemporaryFile
-from threading import Lock
 from typing import BinaryIO
-from urllib.parse import urlencode
-
-from erasemap.rehearsal import rehearse, rehearse_inventory
-from erasemap.workspace import LocalErasureWorkspace, WorkspaceError
-from erasemap.workspace_demo import DashboardExample
 
 _LOOPBACK = "127.0.0.1"
 _MAX_BODY_BYTES = 2048
@@ -34,150 +24,7 @@ _CONTENT_SECURITY_POLICY = (
     "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
     "img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
-_WORKSPACE_ERRORS = {
-    "Use an opaque local subject reference of 1 to 128 characters.": HTTPStatus.BAD_REQUEST,
-    "The erasure plan identifier is invalid.": HTTPStatus.BAD_REQUEST,
-    "The erasure plan was not found.": HTTPStatus.NOT_FOUND,
-    "The archive inventory could not be read.": HTTPStatus.BAD_REQUEST,
-    "The selected plan is missing from the captured deletion journal.": HTTPStatus.CONFLICT,
-    "The approval digest does not match the erasure plan.": HTTPStatus.CONFLICT,
-    "Execute the selected plan before rehearsing recovery.": HTTPStatus.CONFLICT,
-    "No registered records were found for this subject.": HTTPStatus.NOT_FOUND,
-    "The erasure plan requires approval in the local CLI.": HTTPStatus.CONFLICT,
-    "The subject already has a deletion tombstone.": HTTPStatus.CONFLICT,
-    "The erasure plan is outside its approval window. Prepare a new plan.": HTTPStatus.CONFLICT,
-    "The workspace data changed after preparation. Prepare a new plan.": HTTPStatus.CONFLICT,
-}
 _WORKSPACE_FAILURE = "The local workspace could not complete this operation."
-
-
-def _approval_command(db_path: Path, plan_id: str) -> str:
-    return shlex.join(
-        [
-            sys.executable,
-            "-m",
-            "erasemap.cli",
-            "workspace",
-            "--db",
-            str(db_path),
-            "approve",
-            plan_id,
-        ]
-    )
-
-
-def dashboard_session(
-    db_path: Path | None,
-    *,
-    port: int = 0,
-    demo_hints: bool = False,
-    rehearsal_backup: Path | None = None,
-    example_root: Path | None = None,
-    archive_inventory: Path | None = None,
-) -> tuple[ThreadingHTTPServer, str]:
-    """Bind a new local browser session and return its server and capability URL."""
-    if not 0 <= port <= 65535:
-        raise ValueError("Dashboard port must be between 0 and 65535.")
-    if (db_path is None) == (example_root is None):
-        raise ValueError("Choose a workspace or a separate demonstration directory.")
-    example = DashboardExample(example_root) if example_root is not None else None
-    initial_database = example.database if example is not None else db_path
-    assert initial_database is not None
-    database = initial_database.absolute()
-    workspace = example.workspace if example is not None else LocalErasureWorkspace(database)
-    demo_lock = Lock() if example is not None else None
-    backup = example.backup if example is not None else rehearsal_backup
-    if backup is not None:
-        backup = backup.absolute()
-    routes = {
-        "/api/inspect": ("subject_id", "inspect"),
-        "/api/prepare": ("subject_id", "prepare"),
-        "/api/status": ("plan_id", "plan"),
-        "/api/execute": ("plan_id", "execute"),
-        "/api/verify": ("plan_id", "verify"),
-    }
-    if backup is not None:
-        routes["/api/rehearse"] = ("plan_id", "")
-    if archive_inventory is not None:
-        archive_inventory = archive_inventory.absolute()
-    if example is not None:
-        routes["/api/restart-example"] = ("scenario", "")
-    if example is not None or archive_inventory is not None:
-        routes["/api/check-archives"] = ("plan_id", "")
-
-    def operate(
-        target: str, route: tuple[str, str] | None, arguments: dict[str, str]
-    ) -> dict[str, object]:
-        nonlocal example, database, workspace, backup
-        with demo_lock if demo_lock is not None else nullcontext():
-            if target == "/api/restart-example":
-                assert example_root is not None and example is not None
-                fresh = DashboardExample(example_root)
-                previous = example
-                example, database, workspace, backup = (
-                    fresh,
-                    fresh.database,
-                    fresh.workspace,
-                    fresh.backup,
-                )
-                previous.close()
-                return workspace.inspect("demo-subject")
-            if target in {"/api/rehearse", "/api/check-archives"}:
-                plan_id = arguments["plan_id"]
-                if workspace.plan(plan_id)["state"] != "executed":
-                    raise WorkspaceError("Execute the selected plan before rehearsing recovery.")
-                if target == "/api/check-archives":
-                    manifest = example.inventory if example is not None else archive_inventory
-                    assert manifest is not None
-                    try:
-                        return rehearse_inventory(database, manifest, plan_id=plan_id)
-                    except WorkspaceError:
-                        raise
-                    except ValueError:
-                        raise WorkspaceError("The archive inventory could not be read.") from None
-                assert backup is not None
-                return rehearse(database, backup, plan_id=plan_id)
-            if route is None:
-                return workspace.execute(
-                    arguments["plan_id"], confirmed_digest=arguments["plan_digest"]
-                )
-            field, name = route[0], route[1]
-            operations: dict[str, Callable[[str], dict[str, object]]] = {
-                "inspect": workspace.inspect,
-                "prepare": workspace.prepare,
-                "plan": workspace.plan,
-                "execute": workspace.execute,
-                "verify": workspace.verify,
-            }
-            result = operations[name](arguments[field])
-            if name in {"prepare", "plan"}:
-                entry_id = result["plan_id"]
-                assert isinstance(entry_id, str)
-                result["approval_command"] = _approval_command(database, entry_id)
-            return result
-
-    actions: dict[str, tuple[str, ...]] = {path: (field,) for path, (field, _) in routes.items()}
-    actions["/api/confirm-delete"] = ("plan_id", "plan_digest")
-    server, origin, token = serve_dashboard(
-        port,
-        "workspace_dashboard_assets",
-        _STATIC_ROUTES,
-        actions,
-        lambda path, arguments: operate(path, routes.get(path), arguments),
-        origin_required=frozenset({"/api/confirm-delete", "/api/restart-example"}),
-    )
-    fragment = token
-    if demo_hints or backup is not None or example is not None or archive_inventory is not None:
-        fragment = urlencode(
-            {
-                "token": token,
-                "demo": int(demo_hints or example is not None),
-                "rehearse": int(backup is not None),
-                "example": int(example is not None),
-                "inventory": int(example is not None or archive_inventory is not None),
-            }
-        )
-    return server, f"{origin}/#{fragment}"
 
 
 def serve_dashboard(
@@ -188,7 +35,6 @@ def serve_dashboard(
     operate: Callable[[str, dict[str, str]], dict[str, object]],
     *,
     origin_required: frozenset[str] = frozenset(),
-    wasm_worker: str | None = None,
     error_handler: Callable[[Exception], tuple[HTTPStatus, str] | None] | None = None,
     body_limits: dict[str, int] | None = None,
     snapshot_upload: Callable[[str, BinaryIO, int], dict[str, object]] | None = None,
@@ -224,12 +70,6 @@ def serve_dashboard(
                 self.send_header("Connection", "close")
                 self.send_header("Cache-Control", "no-store")
                 policy = _CONTENT_SECURITY_POLICY
-                if wasm_worker and self.command == "GET" and self.path == wasm_worker:
-                    policy = policy.replace(
-                        "script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'"
-                    )
-                elif wasm_worker:
-                    policy += "; worker-src 'self'"
                 self.send_header("Content-Security-Policy", policy)
                 self.send_header("Cross-Origin-Resource-Policy", "same-origin")
                 self.send_header("Referrer-Policy", "no-referrer")
@@ -272,8 +112,6 @@ def serve_dashboard(
             name, mime_type = asset
             try:
                 body = assets.joinpath(name).read_bytes()
-                if name.endswith(".gz"):
-                    body = gzip.decompress(body)
             except OSError:
                 self._error(HTTPStatus.INTERNAL_SERVER_ERROR, "Dashboard asset unavailable.")
                 return
@@ -418,13 +256,6 @@ def serve_dashboard(
                 return
             try:
                 result = operate(target, arguments)
-            except WorkspaceError as error:
-                message = str(error)
-                status = _WORKSPACE_ERRORS.get(message)
-                if status is None:
-                    self._error(HTTPStatus.INTERNAL_SERVER_ERROR, _WORKSPACE_FAILURE)
-                else:
-                    self._error(status, message)
             except Exception as error:
                 mapped = error_handler(error) if error_handler else None
                 self._error(*(mapped or (HTTPStatus.INTERNAL_SERVER_ERROR, _WORKSPACE_FAILURE)))

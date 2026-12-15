@@ -12,7 +12,6 @@ from threading import Lock
 from typing import Any, BinaryIO
 from urllib.parse import urlsplit
 
-from erasemap import model_seal, step_record
 from erasemap.live_external_audit import (
     ExternalAudit,
     ModelTarget,
@@ -24,8 +23,6 @@ from erasemap.live_external_audit import (
     recovery_assessment,
     validate_control_inputs,
 )
-from erasemap.live_gap import compare_paths
-from erasemap.live_label_audit import compare_labels
 from erasemap.live_stores import StoreError, _load_unique, valid_subject
 from erasemap.qdrant_content import ContentSelection
 
@@ -59,7 +56,6 @@ class AuditPanel:
     def __init__(self, audit: ExternalAudit | None) -> None:
         self.audit = audit or ExternalAudit({}, "", "", {}, None)
         self.lock = Lock()
-        self.pending: step_record.Pending | None = None
         self.revision = token_hex(16)
         self.restore_target: ModelTarget | None = None
         self.restored_version = ""
@@ -100,14 +96,14 @@ class AuditPanel:
                 raise StoreError("Выберите, нужно ли сравнивать векторы.")
             raw = args["fields"].strip()
             fields = tuple(name.strip() for name in raw.split(",")) if raw else ()
-            content = ContentSelection(args["vectors"] == "yes", fields)
+            if fields or args["vectors"] == "yes":
+                content = ContentSelection(args["vectors"] == "yes", fields)
         candidate = replace(
             self.audit, qdrant=targets, payload_field=field, subject_type=kind, content=content
         )
         for target in targets.values():
             candidate.check_qdrant_schema(target)
         self.audit = candidate
-        self.pending = None
         self.revision = token_hex(16)
         return self.options()
 
@@ -137,53 +133,16 @@ class AuditPanel:
         self.audit = replace(self.audit, model=model, panel_probes={})
         self.restore_target = restore
         self.restored_version = ""
-        self.pending = None
         self.revision = token_hex(16)
         return self.options()
 
-    def gap(self, args: dict[str, str]) -> dict[str, object]:
-        self.pending = None
-        return compare_paths(self.audit.model, self.restored_version, args, self.revision)
-
     def sealed_copy(self, args: dict[str, str]) -> dict[str, object]:
+        try:
+            from erasemap import model_seal
+        except ImportError as exc:
+            raise StoreError("Для сверки подписи установите cryptography.") from exc
         return model_seal.inspect_copy(
             self.audit.model.get("restored"), self.restored_version, args, self.revision
-        )
-
-    def recorded_gap(self, args: dict[str, str]) -> dict[str, object]:
-        self.pending = None
-        fields = args.copy()
-        pin = fields.pop("pin")
-        try:
-            step_record.parse_pin(pin)
-            if fields["scope"] != "modes":
-                raise ValueError
-        except ValueError:
-            raise StoreError("Укажите код запуска от сервиса обучения и два режима.") from None
-        report = self.gap(fields)
-        if step_record.needs_record(report):
-            self.pending = step_record.Pending(self.revision, token_hex(24), pin, report)
-        return {"before": report, "challenge": self.pending.challenge if self.pending else ""}
-
-    def review_record(self, args: dict[str, str]) -> dict[str, object]:
-        current = self.pending
-        if not current or args["challenge"] != current.challenge:
-            raise StoreError("Сравнение устарело. Проверьте варианты ещё раз.")
-        self.pending = None
-        try:
-            return current.resolve(args, self.revision)
-        except (ValueError, RecursionError):
-            raise StoreError(
-                "Запись не принята. Проверьте подпись, код запуска и версию копии. "
-                "Сохраняется исходный вывод. Для повтора проверьте варианты ещё раз."
-            ) from None
-
-    def label_pairs(self, args: dict[str, str]) -> dict[str, object]:
-        return compare_labels(self.audit.model, self.restored_version, args, self.revision)
-
-    def neighbours(self, args: dict[str, str]) -> dict[str, object]:
-        return compare_labels(
-            self.audit.model, self.restored_version, args, self.revision, neighbours=True
         )
 
     def save_probes(self, args: dict[str, str]) -> dict[str, object]:
@@ -253,7 +212,6 @@ class AuditPanel:
             raise StoreError("Лимит сессии — 32 набора тестов. Перезапустите панель.")
         probes[subject] = rows
         self.audit = replace(self.audit, panel_probes=probes)
-        self.pending = None
         self.revision = token_hex(16)
         return {"saved": True, "revision": self.revision}
 
@@ -262,7 +220,12 @@ class AuditPanel:
         return self.audit.compare(subject, kind, expected_version=version)
 
     def _verify_recovery(
-        self, subject: str, kind: str, before: dict[str, Any], *, version: str = "",
+        self,
+        subject: str,
+        kind: str,
+        before: dict[str, Any],
+        *,
+        version: str = "",
         run: ExternalAudit | None = None,
     ) -> dict[str, object]:
         audit = run or self.audit
@@ -351,7 +314,6 @@ class AuditPanel:
                 raise StoreError("Qdrant не подтвердил восстановление.")
         except StoreError as error:
             raise StoreError(f"{error} Проверьте статус коллекции {isolated.collection}.") from None
-        self.pending = None
         self.revision = token_hex(16)
         self.audit = replace(self.audit, qdrant={**self.audit.qdrant, "restored": isolated})
         return {
@@ -376,7 +338,6 @@ class AuditPanel:
             raise StoreError("Укажите целочисленный ID владельца в Qdrant.")
         if subject not in (self.audit.panel_probes or {}):
             raise StoreError("Сохраните тесты модели для выбранного ID.")
-        self.pending = None
         self.revision = token_hex(16)
         reports: dict[str, dict[str, object]] = {}
         errors: dict[str, str] = {}
@@ -407,9 +368,8 @@ class AuditPanel:
             raise StoreError("Укажите ID сохранённой версии модели.")
         run = self.audit.for_model_run(subject)
         live = run.observe(subject, "model", "live")
-        if (
-            live["status"] == "UNVERIFIED"
-            or live.get("controls_passed") != live.get("controls_total")
+        if live["status"] == "UNVERIFIED" or live.get("controls_passed") != live.get(
+            "controls_total"
         ):
             raise StoreError("Рабочая модель не прошла проверку. Проверьте API и контрольный тест.")
         if live["version"].strip() == checkpoint:
@@ -441,7 +401,6 @@ class AuditPanel:
         self.audit = replace(
             self.audit, model={**self.audit.model, "restored": ModelTarget(endpoint, target.key)}
         )
-        self.pending = None
         self.revision = token_hex(16)
         self.restored_version = checkpoint
         return {

@@ -13,12 +13,6 @@ class RSEVerdict(StrEnum):
     RSE_VERIFIED = "RSE_VERIFIED"
 
 
-class StabilizationStatus(StrEnum):
-    OPTIMAL = "OPTIMAL"
-    INFEASIBLE = "INFEASIBLE"
-    UNVERIFIED = "UNVERIFIED"
-
-
 @dataclass(frozen=True, slots=True)
 class TemporalTransition:
     id: str
@@ -105,32 +99,6 @@ class ReachableStateLimitError(ValueError):
     def __init__(self, coverage: CoverageReport, visited: int) -> None:
         super().__init__("reachable-state limit exceeded")
         self.report = RSEReport(RSEVerdict.STATE_LIMIT, True, coverage, visited, None, None)
-
-
-@dataclass(frozen=True, slots=True)
-class StabilizationControl:
-    id: str
-    cost: int
-    guarded_transition_ids: frozenset[str]
-    permitted: bool = True
-
-    def __post_init__(self) -> None:
-        if not self.id or not self.guarded_transition_ids:
-            raise ValueError("control id and guarded transitions are required")
-        if self.cost < 0:
-            raise ValueError("control cost cannot be negative")
-
-
-@dataclass(frozen=True, slots=True)
-class StabilizationPlan:
-    control_ids: tuple[str, ...]
-    total_cost: int
-    status: StabilizationStatus
-    report: RSEReport
-
-    @property
-    def complete(self) -> bool:
-        return self.report.verdict is RSEVerdict.RSE_VERIFIED
 
 
 def evaluate_coverage(
@@ -223,77 +191,3 @@ def evaluate_rse(
         shortest_witness=None,
         witness_state=None,
     )
-
-
-def exact_stabilization_cut(
-    initial_state: frozenset[str],
-    transitions: tuple[TemporalTransition, ...],
-    coverage: TransitionCoverage,
-    protocol: RSEProtocol,
-    controls: tuple[StabilizationControl, ...],
-    *,
-    max_exact_controls: int = 24,
-) -> StabilizationPlan:
-    control_ids = [item.id for item in controls]
-    if len(control_ids) != len(set(control_ids)):
-        raise ValueError("duplicate stabilization control id")
-    transition_ids = {item.id for item in transitions}
-    for control in controls:
-        unknown = control.guarded_transition_ids - transition_ids
-        if unknown:
-            raise ValueError(f"control {control.id!r} guards unknown transition: {min(unknown)}")
-    permitted = tuple(sorted((item for item in controls if item.permitted), key=lambda x: x.id))
-    if len(permitted) > max_exact_controls:
-        raise ValueError("exact stabilization control limit exceeded")
-
-    baseline = evaluate_rse(initial_state, transitions, coverage, protocol)
-    if baseline.verdict is RSEVerdict.RSE_VERIFIED:
-        return StabilizationPlan((), 0, StabilizationStatus.OPTIMAL, baseline)
-    best: tuple[tuple[int, int, tuple[str, ...]], StabilizationPlan] | None = None
-
-    def search(
-        index: int,
-        chosen: tuple[StabilizationControl, ...],
-        guarded: frozenset[str],
-        cost: int,
-    ) -> None:
-        nonlocal best
-        ids = tuple(item.id for item in chosen)
-        if best is not None and (
-            cost > best[0][0] or (cost == best[0][0] and len(chosen) > best[0][1])
-        ):
-            return
-        report = evaluate_rse(
-            initial_state,
-            transitions,
-            coverage,
-            protocol,
-            guarded_transition_ids=guarded,
-        )
-        if report.verdict is RSEVerdict.RSE_VERIFIED:
-            key = (cost, len(chosen), ids)
-            plan = StabilizationPlan(ids, cost, StabilizationStatus.OPTIMAL, report)
-            if best is None or key < best[0]:
-                best = (key, plan)
-            return
-        if index == len(permitted):
-            return
-        control = permitted[index]
-        search(
-            index + 1,
-            (*chosen, control),
-            guarded | control.guarded_transition_ids,
-            cost + control.cost,
-        )
-        search(index + 1, chosen, guarded, cost)
-
-    search(0, (), frozenset(), 0)
-
-    if best is not None:
-        return best[1]
-    status = (
-        StabilizationStatus.UNVERIFIED
-        if not baseline.coverage.complete
-        else StabilizationStatus.INFEASIBLE
-    )
-    return StabilizationPlan((), 0, status, baseline)

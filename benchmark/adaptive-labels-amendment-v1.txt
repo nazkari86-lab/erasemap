@@ -1,8 +1,0 @@
-The initial scorer stopped before reporting any digit scores. It required 280
-steps for every refit, but the final block contains 238 examples, leaving
-3585, one over 56 full batches. Therefore 4 of 64 refits take 5 × 57 = 285
-steps, 60 take 280. Replace just that input assertion with 5 × ceil(n/64).
-Keep the generated bank (unpacked sha256 below), protocol, all endpoints,
-classifier and selection unchanged. See git diff against 69ee266.
-fc4fa20d247f3f35c52234fe42d7d0c899a99df4905cbf9d0dfcb64427ce3ecd
-eaead647b37658330db73a274631ce5cc1441c00cd9ab3ce9a86bcbd4e14b1c3  experiments/run_adaptive_labels.py

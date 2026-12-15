@@ -1,0 +1,26 @@
+name: Check mathematical lemmas in Lean
+on:
+  workflow_dispatch:
+  push:
+    paths: ['proofs/Frontier.lean', '.github/workflows/frontier-proof.yml']
+  pull_request:
+    paths: ['proofs/Frontier.lean', '.github/workflows/frontier-proof.yml']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Pin official Lean 4.33.1
+        run: |
+          curl -fsSL --retry 3 -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.33.1/lean-4.33.1-linux.tar.zst
+          echo '890afd185370f85666025b883914ab4f4b339136f8c96167b69cfb62aecaf235  lean.tar.zst' | sha256sum --check
+          tar --zstd -xf lean.tar.zst
+      - name: Typecheck all seven claims and print axiom dependencies
+        run: |
+          set -eo pipefail
+          lean-4.33.1-linux/bin/lean -DwarningAsError=true proofs/Frontier.lean | tee proof.log
+          test "$(grep -c '^.EraSeMap\.' proof.log)" -eq 7
+          if grep -Eq 'sorryAx|admit|native_decide' proof.log; then exit 1; fi

@@ -1,0 +1,43 @@
+EraSeMap internal protocol 2026-12-15. Frozen before implementing or running planner on data.
+Known: group counts, source order, item counts and largest groups inspected. No pilot timings.
+Question: can a session/customer be removed from an online item predictor by replaying the
+minimal retained event set with row checkpoints, preserving every bit of resumed Adam state?
+Data: scripts/build_baskets.py, first 2048 adjacent distinct item-code pairs per UCI archive
+after declared filters, first 1536 train, last 512 temporal diagnostic (same people may occur).
+Click removes one session id, retail one customer. All training owners for structural workload.
+Numerical checks: 16 evenly spaced indices floor(k*(owners-1)/15), k=0..15, each corpus,
+seed 41. Exclude target owner from diagnostic pairs too. Public data only. Repeated targets
+across experiments are paired. No IID tests. Do not infer user identity from sessions.
+
+Fixed 4096-bucket codes, collisions allowed. One directed training event uses context row a,
+positive output row 4096+b and negative output 4096+c. c is fixed by a hash of (a,b)
+modulo 4096 with linear collision resolution if equal to a or b. No global sampler, scheduler,
+weight decay, shared parameters, random stream or event reindexing. Logistic pairwise
+ranking loss, 8 features, initialization independently derived from key per row, beta .9/.999,
+lr .02, eps 1e-8. One Adam step for each touched row, own counter. One pass. All final
+row versions for observed training support, untouched rows are initialized. State comparison
+on fixed vocabulary, unused symbols can be implicit. Count steps as joint event executions.
+
+Compare against scratch, exact suffix replay with log of ALL row versions (restart just
+before first removal), equally sized log with selective replay, final rows alone, final rows
+plus every fourth per-row update. Missing cache entries may be recomputed from authorized
+events only. Cache metadata and row dependencies assumed trusted. Distinguish original
+events inspected as metadata from examples actually replayed. Report row payload bytes,
+and work for multiple histories, not an acceleration or physical erasure claim.
+Primary per corpus: sum of selective replay counts with full row log <= 75% of suffix
+counts over all training owners, and bitwise exact every numerical trial including after
+one future retained update. Include ratios, median, worst case and number strictly better.
+Secondary: compare reduced storage including metadata caveats. Test structural minimum
+independently by brute force on >=1000 small schedules. Record diagnostic pair accuracy
+with ties half, including before learning. Model utility is not assumed. No claim of priority.
+Pure Python for interactive panel, separate PyTorch CPU implementation with its own exact
+reference. No cross-library bit equivalence assumption. Restore stale optimizer state_dict
+under clean model weights. Measure byte mismatches and prediction changes after one
+retained update (first chronological touched retained event affected by skipped input,
+otherwise first retained event), compare freshly reset optimizer, and report failures.
+Compare continuation on eligible held-out pairs. Old model + clean optimizer not required.
+Falsification: force a step counter shared by unrelated updates in a tiny negative control.
+A structurally selective schedule ignoring that shared dependency must not be certified
+for this optimizer. The dependency graph describes the stated optimizer only.
+Separate corruption tests verify missing and altered caches cannot lead to a false success.
+No external production data, server access, or blind validation. Include null results.

@@ -105,3 +105,17 @@ UCI Machine Learning Repository. Licensed under [CC BY 4.0](https://creativecomm
 EraSeMap derives 18 quantized features per 208-sample activity window, retaining 240 windows per
 participant in `src/erasemap/chest-v1.csv.gz`. See `scripts/build_chest.py` and the transfer
 protocol. Changes include selection, rescaling, rounding and compression. No endorsement is implied.
+
+## Sparse recommendation experiments
+
+* Clickstream Data for Online Shopping (2019), UCI Machine Learning Repository,
+  [original](https://doi.org/10.24432/C5QK7X).
+* Chen, D. (2015), Online Retail, UCI Machine Learning Repository,
+  [original](https://doi.org/10.24432/C5BW33).
+
+Both are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The files
+`basket-click.csv.gz` and `basket-retail.csv.gz` under src/erasemap were transformed
+by scripts/build_baskets.py. Each includes 2,048 derived item pairs, with reassigned
+session or customer numbers and item codes hashed into 4,096 buckets. We kept up to
+four distinct items per session or purchase and omitted cancelled or nonpositive sales,
+missing owners, demographics, dates and descriptions. No endorsement implied.

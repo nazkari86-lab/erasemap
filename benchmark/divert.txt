@@ -1,0 +1,11 @@
+Follow-up to the first signed draw. 6731465 already used for exploration, not held out.
+A new draw, round 6731491 on drand default chain, seeds the 320 cases and 1920 plans
+in experiments/route_draw.py. No rerolls. 200 according to the original five families
+and 120 with ten random precedence edges plus two unrestricted pairs of rows. For
+each use unit and positive random integer query costs and capacities 1, 2 and 3.
+Goal: minimum sum of query costs routed to a separate clean snapshot for the whole
+transition. Changed endpoints mandatory, unregistered queries target-only outside
+objective. Ignore internal order for direct responses. Job fails if any solver timeout,
+invalid plan, nonminimum cost, or mismatch with saved output. Publish forecasts before
+evaluation by DP over all physical subsets retaining Pareto sets of unsafe queries.
+No external authorship claim. Routing objective chosen after the previous trial.

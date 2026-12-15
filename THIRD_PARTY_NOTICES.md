@@ -42,3 +42,13 @@ training artifacts are not distributed in this release.
 * PolyAI, Casanueva et al., [BANKING77](https://huggingface.co/datasets/PolyAI/banking77/tree/1846984189f2bc0ac51c6fc3a600fa9e1714e0c6), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Local use includes selecting intents, reordering and tokenizing examples, withholding a continuation set, and removing training examples. No endorsement is implied.
 
 [Apache 2.0 terms](https://www.apache.org/licenses/LICENSE-2.0) and [file manifest](benchmark/text_inputs.json).
+
+## Full-parameter and retrieval studies
+
+[Revision pins and SHA-256](benchmark/large_inputs.json) cover the following external inputs. The package does not redistribute the corresponding weights, cached embeddings or question sets.
+
+* [Google BERT-Base uncased](https://huggingface.co/google-bert/bert-base-uncased), Apache 2.0. The experiment replaces the pretraining heads and fine-tunes a four-intent classifier.
+* [BAAI BGE-Base-en-v1.5](https://huggingface.co/BAAI/bge-base-en-v1.5), MIT. Frozen encoder with normalized and quantized first-token vectors.
+* [TOFU from Locus Lab](https://huggingface.co/datasets/locuslab/TOFU), MIT. The official partitions are used for a retrieval adaptation of the [original generative benchmark](https://arxiv.org/abs/2401.06121). Results should not be compared as generative benchmark scores.
+* [Brendan McKay, Combinatorial Data, tournaments](https://users.cecs.anu.edu.au/~bdm/data/digraphs.html). Only hashes and aggregate or per-instance solution costs are included. The reproduction script fetches the original catalogues separately.
+* [igraph](https://igraph.org/), [Z3](https://github.com/Z3Prover/z3), and [py_ecc](https://github.com/ethereum/py_ecc) are separately installed tools, not bundled dependencies. [drand](https://drand.love/) public pulses are preserved for deterministic verification.

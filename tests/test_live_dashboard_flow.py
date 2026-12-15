@@ -561,3 +561,16 @@ def test_partial_log_and_gap_endpoints(monkeypatch, source):
         api("audit-gap", 409, **dict(args, revision="replaced"))
         assert api("audit-gap", **args)["witness"] == [0, 1]
         assert api("audit-gap", **dict(args, scope="open"))["witness"] is None
+        trial = dict(dataset="hand", context="4", example="4")
+        api("rank", 403, headers={"Origin": "https://invalid.example"}, **trial)
+        api("rank", 409, **dict(trial, context="49"))
+        check_rank = api("rank", **trial)["trials"]
+        assert [item["status"] for item in check_rank] == [
+            "INCONCLUSIVE", "INCONCLUSIVE", "UNUSUAL", "UNUSUAL"
+        ]
+        sample = dict(args, scope="sample", alternatives="0,0\n"*20)
+        api("audit-gap", 409, **dict(sample, alternatives="0,0"))
+        a = api("audit-gap", **sample)
+        assert a["schema"] == "erasemap.live-rank.v1" and len(a["calibration"][0]) == 20
+        dual = dict(args, scope="modes", alternatives="0,0\n"*20 + "|\n"+"1,1\n"*20)
+        assert api("audit-gap", **dual)["status"] == "INCONCLUSIVE"

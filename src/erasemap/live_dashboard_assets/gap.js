@@ -133,20 +133,160 @@
     external.hidden = true;
     external.replaceChildren();
   }
-  function invalidate() {
+  const scope=el('live-scope'), confirm=el('confirm'), paths=el('paths'), other=el('other');
+  const sample=()=>['sample','modes'].includes(scope.value);
+  const lines=text=>text.split(/\r?\n/).filter(s=>s.trim());
+  const classicPathHelp=el('path-help').textContent;
+  function changeMode() {
     hide();
-    el('live-scope').value='open';
+    confirm.checked=false;
+    const two=scope.value==='modes';
+    el('sample-box').hidden=!sample();
+    el('second-rows').hidden=!two;
+    el('path-label').textContent=two?'Первый режим':sample()?'Контрольные запуски':'Другие допустимые ответы';
+    el('path-help').textContent=sample()?
+      'Введите по одному классу от 0 до 9 на каждый пример в том же порядке, через запятую. Одинаковые ответы разных запусков сохраняйте.':classicPathHelp;
   }
+  function invalidate() {
+    scope.value='open';
+    changeMode();
+  }
+  scope.addEventListener('change',changeMode);
   live.addEventListener('input',ev=>{
-    if (ev.target===el('inputs') || ev.target===el('paths')) invalidate();
-    else hide();
+    if (ev.target===el('inputs') || ev.target===paths || ev.target===other) {
+      if (!sample()) invalidate();
+      confirm.checked=false;
+    }
+    hide();
   });
-  live.addEventListener('reset',hide);
+  live.addEventListener('reset',()=>queueMicrotask(invalidate));
   for (const id of ['audit-subject','model-connect','audit-checkpoint']) get(id).addEventListener('input',invalidate);
+  function reject(text) {
+    hide();
+    external.append(element('p',text));
+    external.hidden=false;
+    external.focus();
+  }
+  function ranksText(a) {
+    return a.worst+' из '+a.total;
+  }
+  function evidence(groups, outcomes) {
+    const text=outcomes.map(([label,trial])=>{
+      const info=trial.ranks.map((r,i)=>{
+        const changed=r.replacement?' При замене ответа № '+(r.replacement[0]+1)+' на '+r.replacement[1]+'.':'';
+        return 'Группа '+(i+1)+' · исходно '+r.original+' из '+r.total+', с допуском '+ranksText(r)+'.'+changed;
+      });
+      return [label+' · '+trial.observed.join(' '),...info].join('\n');
+    });
+    groups.forEach((rows,i)=>text.push('Группа '+(i+1)+'\n'+rows.map(v=>v.join(' ')).join('\n')));
+    const panel=element('pre',text.join('\n\n'));
+    panel.className='rank-lines';
+    panel.tabIndex=0;
+    panel.setAttribute('aria-label','Классы проверяемой модели и контрольных запусков');
+    return panel;
+  }
+  function showLive(r) {
+    const hit=r.status==='UNUSUAL';
+    external.append(element('h3',hit?'Ответы копии необычны':'Недостаточно оснований для тревоги'),
+      element('p','Рабочая версия '+r.live+' · '+r.baseline.join(' ')),
+      element('p','Восстановленная версия '+r.copy+' · '+r.observed.join(' ')));
+    r.ranks.forEach((v,i)=>{
+      const group=element('div','');
+      group.className='gap-arm '+(v.status==='UNUSUAL'?'INCONSISTENT':'UNVERIFIED');
+      group.append(element('h4','Режим '+(i+1)),element('strong',ranksText(v)),
+        element('p','Столько версий отклоняются не меньше копии, включая её саму. Ближайший контроль отличается в '+v.minimum+' позициях.'));
+      external.append(group);
+    });
+    external.append(element('p','Порог 5 % для одной заранее заданной проверки. Сигнал возникает только при доле до 5 % включительно в каждом режиме. Учтено возможных ошибок в ответах копии — '+r.tolerance+'.'),
+      element('p',hit?'Проверьте историю обучения. Причиной могут быть и другие изменения.':'Совпадение с обычным поведением не подтверждает удаление.'));
+    const details=element('details','');
+    details.append(element('summary','Ответы контрольных запусков'),evidence(r.calibration,[['Копия',r]]));
+    external.append(details);
+  }
+
+  const study=get('rank-form'), out=get('rank-output'), data=get('rank-dataset');
+  const fields=['dataset','context','example'];
+  const cases={hand:[[4,4],[4,7]],digits:[[5,18],[2,1]],speech:[[3,9],[1,14]]};
+  let saved=null;
+  function clearStudy() {
+    saved=null;
+    out.hidden=true;
+    out.querySelector('details').open=false;
+  }
+  function preset(index) {
+    clearStudy();
+    const [context,example]=cases[data.value][index];
+    const count=data.value==='speech'?36:48;
+    for (const [name,n,v] of [['context',count,context],['example',20,example]]) {
+      const box=get('rank-'+name);
+      box.replaceChildren();
+      for (let i=1;i<=n;i++) box.add(new Option('№ '+i,String(i),i===v,i===v));
+    }
+  }
+  preset(0);
+  study.addEventListener('change',clearStudy);
+  data.addEventListener('change',()=>preset(0));
+  for(const [button,i] of [['alert',0],['miss',1]]) get('rank-'+button).addEventListener('click',()=>{
+    preset(i);study.requestSubmit();
+  });
+  function display(r) {
+    const titles=['Обычное обучение · 2 шага','Обычное обучение · 3 шага','Старые данные Adam · 2 шага','Старые данные Adam · 3 шага'];
+    const rowBox=get('rank-rows');
+    rowBox.replaceChildren();
+    const missed=r.trials.slice(2).filter(t=>t.status!=='UNUSUAL').length;
+    const falseAlarms=r.trials.slice(0,2).filter(t=>t.status==='UNUSUAL').length;
+    const savedAlert=r.trials[1].ranks[0].status==='UNUSUAL' && r.trials[1].status!=='UNUSUAL';
+    get('rank-title').textContent=falseAlarms?'Есть ложная тревога':missed?
+      'Проверка пропустила '+(missed===1?'один сбой':'оба сбоя'):savedAlert?
+      'Третий шаг объяснил ложную тревогу':'Оба сбоя обнаружены';
+    const desc={digits:'Группа цифр',hand:'Участник',speech:'Диктор'}[r.fields.dataset];
+    get('rank-context-note').textContent=desc+' № '+r.owner+' · начальные веса '+r.seed+' · серия '+r.fields.context+' · проверка '+r.fields.example+
+      '. В итоге учитываются оба разрешённых режима.';
+    r.trials.forEach((t,i)=>{
+      const row=element('div','');
+      row.className='rank-grid';
+      row.append(element('b',titles[i]));
+      t.ranks.forEach((q,n)=>{
+        const item=element('span','');
+        item.append(element('small','Контроль · '+(n+2)+' шага'),element('strong',ranksText(q)));
+        if(q.status==='UNUSUAL')item.className='rank-hit';
+        row.append(item);
+      });
+      const hit=t.status==='UNUSUAL';
+      const label=element('b',hit?(i<2?'Ложная тревога':'Сбой замечен'):(i<2?'Без тревоги':'Пропуск'));
+      if((i<2)===hit)label.className='rank-hit';
+      row.append(label);
+      rowBox.append(row);
+    });
+    get('rank-data').replaceChildren(evidence(r.calibration,r.trials.map((t,i)=>[titles[i],t])));
+    out.hidden=false;
+    out.focus();
+  }
+  study.addEventListener('submit',ev=>{
+    ev.preventDefault();
+    clearStudy();
+    run('Сравниваем режимы дообучения…',async()=>{
+      const body=Object.fromEntries(fields.map(n=>[n,get('rank-'+n).value]));
+      const boxes=[...study.querySelectorAll('select')];
+      boxes.forEach(q=>q.disabled=true);
+      try {
+        saved=await request('rank',body);
+        display(saved);
+      } finally {boxes.forEach(q=>q.disabled=false);}
+    });
+  });
+  get('rank-save').addEventListener('click',()=>{
+    if(saved&&!out.hidden)downloadReport(saved,'EraSeMap-modes.json');
+  });
   live.addEventListener('submit',event=>{
     event.preventDefault();
     const inputs = el('inputs').value.split(/\r?\n/).filter(s=>s.trim());
-    const options = el('paths').value.split(/\r?\n/).filter(s=>s.trim());
+    const groups=scope.value==='modes'?[paths.value,other.value]:[paths.value];
+    const options=groups.flatMap(lines);
+    if (sample() && groups.some(g=>lines(g).length<19))
+      return reject('Нужно не менее 19 отдельных контрольных запусков для каждого режима.');
+    if (sample() && !confirm.checked)
+      return reject('Проверьте условия для контрольных запусков перед сравнением.');
     if (options.length>255 || options.some(s=>s.split(',').length!==inputs.length ||
         s.split(',').some(v=>!/^\d$/.test(v.trim())))) {
       hide();
@@ -159,9 +299,11 @@
       hide();
       try {
         const r = await request('audit-gap',{
-          revision:auditRevision, inputs:el('inputs').value, alternatives:el('paths').value,
+          revision:auditRevision, inputs:el('inputs').value, alternatives:groups.join('|'),
           errors:el('errors').value, scope:el('live-scope').value
         });
+        if (r.schema==='erasemap.live-rank.v1') showLive(r);
+        else {
         external.append(element('h3',title[r.status]),element('p',describe(r)),
           element('p','Рабочая версия — '+r.live+'. Копия — '+r.copy+'. Ответов в строке — '+
             r.observed.length+'. Допустимых ошибок в копии — '+r.tolerance+'.'),details(r));
@@ -173,6 +315,7 @@
             element('p','Минимум расхождений по этим парам — '+r.pairs.length+
               '. Если учесть возможные ошибки — '+Math.max(0,r.pairs.length-r.tolerance)+
               '. Каждый ответ учтён один раз.'+(r.complete?'':' Список неполный, вывод отложен.')));
+        }
         }
         const save = element('button','Скачать сравнение');
         save.type = 'button';

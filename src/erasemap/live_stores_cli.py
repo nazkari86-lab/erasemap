@@ -22,6 +22,7 @@ from erasemap import (
     gap_replay,
     live_gap,
     pair_replay,
+    rank_replay,
     reader_ledger,
     reader_panel,
 )
@@ -189,6 +190,7 @@ def _serve(
             "/api/reader-open": reader_panel.OPEN,
             "/api/consensus": consensus_replay.FIELDS,
             "/api/gap": gap_replay.FIELDS,
+            "/api/rank": rank_replay.FIELDS,
             "/api/step-check": STEP_FIELDS,
             "/api/step-policy": (*STEP_FIELDS, "mode"),
             "/api/labels": ("dataset", "seed", "owner"),
@@ -207,7 +209,7 @@ def _serve(
     guarded_routes.update(
         (*panel_routes, "/api/repair", "/api/forks", "/api/reader-prepare", "/api/reader-open",
          "/api/reader-issue", "/api/reader-example", "/api/reader-local", "/api/reader-import",
-         "/api/consensus", "/api/gap", "/api/step-check", "/api/step-policy",
+         "/api/consensus", "/api/gap", "/api/rank", "/api/step-check", "/api/step-policy",
          "/api/labels", "/api/adam",
          "/api/missing", "/api/audit-restore-model",
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
@@ -289,8 +291,10 @@ def _serve(
                 ) from error
             finally:
                 comparison_lock.release()
-        if target in ("/api/gap", "/api/consensus"):
+        if target in ("/api/gap", "/api/consensus", "/api/rank"):
             try:
+                if target == "/api/rank":
+                    return rank_replay.inspect_case(arguments)
                 if target == "/api/consensus":
                     return consensus_replay.inspect_case(arguments)
                 return gap_replay.inspect_case(arguments)

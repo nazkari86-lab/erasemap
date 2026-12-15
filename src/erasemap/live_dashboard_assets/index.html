@@ -377,6 +377,31 @@
         </section>
       </div>
       <div id="gap-check" hidden>
+        <details class="rank-study" id="rank-study">
+          <summary>Как отличить сбой от разрешённого дообучения</summary>
+          <p>Веса после удаления одинаковы. Одной копии вернули старую память обучения Adam. Сравним восемь ответов каждой модели с контрольными запусками после двух и трёх шагов.</p>
+          <form id="rank-form">
+            <div class="audit-grid">
+              <label>Данные<select id="rank-dataset">
+                <option value="hand">Жесты</option><option value="digits">Цифры</option><option value="speech">Речь</option>
+              </select></label>
+              <label>Серия<select id="rank-context"></select></label>
+              <label>Проверка<select id="rank-example"></select></label>
+            </div>
+            <button type="submit" id="rank-run" class="button button--primary">Сравнить режимы</button>
+            <button type="button" id="rank-miss" class="button button--quiet">Показать пропуск</button>
+            <button type="button" id="rank-alert" class="button button--text">Пример ложной тревоги</button>
+          </form>
+          <section id="rank-output" aria-labelledby="rank-title" tabindex="-1" hidden>
+            <h3 id="rank-title"></h3>
+            <p id="rank-context-note"></p>
+            <div id="rank-rows"></div>
+            <p class="field-help">В каждой группе 20 запусков без исключённых данных. Учитываем одну возможную ошибку в ответах копии. Числа — сколько из 21 версии отклоняются не меньше проверяемой, включая её саму. Сигнал возникает, только если в обеих группах это одна версия.</p>
+            <details><summary>Посмотреть ответы и расчёт</summary><div id="rank-data"></div></details>
+            <button type="button" class="button button--quiet" id="rank-save">Скачать расчёт</button>
+          </section>
+          <p class="field-help">Это заранее выбранные примеры из исследования. Ответы пересчитаны по сохранённым классам. Для своей модели откройте «Проверить допустимые ответы копии» после подключения.</p>
+        </details>
         <h3>Если из журнала пропала одна запись</h3>
         <p>Из обучения исключили записи диктора или группу изображений. После переобучения сделали ещё два шага. Первую порцию данных знаем. Какая из восьми порций на втором шаге может объяснить ответы?</p>
         <form id="gap-form">
@@ -1175,18 +1200,28 @@
         <form id="gap-live-form">
           <div class="audit-grid">
             <label>Входы для обеих версий<textarea id="gap-inputs" rows="4" placeholder="0, 0&#10;1, 1&#10;0, 1" required maxlength="76000" spellcheck="false" aria-describedby="gap-in-help"></textarea></label>
-            <label>Другие допустимые ответы<textarea id="gap-paths" rows="4" placeholder="0, 1, 0&#10;0, 1, 1" maxlength="12000" spellcheck="false" aria-describedby="gap-path-help"></textarea></label>
+            <label><span id="gap-path-label">Другие допустимые ответы</span><textarea id="gap-paths" rows="4" placeholder="0, 1, 0&#10;0, 1, 1" maxlength="12000" spellcheck="false" aria-describedby="gap-path-help"></textarea></label>
           </div>
           <p class="field-help" id="gap-in-help">В первом поле укажите от 1 до 16 примеров. Один пример на строку, числа через запятую. Каждая версия получит примеры дважды, в прямом и обратном порядке.</p>
           <p class="field-help" id="gap-path-help">Второе поле необязательно. Каждая строка — полный вариант ответов в том же порядке. По одной цифре от 0 до 9 на пример, через запятую. Ответы рабочей версии учитываются всегда.</p>
           <div class="audit-grid">
-            <label>Полнота списка<select id="gap-live-scope">
+            <label>Что известно<select id="gap-live-scope">
               <option value="open">Не уверен</option>
               <option value="complete">Все варианты учтены</option>
+              <option value="sample">Запуски одного режима</option>
+              <option value="modes">Два режима обучения</option>
             </select></label>
             <label>Ошибки в ответах копии<select id="gap-errors">
               <option value="1">Одну</option><option value="0">Ни одной</option>
             </select></label>
+            <label id="gap-second-rows" hidden>Запуски второго режима<textarea id="gap-other" rows="5" maxlength="12000" spellcheck="false" placeholder="0, 1, 1&#10;0, 0, 1" aria-describedby="gap-sample-help"></textarea></label>
+          </div>
+          <div id="gap-sample-box" hidden>
+            <p class="field-help" id="gap-sample-help">Вставьте ответы из CSV без заголовка. Каждая строка — отдельный запуск без удалённых данных. Нужно от 19 запусков на режим и до 255 в сумме. Рабочую версию показываем отдельно.</p>
+            <label><input type="checkbox" id="gap-confirm"> Примеры выбраны заранее. Учтены все разрешённые режимы, и в каждом запуски получены одинаковым способом без отбора по ответам.</label>
+            <p class="field-help">Если условия не выполнены, оставьте «Не уверен». Повторный опрос одной модели не заменяет разные запуски.</p>
+          </div>
+          <div>
             <button class="button button--quiet" type="submit">Проверить варианты</button>
           </div>
           <p class="field-help">Нужны два классификатора с целыми классами от 0 до 9 и одинаковым порядком признаков. Проверка не запускает обучение.</p>

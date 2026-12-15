@@ -938,3 +938,25 @@ dialog input {
  body.fork-print #fork-grid b{font-size:11pt}
  body.fork-print #fork-result::after{content:"Сверка проводится на копиях линейной модели. Сравнение с эталоном не проверяет другие хранилища.";display:block;font-size:9pt;margin-top:8mm}
 }
+
+.rank-study { margin: .7rem 0 1.45rem; border-block:1px solid var(--line); padding:.94rem 0; }
+.rank-study > summary { font-size:1.09rem; font-weight:700; line-height:1.38; }
+.rank-study section { margin-top:1.15rem; }
+.rank-study button { margin:.3rem 0; }
+.rank-study details { margin:.8rem 0; }
+.rank-grid { display:grid; grid-template-columns:minmax(0,2fr) 1fr 1fr minmax(0,1.3fr); gap:.75rem;
+  font-variant-numeric:tabular-nums; padding:.8rem 0; align-items:center; border-top:1px solid var(--line); }
+.rank-grid > span { display:grid; gap:.2rem; }
+.rank-grid small { color:var(--muted); line-height:1.32; }
+.rank-grid strong { font-size:1.12rem; }
+.rank-hit { color:#8a341b; }
+.rank-lines { max-height:18rem; overflow:auto; overflow-wrap:anywhere; white-space:pre-wrap; font:1rem/1.55 ui-monospace,monospace; }
+#gap-sample-box { margin-bottom:1rem; }
+#gap-sample-box label { display:block; font-weight:600; line-height:1.45; }
+#gap-sample-box input { width:1.14rem; height:1.14rem; min-height:0; vertical-align:middle; }
+@media (max-width:680px) {
+  .rank-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+  .rank-grid > :first-child, .rank-grid > :last-child { grid-column:1/-1; }
+  .rank-grid > span { display:flex; flex-direction:column; }
+  .rank-study button { width:100%; }
+}

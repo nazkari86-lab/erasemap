@@ -15,6 +15,15 @@ BASELINE = "Результаты_12_испытаний.json"
 KIT_MANIFEST = "Манифест_проверки_хранилищ.json"
 VERSION = "Версия_проверки.txt"
 REQUIRED = {
+    "docs/RANK_RU.md",
+    "scripts/generate_rank.py",
+    "scripts/verify_rank_oracle.py",
+    "experiments/run_rank.py",
+    "experiments/run_rank_modes.py",
+    "benchmark/rank-v1.txt",
+    "benchmark/rank-modes-v1.txt",
+    "benchmark/results/rank-v1.json",
+    "benchmark/results/rank-modes-v1.json",
     BASELINE,
     VERSION,
     "images/manifest.json",

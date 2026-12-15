@@ -11,6 +11,7 @@ from erasemap.live_external_audit import ModelTarget
 from erasemap.live_label_audit import Reader, parse_inputs
 from erasemap.live_stores import StoreError
 from erasemap.proof_bundle import commitment
+from erasemap.rank_replay import compare
 
 FIELDS = ("inputs", "alternatives", "scope", "errors", "revision")
 
@@ -54,9 +55,22 @@ def compare_paths(
         raise StoreError("Проверьте подключения двух версий и обновите панель.")
     try:
         inputs = parse_inputs(fields["inputs"])
-        paths = parse_paths(fields["alternatives"], len(inputs))
-        if fields["scope"] not in ("complete", "open") or fields["errors"] not in ("0", "1"):
+        sampled = fields["scope"] in ("sample", "modes")
+        parts = fields["alternatives"].split("|")
+        if len(parts) != (2 if fields["scope"] == "modes" else 1):
+            raise ValueError("Group mismatch")
+        groups = [parse_paths(part, len(inputs)) for part in parts]
+        if sampled and (min(map(len, groups)) < 19 or sum(map(len, groups)) > 255):
+            raise StoreError(
+                "Нужно минимум 19 отдельных запусков в каждой группе и до 255 в сумме."
+            )
+        paths = groups[0]
+        if fields["scope"] not in ("complete", "open", "sample", "modes") or fields[
+            "errors"
+        ] not in ("0", "1"):
             raise ValueError("Invalid assumptions")
+    except StoreError:
+        raise
     except ValueError:
         raise StoreError(
             "Введите от 1 до 16 разных примеров одинаковой длины. Для каждого варианта "
@@ -72,12 +86,27 @@ def compare_paths(
     observed = _classes(candidate)
     if live.version == restored.version:
         raise StoreError("Версии моделей совпали. Выберите отдельную копию.")
+    if sampled:
+        # The operational model is not drawn from the calibration experiment.
+        # Do not silently add its row or choose a regime by its proximity.
+        return dict(
+            schema="erasemap.live-rank.v1",
+            live=live.version,
+            copy=restored.version,
+            input_digest=commitment(inputs),
+            observed=observed,
+            baseline=matrix[0],
+            calibration=groups,
+            tolerance=int(fields["errors"]),
+            calls=live.calls + restored.calls,
+            **compare(groups, observed, int(fields["errors"])),
+        )
     complete = fields["scope"] == "complete"
     tolerance = int(fields["errors"])
     verdict = assess(observed, matrix, tolerance, complete=complete)
     return dict(
         schema="erasemap.live-gap.v2",
-        pairs=matched_pairs(observed,matrix),
+        pairs=matched_pairs(observed, matrix),
         live=live.version,
         copy=restored.version,
         input_digest=commitment(inputs),

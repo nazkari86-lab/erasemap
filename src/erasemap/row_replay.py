@@ -122,3 +122,46 @@ def execute(
         for r, value in zip(events[i], values, strict=True):
             state[i, r] = value
     return {r: fetch(v) for r, v in spec.final.items()}
+
+
+@dataclass(frozen=True)
+class RowIndex:
+    """Compiled for full writer checkpoints only, one edge to the next access per row."""
+
+    predecessor: tuple[tuple[Version, ...], ...]
+    following: tuple[tuple[int, ...], ...]
+    last: dict[int, int]
+
+    @classmethod
+    def compile(cls, events: Events) -> RowIndex:
+        last: dict[int, int] = {}
+        predecessor = []
+        successors: list[set[int]] = [set() for _ in events]
+        for i, rows in enumerate(events):
+            if len(set(rows)) != len(rows) or any(type(r) is not int or r < 0 for r in rows):
+                raise ValueError("Bad event")
+            predecessor.append(tuple((last.get(r, -1), r) for r in rows))
+            for r in rows:
+                if r in last:
+                    successors[last[r]].add(i)
+                last[r] = i
+        return cls(
+            tuple(predecessor), tuple(tuple(sorted(children)) for children in successors), last
+        )
+
+    def select(self, removed: frozenset[int]) -> tuple[dict[int, int], tuple[int, ...]]:
+        if any(type(i) is not int or not 0 <= i < len(self.following) for i in removed):
+            raise ValueError("Unknown removal")
+        reached = set(removed)
+        pending = list(removed)
+        while pending:
+            for child in self.following[pending.pop()]:
+                if child not in reached:
+                    reached.add(child)
+                    pending.append(child)
+        start = self.last.copy()
+        for i in reached:
+            for prior, row in self.predecessor[i]:
+                if prior not in reached:
+                    start[row] = prior
+        return start, tuple(sorted(reached.difference(removed)))

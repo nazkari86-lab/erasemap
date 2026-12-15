@@ -13,6 +13,7 @@
   <script src="/continuation.js" defer></script>
   <script src="/stream.js" defer></script>
   <script src="/missing.js" defer></script>
+  <script src="/basket.js" defer></script>
   <script src="/adam.js" defer></script>
   <script src="/labels.js" defer></script>
   <script src="/repair.js" defer></script>
@@ -50,12 +51,57 @@
       <div id="unlearning-choice" role="group" aria-label="Режим проверки">
         <button type="button" id="single-mode" aria-pressed="true" aria-controls="single-check">Одно удаление</button>
         <button type="button" id="repair-mode" aria-pressed="false" aria-controls="repair-check">Восстановление модели</button>
+        <button type="button" id="basket-mode" aria-pressed="false" aria-controls="basket-check">Рекомендации</button>
         <button type="button" id="adam-mode" aria-pressed="false" aria-controls="adam-check">Память Adam</button>
         <button type="button" id="label-mode" aria-pressed="false" aria-controls="label-check">Только ответы</button>
         <button type="button" id="consensus-mode" aria-pressed="false" aria-controls="consensus-check">Пары ответов</button>
         <button type="button" id="gap-mode" aria-pressed="false" aria-controls="gap-check">Пробел в журнале</button>
         <button type="button" id="stream-mode" aria-pressed="false" aria-controls="stream-check">Серия из 5 удалений</button>
         <button type="button" id="missing-mode" aria-pressed="false" aria-controls="missing-check">Если часть данных потеряна</button>
+      </div>
+      <div id="basket-check" hidden>
+        <h3>Как забыть историю покупателя</h3>
+        <p class="field-help">Модель выбирает один из двух товаров. Уберём события одного покупателя или сеанса из копии данных и сравним результат с обучением с нуля.</p>
+        <form id="basket-form">
+          <div class="audit-grid">
+            <label>Данные UCI<select id="basket-source"><option value="retail">Покупки</option><option value="click">Просмотры</option></select></label>
+            <label><span id="basket-who">Покупатель</span><input type="number" id="basket-owner" min="1" step="1" max="433" required value="317" aria-describedby="basket-range"></label>
+            <label>Когда сохранять строку<select id="basket-stride"><option value="1">После каждого шага</option><option value="4">Каждый четвёртый шаг</option><option value="0">Только в конце</option></select></label>
+          </div>
+          <p class="field-help" id="basket-range"></p>
+          <button class="button button--primary" type="submit" id="basket-run">Исключить и пересчитать</button>
+          <button class="button button--text" type="button" id="basket-reset">Сначала</button>
+        </form>
+        <p id="basket-status" role="status" hidden></p>
+        <section id="basket-result" aria-labelledby="basket-verdict" tabindex="-1" hidden>
+          <div id="basket-lead"><h3 id="basket-verdict"></h3><p id="basket-context"></p></div>
+          <h4>Сколько событий нужно повторить</h4>
+          <div id="basket-bars"></div>
+          <p id="basket-cost"></p>
+          <p class="field-help" id="basket-storage"></p>
+          <details id="basket-details">
+            <summary>Какие события пришлось пересчитать</summary>
+            <div id="basket-track" aria-hidden="true"></div>
+            <p id="basket-counts"></p><p id="basket-slice" role="status"></p>
+            <label>Участок истории<input id="basket-window" min="0" max="47" type="range" value="0"></label>
+          </details>
+          <h4>Что вернулось после загрузки копии</h4>
+          <label>Загрузить в опыт<select id="basket-error">
+            <option value="stale">Старую память Adam</option><option value="old">Старую модель целиком</option><option value="reset">Обнулённую память</option>
+          </select></label>
+          <div id="basket-control" aria-live="polite" aria-atomic="true">
+            <p id="basket-trace"></p>
+            <dl id="basket-states"><div><dt>Различий сразу</dt><dd id="basket-pre"></dd></div><div><dt>Через один шаг</dt><dd id="basket-post"></dd></div><div><dt>Сменился выбор</dt><dd id="basket-switch"></dd></div></dl>
+            <p id="basket-conclusion"></p>
+          </div>
+          <details id="basket-evidence"><summary>Как проверено совпадение</summary>
+            <p id="basket-quality"></p>
+            <p>Проверяем все веса, оба массива памяти Adam и счётчики по строкам. У модели с одним общим счётчиком другой порядок зависимостей.</p>
+            <p>SHA-256 переобученной модели и результата пересчёта</p><code id="basket-digest"></code>
+            <p>После дополнительного шага</p><code id="basket-next"></code>
+          </details>
+          <button class="button button--text" type="button" id="basket-json">Скачать результат</button>
+        </section>
       </div>
       <div id="repair-check" hidden>
         <div id="reader-switch" role="group" aria-label="Способ восстановления">

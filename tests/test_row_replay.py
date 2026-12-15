@@ -95,3 +95,37 @@ def test_restore_from_all_storage_layouts():
     for fields in (("click", -1, 1), ("retail", 434, 1), ("bad", 1, 0), ("click", 1, 2)):
         with pytest.raises(ValueError):
             run_basket(*fields)
+
+
+def test_indexed_skips_dirty_reads_and_preserves_fallback(monkeypatch):
+    from dataclasses import replace
+
+    from erasemap import basket
+    from erasemap.row_replay import RowIndex
+
+    rng = Random(913)
+    for _ in range(2000):
+        events = tuple(
+            tuple(rng.sample(range(8), rng.randrange(1, 5))) for _ in range(rng.randrange(1, 16))
+        )
+        deleted = frozenset(i for i in range(len(events)) if rng.random() < 0.35)
+        start, replay = RowIndex.compile(events).select(deleted)
+        actual = {(i, r) for r, i in start.items() if i >= 0}
+        generic = plan(events, deleted, layout(events, 1))
+        assert replay == generic.replay and actual == generic.reads
+    original = basket.bank("retail")
+    data = basket.load("retail")
+    spec = plan(data.train, data.remove(317), layout(data.train, 1))
+    missing = next(iter(spec.reads))
+    trimmed = original.records.copy()
+    trimmed.pop(missing)
+    monkeypatch.setattr(basket, "bank", lambda _: replace(original, records=trimmed))
+    result = basket.run_basket("retail", 317)
+    assert result["restored"] == result["reference"]
+    trimmed[missing] = bytes(200)
+    with pytest.raises(ValueError, match="Invalid checkpoint"):
+        basket.run_basket("retail", 317)
+    with pytest.raises(ValueError):
+        RowIndex.compile(((0, 0),))
+    with pytest.raises(ValueError):
+        RowIndex.compile(events).select(frozenset([-1]))

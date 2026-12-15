@@ -9,6 +9,16 @@ redeployment can recreate data that was absent when the request finished.
 EraSeMap audits a subject's registered data and recovery paths, selects permitted deletion and
 recovery controls, and checks their effect under a declared scope.
 
+## Can we delete one history without starting over?
+
+Open **Машинное забывание → Рекомендации**. For customer 317, 22 retained training
+events need new updates, compared with 444 from the first deleted event and 1,533
+from scratch. The dashboard runs both restoration and a clean reference on a copy.
+Use **Когда сохранять строку** to see the cost of sparser checkpoints. Restoring a stale
+Adam file under matching weights can change a choice on the next step. Read the
+[algorithm, proof, two UCI datasets and controls](docs/ROW_REPLAY_RU.md).
+The guarantee requires a fixed training schedule with independent per-row clocks.
+
 ## Can an old optimizer undo a refit?
 
 On a restored PyTorch service, **Сверить веса и память модели** compares a signed reference with live fingerprints of weights, optimizer state and settings. A separate **Память Adam** experiment tests exact repair of partial rollbacks on two public datasets. Both the proposed decoder and four XOR stripes recovered 660 of 660 targeted faults. See the [protocol, secondary experiment and limitations](docs/ADAM_REPAIR_RU.md).

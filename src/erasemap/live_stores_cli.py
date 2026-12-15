@@ -28,6 +28,7 @@ from erasemap import (
     reader_panel,
 )
 from erasemap.adam_study import run_adam
+from erasemap.basket import run_basket
 from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
 from erasemap.discovery_comparison import MAX_BUDGET, compare_discovery
@@ -198,6 +199,7 @@ def _serve(
             "/api/step-check": STEP_FIELDS,
             "/api/step-policy": (*STEP_FIELDS, "mode"),
             "/api/labels": ("dataset", "seed", "owner"),
+            "/api/basket": ("source", "owner", "stride"),
             "/api/adam": ("dataset", "seed", "owner"),
             "/api/missing": ("dataset", "start", "first", "second"),
             "/api/restricted": ("dataset", "seed", "start", "source", "target"),
@@ -214,7 +216,7 @@ def _serve(
         (*panel_routes, "/api/repair", "/api/forks", "/api/reader-prepare", "/api/reader-open",
          "/api/reader-issue", "/api/reader-example", "/api/reader-local", "/api/reader-import",
          "/api/consensus", "/api/gap", "/api/rank", "/api/step-check", "/api/step-policy",
-         "/api/labels", "/api/adam",
+         "/api/labels", "/api/adam", "/api/basket",
          "/api/missing", "/api/audit-restore-model",
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
          "/api/restricted")
@@ -312,6 +314,20 @@ def _serve(
                     return example.inspect(arguments)
                 except ValueError as error:
                     raise StoreError("Сценарий изменился. Запустите проверку заново.") from error
+        if target == "/api/basket":
+            if not comparison_lock.acquire(blocking=False):
+                raise StoreError("Дождитесь завершения предыдущей проверки.")
+            try:
+                if (arguments["source"] not in ("click", "retail")
+                        or arguments["stride"] not in ("0", "1", "4")
+                        or arguments["owner"] not in {str(k) for k in range(1, 604)}):
+                    raise ValueError("Invalid selection")
+                return run_basket(arguments["source"], int(arguments["owner"]),
+                                  int(arguments["stride"]))
+            except (OSError, EOFError, ValueError, ArithmeticError, KeyError) as error:
+                raise StoreError("Проверьте номер и целостность данных опыта.") from error
+            finally:
+                comparison_lock.release()
         if target in ("/api/labels", "/api/adam"):
             dataset, seed, owner = arguments["dataset"], arguments["seed"], arguments["owner"]
             owners = TRAIN if dataset == "har" else tuple(range(1, 25))
@@ -638,6 +654,7 @@ def _serve(
             "/consensus.js": ("live_dashboard_assets/consensus.js", "text/javascript"),
             "/gap.js": ("live_dashboard_assets/gap.js", "text/javascript"),
             "/labels.js": ("live_dashboard_assets/labels.js", "text/javascript"),
+            "/basket.js": ("live_dashboard_assets/basket.js", "text/javascript"),
             "/adam.js": ("live_dashboard_assets/adam.js", "text/javascript"),
             "/missing.js": ("live_dashboard_assets/missing.js", "text/javascript"),
             "/stream.js": ("live_dashboard_assets/stream.js", "text/javascript"),

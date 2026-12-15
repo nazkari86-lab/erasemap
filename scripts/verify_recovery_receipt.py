@@ -15,6 +15,20 @@ BASELINE = "Результаты_12_испытаний.json"
 KIT_MANIFEST = "Манифест_проверки_хранилищ.json"
 VERSION = "Версия_проверки.txt"
 REQUIRED = {
+    "docs/ROW_REPLAY_RU.md",
+    "scripts/verify_row_oracle.py",
+    "benchmark/results/row-cost-v1.json",
+    "benchmark/row-cost-v1.txt",
+    "benchmark/row-index-v1.txt",
+    "benchmark/results/row-index-v1.json",
+    "experiments/run_row_index.py",
+    "experiments/run_row_cost.py",
+    "scripts/verify_basket_torch.py",
+    "scripts/build_baskets.py",
+    "experiments/run_row_replay.py",
+    "benchmark/row-replay-v1.txt",
+    "benchmark/results/row-replay-v1.json",
+    "benchmark/results/row-torch-v1.json",
     "docs/ADAM_REPAIR_RU.md",
     "benchmark/adam-repair-v1.txt",
     "benchmark/adam-repair-stripes-v1.txt",

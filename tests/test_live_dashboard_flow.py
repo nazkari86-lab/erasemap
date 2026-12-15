@@ -647,3 +647,16 @@ def test_signed_state_binds_copy(monkeypatch, source):
         assert not replies
         assert api("audit-state",**args)["changed"] == ["optimizer"]
         api("audit-state",409,**args)
+
+
+def test_basket_unlearning(monkeypatch,source):
+    with session(monkeypatch,source) as (api,origin):
+        assert b"basket" in call(origin,"/basket.js")
+        args=dict(source="retail",owner="317",stride="1")
+        api("basket",403,headers={"Origin":"https://invalid.example"},**args)
+        api("basket",400,**dict(args,owner=317))
+        for bad in [dict(stride="2"),dict(owner="434"),dict(source="no")]:
+            api("basket",409,**(args|bad))
+        r=api("basket",**args)
+        assert (r["replay"],r["suffix"],r["stale"]["flips"])==(22,444,1)
+        assert r["reference"]==r["restored"]

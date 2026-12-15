@@ -1007,3 +1007,39 @@ dialog input {
   .state-facts, #state-form .audit-grid { grid-template-columns:minmax(0,1fr); gap:.6rem; }
   .state-facts div { gap:.05rem; border-width:2px; }
 }
+
+#basket-check { max-width: 58rem; overflow-wrap:anywhere; }
+#basket-form .audit-grid { margin:.85rem 0 .35rem; grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr)); }
+#basket-form .field-help { margin-bottom:.75rem; }
+#basket-result { margin-top:1rem; scroll-margin-top:.75rem; }
+#basket-lead { border-left:4px solid var(--accent); padding: .9rem 1rem; background:var(--soft); }
+#basket-check h4 { margin:1.35rem 0 .55rem; font-size:1.1rem; }
+#basket-bars > div { display:grid; align-items:center; grid-template-columns:11rem minmax(0,1fr) 4rem; gap:.7rem; }
+#basket-bars > div + div { margin-top:.35rem; }
+#basket-bars strong { font-variant-numeric:tabular-nums; text-align:right; }
+#basket-bars progress { accent-color:var(--control); width:100%;height:1rem; }
+#basket-bars > div:last-child { font-weight:700; color:var(--accent); }
+#basket-bars > div:last-child progress,#basket-window { accent-color:var(--accent); }
+#basket-result p { margin:.65rem 0; max-width:80ch; }
+#basket-result #basket-lead p { margin-bottom:0; }
+#basket-result details { border-block:1px solid var(--line); padding-block:.65rem; margin:1rem 0; }
+#basket-result summary { cursor:pointer; color:var(--accent); font-weight:680; }
+#basket-track { display:flex; align-items:stretch; height:5rem; gap:1px; margin:1.1rem 0; }
+#basket-track > div { flex:1; display:flex; min-width:0; border-top:4px solid transparent; padding-top:.18rem; }
+#basket-track .removed { border-color:var(--danger); }
+#basket-track .selected { outline:2px solid var(--ink); outline-offset:1px; }
+#basket-track progress { writing-mode:vertical-lr;transform:rotate(180deg);height:100%;width:100%;accent-color:var(--accent); }
+#basket-window { display:block; width:100%; cursor:pointer; }
+#basket-error { display:block; width:min(24rem,100%); min-height:2.75rem; padding:.45rem; background:white; font:inherit; border:1px solid var(--control); border-radius:.45rem; color:var(--ink); }
+#basket-states { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+#basket-states div { border-top:2px solid var(--line); padding:.4rem 0; }
+#basket-states dd { font-size:1.5rem; font-weight:720; }
+#basket-states div:last-child { border-color:var(--danger); }
+#basket-evidence code { font-size:.85rem; }
+@media(max-width:640px) {
+ #basket-bars > div { grid-template-columns:1fr auto; gap:.1rem; }
+ #basket-bars progress { grid-area:2/1/3/3; }
+ #basket-states { grid-template-columns:1fr; gap:.1rem; }
+ #basket-states div { display:flex; align-items:center; justify-content:space-between; gap:.35rem; }
+ #basket-states dd { font-size:1.12rem; }
+}

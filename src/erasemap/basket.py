@@ -11,7 +11,7 @@ from math import exp, sqrt
 from struct import Struct
 from typing import Any
 
-from erasemap.row_replay import Cache, Event, Events, Plan, Version, execute, layout, plan
+from erasemap.row_replay import Cache, Event, Events, Plan, RowIndex, Version, execute, layout, plan
 
 SPLIT = 1536
 SEED = 41
@@ -150,6 +150,21 @@ def bank(source: str) -> Archive:
     return Archive(source, state, records, {k: sha256(v).digest() for k, v in records.items()})
 
 
+@lru_cache(maxsize=2)
+def links(source: str) -> RowIndex:
+    return RowIndex.compile(load(source).train)
+
+
+def indexed(
+    data: History, removed: frozenset[int], archive: Archive, index: RowIndex
+) -> tuple[Model, tuple[int, ...], int]:
+    start, replay = index.select(removed)
+    state = {r: init(r) if i < 0 else archive.read((i, r)) for r, i in start.items()}
+    for i in replay:
+        state.update(step(state, data.train[i]))
+    return state, replay, sum(i >= 0 for i in start.values())
+
+
 def restore(data: History, owner: int, archive: Archive, stride: int) -> tuple[Model, Plan]:
     if data != load(archive.source):
         raise ValueError("Wrong training history")
@@ -216,16 +231,25 @@ def run_basket(source: str, owner: int, stride: int = 1) -> dict[str, Any]:
         raise ValueError("Invalid selection")
     archive = bank(source)
     skipped = data.remove(owner)
-    restored, spec = restore(data, owner, archive, stride)
+    if stride == 1:
+        try:
+            restored, schedule, nread = indexed(data, skipped, archive, links(source))
+            affected = schedule
+        except KeyError:
+            restored, spec = restore(data, owner, archive, stride)
+            schedule, affected, nread = spec.replay, spec.affected, len(spec.reads)
+    else:
+        restored, spec = restore(data, owner, archive, stride)
+        schedule, affected, nread = spec.replay, spec.affected, len(spec.reads)
     clean, _ = train(data, skipped)
     first = next(i for i in range(len(data.train)) if i not in skipped)
-    update = spec.affected[0] if spec.affected else first
+    update = affected[0] if affected else first
     future = data.train[update]
     after = digest(clean | step(clean, future))
     if digest(restored) != digest(clean) or digest(restored | step(restored, future)) != after:
         raise ValueError("Model mismatch")
     test = tuple(e for u, e in data.test if u != owner)
-    repeated = frozenset(spec.replay)
+    repeated = frozenset(schedule)
     ledger = [
         "delete" if i in skipped else "replay" if i in repeated else "reuse"
         for i in range(len(data.train))
@@ -241,11 +265,11 @@ def run_basket(source: str, owner: int, stride: int = 1) -> dict[str, Any]:
         rows=len(clean),
         events=len(data.train),
         future=update + 1,
-        shared=len(spec.affected),
-        replay=len(spec.replay),
+        shared=len(affected),
+        replay=len(schedule),
         history=[{k: b.count(k) for k in ("delete", "replay", "reuse")} for b in buckets],
         payload=FORMAT.size * len(layout(data.train, stride)),
-        reads=len(spec.reads),
+        reads=nread,
         suffix=len(data.train) - min(skipped) - len(skipped),
         scratch=len(data.train) - len(skipped),
         reference=digest(clean),

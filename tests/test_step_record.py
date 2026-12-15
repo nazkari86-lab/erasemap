@@ -32,6 +32,32 @@ def train(n):
     return event
 
 
+def test_checkpoint_seal_independent_of_rank_window(monkeypatch):
+    from erasemap import model_seal
+
+    key = Ed25519PrivateKey.generate()
+    monitor = Ed25519PrivateKey.generate()
+    state = dict(model="a"*64, optimizer="b"*64, layout="c"*64)
+    monkeypatch.setattr(model_seal, "snapshot", lambda *_: state)
+    for steps in (0, 1, 127):
+        opt = Optimizer()
+        window = record_updates(opt, key, model=object(), architecture="arch")
+        if not steps:
+            with pytest.raises(ValueError), window:
+                pass
+            continue
+        with window as event:
+            for _ in range(steps):
+                opt.start()
+                opt.finish()
+        with pytest.raises(ValueError):
+            event.seal("v")
+        seal = json.loads(event.seal_state("v", monitor.public_key()))
+        assert model_seal.read_seal(seal, event.pin)["steps"] == steps
+        with pytest.raises(ValueError):
+            open_record(json.dumps(seal), event.pin, "v")
+
+
 def test_broken_windows_and_seal():
     for n in (0, 1, 4):
         with pytest.raises(ValueError):

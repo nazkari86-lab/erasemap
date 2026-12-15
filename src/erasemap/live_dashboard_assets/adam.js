@@ -16,6 +16,31 @@
   const percent = (n, total) => (100*n/total).toFixed(1).replace('.', ',') + '%';
   let report = null;
   let wasOpen = false;
+  function showRepair() {
+    if(!report) return;
+    const r=report.rollback;
+    const item=r.cases.find(x=>x.kind===get('rollback-kind').value);
+    const box=get('rollback-facts');
+    const note=get('rollback-note');
+    box.replaceChildren();
+    const verdict=item.result==='INTACT'?'Не требуется':item.result==='DECLINED'?'Отказ':'Исправлено';
+    for(const [label,text,bad] of [
+      ['Веса сейчас',item.same_weights?'Совпали':'Различаются',!item.same_weights],
+      ['Веса через шаг без ремонта',item.same_next?'Совпали':'Различаются',!item.same_next],
+      ['Исправление',verdict,item.result==='DECLINED']
+    ]) {
+      const row=element('div','');
+      row.append(element('span',label),element('strong',text));
+      if(bad)row.dataset.changed='true';
+      box.append(row);
+    }
+    note.textContent='Изменено значений — '+item.changed+' из '+r.words+'. '+(
+      item.result==='DECLINED'?'Нужна достоверная копия или переобучение. Продолжать обучение с этой памятью нельзя.':
+      (item.corrected?'Восстановлено — '+item.corrected+'. ':'')+
+      'Всё состояние совпало с эталоном, в том числе после следующего шага.')+
+      ' Размер состояния — '+count(r.size)+' байт, записи с подписью — '+r.proof+' байта.';
+  }
+  get('rollback-kind').addEventListener('change',showRepair);
   function reset() {
     report = null;
     panel.hidden = true;
@@ -123,6 +148,8 @@
     get('adam-path').textContent = 'Участники в сохранённой копии — ' + (r.prefix_owners.join(', ') || 'нет') +
       '. Повторно обработаны — ' + (r.replayed_owners.join(', ') || 'нет') + '.';
     report = r;
+    get('rollback-kind').value='paired';
+    showRepair();
     level.value = '1';
     sensitivity();
     panel.hidden = false;

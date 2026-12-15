@@ -15,6 +15,14 @@ BASELINE = "Результаты_12_испытаний.json"
 KIT_MANIFEST = "Манифест_проверки_хранилищ.json"
 VERSION = "Версия_проверки.txt"
 REQUIRED = {
+    "docs/ADAM_REPAIR_RU.md",
+    "benchmark/adam-repair-v1.txt",
+    "benchmark/adam-repair-stripes-v1.txt",
+    "benchmark/results/adam-repair-v1.json",
+    "experiments/run_adam_repair.py",
+    "scripts/verify_repair_oracle.py",
+    "scripts/verify_model_seal.py",
+    "scripts/torch_state_service.py",
     "docs/STEP_BUDGET_RU.md",
     "scripts/verify_selective_budget.py",
     "scripts/verify_step_record.py",

@@ -987,3 +987,23 @@ dialog input {
   #restore-steps .section-heading { align-items:flex-start; flex-wrap:wrap; }
   #restore-steps h3 { overflow-wrap:anywhere; }
 }
+
+#adam-rollback, #state-result { margin:1.1rem 0; border-block:1px solid var(--line);
+  padding:1.1rem 0; overflow-wrap:anywhere; }
+#state-external input, #state-xs, #rollback-kind { display:block; width:100%; min-width:0; max-width:100%;
+  margin:.35rem 0 .7rem; padding:.64rem; font:inherit; background:var(--white); color:var(--ink);
+  border-radius:.42rem; border:1px solid var(--control); box-sizing:border-box; }
+#state-xs { resize:vertical; }
+#state-form label, #adam-rollback label { display:block; font-weight:650; }
+#state-form button, #state-result button { margin-top:.75rem; }
+#state-result h3, #adam-rollback h3 { margin:0 0 .75rem; }
+.state-facts { margin:.9rem 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+.state-facts div { border-top:3px solid var(--accent); padding-top:.6rem;
+  display:flex; flex-direction:column; justify-content:space-between; color:var(--accent); gap:.4rem; }
+.state-facts [data-changed=true] { border-color:#9b4123; color:#913718; }
+.state-facts span { color:var(--ink); }
+.state-facts strong { font-size:1.1rem; }
+@media(max-width:730px) {
+  .state-facts, #state-form .audit-grid { grid-template-columns:minmax(0,1fr); gap:.6rem; }
+  .state-facts div { gap:.05rem; border-width:2px; }
+}

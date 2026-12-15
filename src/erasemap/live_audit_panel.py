@@ -12,7 +12,7 @@ from threading import Lock
 from typing import Any, BinaryIO
 from urllib.parse import urlsplit
 
-from erasemap import step_record
+from erasemap import model_seal, step_record
 from erasemap.live_external_audit import (
     ExternalAudit,
     ModelTarget,
@@ -144,6 +144,11 @@ class AuditPanel:
     def gap(self, args: dict[str, str]) -> dict[str, object]:
         self.pending = None
         return compare_paths(self.audit.model, self.restored_version, args, self.revision)
+
+    def sealed_copy(self, args: dict[str, str]) -> dict[str, object]:
+        return model_seal.inspect_copy(
+            self.audit.model.get("restored"), self.restored_version, args, self.revision
+        )
 
     def recorded_gap(self, args: dict[str, str]) -> dict[str, object]:
         self.pending = None

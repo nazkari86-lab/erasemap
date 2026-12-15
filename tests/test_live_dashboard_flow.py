@@ -399,6 +399,9 @@ def test_adam_panel(monkeypatch, source):
         row = api("adam", **request)
         assert row["passed"] and row["owner"] == 17 and row["after_changes"] == 0
         assert row["sensitivity"][1]["calibrated"] == 306
+        replay = {x["kind"]:x for x in row["rollback"]["cases"]}
+        assert replay["paired"]["verified_next"] and replay["paired"]["corrected"] == 4
+        assert replay["moments"]["result"] == "DECLINED"
 
 
 def test_label_panel(monkeypatch, source):
@@ -606,3 +609,41 @@ def test_partial_log_and_gap_endpoints(monkeypatch, source):
         api("audit-review", 409, **request)
         same = dict(signed, alternatives="0,0\n"*20 + "|\n" + "0,0\n"*20)
         assert not api("audit-recorded", **same)["challenge"]
+
+
+def test_signed_state_binds_copy(monkeypatch, source):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from erasemap import model_seal
+    from erasemap.step_record import StepRecord
+
+    key = Ed25519PrivateKey.generate()
+    signer = Ed25519PrivateKey.generate()
+    state = dict(model="a"*64,optimizer="b"*64,layout="c"*64)
+    record = StepRecord(key)
+    record._snapshot, record._completed, record._ready = state, 3, True
+    raw = record.seal_state("same",signer.public_key()).decode()
+    replies = []
+
+    def observe(url, header, token, body, **kw):
+        assert set(body) == {"inputs","audit_challenge"} and url.endswith("copy")
+        if not replies:
+            replies.append(model_seal.observation(signer,"same",body["audit_challenge"],
+                           body["inputs"],[0,1],dict(state,optimizer="e"*64)))
+        return replies[0]
+
+    monkeypatch.setattr(model_seal,"_service_json",observe)
+    with session(monkeypatch,source) as (api,_origin):
+        args = dict(inputs="0\n1",record=raw,pin=record.pin,revision="none")
+        api("audit-state",409,**args)
+        args["revision"]=api(
+            "audit-connect-model",live_url="http://127.0.0.1:8123/live",
+            copy_url="http://127.0.0.1:8123/copy",restore_url="",
+            live_key="",copy_key="",restore_key="",
+        )["revision"]
+        api("audit-state",403,headers={"Origin":"https://invalid.example"},**args)
+        api("audit-state",409,**dict(args,record="{}"))
+        api("audit-state",409,**dict(args,revision="expired"))
+        assert not replies
+        assert api("audit-state",**args)["changed"] == ["optimizer"]
+        api("audit-state",409,**args)

@@ -9,6 +9,10 @@ redeployment can recreate data that was absent when the request finished.
 EraSeMap audits a subject's registered data and recovery paths, selects permitted deletion and
 recovery controls, and checks their effect under a declared scope.
 
+## Can an old optimizer undo a refit?
+
+On a restored PyTorch service, **Сверить веса и память модели** compares a signed reference with live fingerprints of weights, optimizer state and settings. A separate **Память Adam** experiment tests exact repair of partial rollbacks on two public datasets. Both the proposed decoder and four XOR stripes recovered 660 of 660 targeted faults. See the [protocol, secondary experiment and limitations](docs/ADAM_REPAIR_RU.md).
+
 ## Deletion, snapshot replay and future training
 
 The **Восстановить обе копии** guide takes you through four setup steps.

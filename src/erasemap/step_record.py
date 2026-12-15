@@ -43,6 +43,7 @@ class StepRecord:
         self._event = token_hex(16)
         self._completed = 0
         self._in_step = False
+        self._snapshot: dict[str, str] | None = None
         self._ready = False
         self._sealed = False
 
@@ -61,8 +62,25 @@ class StepRecord:
         self._in_step = False
         self._completed += 1
 
+    def seal_state(self, version: str, monitor: Ed25519PublicKey) -> bytes:
+        from erasemap.model_seal import RECORD
+
+        if not self._ready or self._sealed or not _version(version) or not self._snapshot:
+            raise ValueError("A completed instrumented checkpoint is required")
+        payload = dict(
+            schema=RECORD,
+            event=self._event,
+            copy=version,
+            steps=self._completed,
+            state=self._snapshot,
+            monitor=monitor.public_bytes_raw().hex(),
+        )
+        signature = self._key.sign(canonical_json(payload)).hex()
+        self._sealed = True
+        return canonical_json(dict(payload, signature=signature))
+
     def seal(self, version: str) -> bytes:
-        if not self._ready or self._sealed or not _version(version):
+        if not self._ready or self._sealed or self._snapshot or not _version(version):
             raise ValueError("Need one completed window and a valid version")
         payload = dict(schema=SCHEMA, event=self._event, copy=version, steps=self._completed)
         signature = self._key.sign(canonical_json(payload)).hex()
@@ -71,7 +89,9 @@ class StepRecord:
 
 
 @contextmanager
-def record_updates(optimizer: Any, key: Ed25519PrivateKey) -> Iterator[StepRecord]:
+def record_updates(
+    optimizer: Any, key: Ed25519PrivateKey, *, model: Any = None, architecture: str = ""
+) -> Iterator[StepRecord]:
     """Instrument a single sequential optimizer. Never seal a partial training window."""
     record = StepRecord(key)
     pre = optimizer.register_step_pre_hook(record._start)
@@ -83,8 +103,16 @@ def record_updates(optimizer: Any, key: Ed25519PrivateKey) -> Iterator[StepRecor
             post.remove()
     finally:
         pre.remove()
-    if record._in_step or record._completed not in (2, 3):
+    if record._in_step or not 1 <= record._completed < 2**53:
+        raise ValueError("Missing or incomplete optimizer steps")
+    if model is None and record._completed not in (2, 3):
         raise ValueError("Expected two or three completed optimizer calls")
+    if model is not None:
+        from erasemap.model_seal import snapshot
+
+        record._snapshot = snapshot(model, optimizer, architecture)
+    elif architecture:
+        raise ValueError("Missing model")
     record._ready = True
 
 

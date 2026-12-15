@@ -678,6 +678,7 @@ function formatPrediction(value) {
 }
 
 function clearAudit() {
+  clearState();
   get('label-live-output').hidden = true;
   get('gap-live-output').hidden = true;
   bothSummary.hidden = true;
@@ -961,6 +962,8 @@ function applyAuditOptions(options) {
   get('audit-qdrant').hidden = qdrantEdited || !options.compare_qdrant;
   get('audit-model').hidden = modelEdited || !options.compare_model;
   get('audit-model-tests').hidden = modelEdited || !options.panel_probes;
+  get('state-external').hidden = modelEdited || !options.compare_model;
+  clearState(true);
   get('gap-external').hidden = modelEdited || !options.compare_model;
   get('label-external').hidden = modelEdited || !options.compare_model;
   get('label-live-output').hidden = true;
@@ -987,6 +990,8 @@ for (const kind of ['qdrant', 'model']) {
         get('audit-model-tests').hidden = true;
         get('label-external').hidden = true;
         get('gap-external').hidden = true;
+        get('state-external').hidden = true;
+        clearState(true);
       }
       settingsForm.dataset.edited = 'true';
     }
@@ -1119,6 +1124,7 @@ auditForm.addEventListener('submit', event => {
 });
 
 function clearAuditKind(kind) {
+  clearState();
   if (kind === 'model') {
     get('gap-live-output').hidden = true;
     get('label-live-output').hidden = true;
@@ -1245,6 +1251,14 @@ function showBoth(result) {
           section.scrollIntoView({block:'start'});
         });
         row.append(review);
+        const seal=element('button','Сверить веса и память');
+        seal.type='button';
+        seal.className='button button--text';
+        seal.addEventListener('click',()=>{
+          get('state-external').open=true;
+          get('state-pin').focus();
+        });
+        row.append(seal);
       }
     }
     rows.append(row);
@@ -1570,3 +1584,55 @@ get('lab-print').addEventListener('click', () => {
   window.print();
 });
 window.addEventListener('afterprint', () => document.body.classList.remove('lab-print'));
+
+
+function clearState(reset=false) {
+  const box=get('state-result');
+  box.hidden=true;
+  box.replaceChildren();
+  if(reset) get('state-form').reset();
+}
+get('state-form').addEventListener('input',()=>clearState());
+get('state-form').addEventListener('change',()=>clearState());
+get('state-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  auditRun('Сверяем подписи и состояние копии…', async()=>{
+    clearState();
+    const box=get('state-result');
+    try {
+      const file=get('state-seal').files[0];
+      if(!file || !file.size || file.size>4096 || !file.name.toLowerCase().endsWith('.esm'))
+        throw new Error('Выберите файл состояния .esm размером до 4 КБ.');
+      const record=await file.text();
+      const r=await request('audit-state',{
+        revision:auditRevision,pin:get('state-pin').value.trim(),inputs:get('state-xs').value,record
+      });
+      const match=r.status==='MATCH';
+      box.append(element('h3',match?'Состояние совпадает с эталоном':'Версия та же, состояние отличается'),
+        element('p','Копия '+r.record.copy+' · шагов обучения в журнале — '+r.record.steps+
+          '. Обе подписи проверены. Ответы копии — '+r.observation.predictions.join(', ')+'.'));
+      const facts=element('div','');
+      facts.className='state-facts';
+      for (const [part,title] of [['model','Веса и буферы'],['optimizer','Память оптимизатора'],['layout','Настройки и структура']]) {
+        const row=element('div','');
+        const diff=r.changed.includes(part);
+        row.dataset.changed=String(diff);
+        row.append(element('span',title),element('strong',diff?'Различие':'Совпадение'));
+        facts.append(row);
+      }
+      box.append(facts,element('p',match?'Совпали проверенные части модели. Удаление данных требует отдельной проверки.':
+        'Сначала проверьте источник копии. По расхождению нельзя установить, чьи данные использовались.'));
+      const save=element('button','Скачать результат сверки');
+      save.type='button';
+      save.className='button button--quiet';
+      save.addEventListener('click',()=>downloadReport(r,'EraSeMap-state.json'));
+      box.append(save);
+    } catch(error) {
+      box.append(element('h3','Состояние не подтверждено'),element('p',error.message));
+    } finally {
+      auditProgress.hidden=true;
+      box.hidden=false;
+      box.focus();
+    }
+  });
+});

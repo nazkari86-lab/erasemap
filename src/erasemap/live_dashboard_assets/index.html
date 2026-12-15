@@ -607,6 +607,23 @@
             <tbody id="adam-rows"></tbody>
           </table>
           <p id="adam-work"></p>
+          <section id="adam-rollback" aria-labelledby="rollback-title">
+            <h3 id="rollback-title">Можно ли исправить старую копию?</h3>
+            <label for="rollback-kind">Что вернулось из старой версии</label>
+            <select id="rollback-kind">
+              <option value="paired">Две пары значений Adam</option>
+              <option value="distant">Два значения в разных местах</option>
+              <option value="burst">Четыре значения подряд</option>
+              <option value="weight">Один вес</option>
+              <option value="step">Счётчик шагов</option>
+              <option value="moments">Вся память Adam</option>
+              <option value="entire">Вся старая модель</option>
+              <option value="clean">Без изменений</option>
+            </select>
+            <div id="rollback-facts" class="state-facts" aria-live="polite"></div>
+            <p id="rollback-note"></p>
+            <p class="field-help">Опыт на выбранном участнике. После переобучения без него мы сохранили подписанный эталон для проверки. В повреждённой копии ищем исправление по четырём контрольным суммам. Принимаем его только при совпадении SHA-256.</p>
+          </section>
           <div id="adam-limit">
             <h3>Насколько малую ошибку видно?</h3>
             <p class="field-help">Меняем одну ячейку памяти Adam и подбираем вторую так, чтобы ошибку было труднее обнаружить. У каждого способа две попытки на копиях сети.</p>
@@ -1191,6 +1208,21 @@
         </form>
         <p class="field-help">Для загрузки старой версии укажите управляющий API. Для уже запущенной версии достаточно URL предсказаний. Если обе модели возвращают классы, после подключения откройте «Сравнить классы двух версий».</p>
       </details>
+      <details id="state-external" class="audit-settings" hidden>
+        <summary>Сверить веса и память модели</summary>
+        <p>Проверьте, та ли копия запущена под этим именем. Нужна поддержка подписанных ответов в API модели. Веса и память остаются на сервере.</p>
+        <form id="state-form">
+          <div class="audit-grid">
+            <label>Код запуска от сервиса обучения<input id="state-pin" maxlength="97" required autocomplete="off" spellcheck="false" aria-describedby="state-help"></label>
+            <label>Подписанный эталон (.esm)<input id="state-seal" type="file" accept=".esm" required></label>
+          </div>
+          <label for="state-xs">Примеры для копии</label>
+          <textarea id="state-xs" rows="2" required maxlength="76000" placeholder="0,1&#10;1,0" spellcheck="false" aria-describedby="state-help"></textarea>
+          <p id="state-help" class="field-help">Получите код отдельно от файла. Подходит запись с отпечатками состояния. Введите от 1 до 16 числовых примеров, по одному на строку. На сервер копии уйдут только примеры и одноразовый код запроса.</p>
+          <button class="button button--primary" type="submit">Сверить состояние копии</button>
+        </form>
+        <section id="state-result" tabindex="-1" aria-live="polite" hidden></section>
+      </details>
       <details class="audit-settings" id="label-external" hidden>
         <summary>Сравнить классы двух версий</summary>
         <p>Укажите от одной до восьми пар примеров. В каждой паре рабочая модель должна выдавать разные классы. Подходят только числовые признаки, между которыми можно брать промежуточные значения.</p>
@@ -1229,7 +1261,7 @@
             <label id="gap-second-rows" hidden>Запуски второго режима<textarea id="gap-other" rows="5" maxlength="12000" spellcheck="false" placeholder="0, 1, 1&#10;0, 0, 1" aria-describedby="gap-sample-help"></textarea></label>
           </div>
           <div id="gap-trainer" hidden>
-            <label for="gap-pin">Код запуска от сервиса обучения · необязательно</label>
+            <label for="gap-pin">Код запуска для проверки числа шагов · необязательно</label>
             <input id="gap-pin" maxlength="97" autocomplete="off" spellcheck="false" aria-describedby="gap-pin-help">
             <p id="gap-pin-help" class="field-help">Для подписанного журнала укажите код, полученный отдельно. В первой группе должно быть два шага обучения, во второй — три. Файл потребуется, только если выводы различаются.</p>
           </div>

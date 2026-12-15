@@ -251,7 +251,19 @@ class AdamStudy:
 def run_adam(dataset: str, seed: int, owner: int) -> dict[str, Any]:
     # The margin experiment is optional for batch verification of the original protocol.
     from erasemap.adam_margin import measure
+    from erasemap.adam_rollback import replay
 
-    result, reference = AdamStudy(dataset, seed).run(owner)
+    study = AdamStudy(dataset, seed)
+    result, reference = study.run(owner)
+    shard = result["shard"] - 1
+    route = tuple(i for i in study.data.owners[shard::SHARDS] if i != owner)
+    result["rollback"] = replay(
+        reference,
+        study.original[shard],
+        study.data.parts[route[0], 1][:BATCH],
+        owner,
+        seed,
+        study.context(shard, route).encode(),
+    )
     result["sensitivity"] = [measure(reference, rho) for rho in (1e-5, 1e-4, 1e-3, 1e-2, 1e-1)]
     return result

@@ -1,0 +1,1382 @@
+{
+  "data": "547ffadf6a24dec10aa2f1d25aaa45ad832594cd02c06bbe9b40aaf7fda9e6fb",
+  "frontier": {
+    "1": {
+      "lost": {
+        "all": {
+          "ambiguous": 1925,
+          "clean": 25,
+          "clean_n": 5280,
+          "fault": 1897,
+          "fault_n": 5280,
+          "missing": 21,
+          "requested": 105
+        },
+        "digits_2": {
+          "ambiguous": 286,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 671,
+          "fault_n": 960,
+          "missing": 2,
+          "requested": 16
+        },
+        "digits_3": {
+          "ambiguous": 282,
+          "clean": 7,
+          "clean_n": 960,
+          "fault": 659,
+          "fault_n": 960,
+          "missing": 3,
+          "requested": 21
+        },
+        "hand_2": {
+          "ambiguous": 508,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 66,
+          "fault_n": 960,
+          "missing": 3,
+          "requested": 12
+        },
+        "hand_3": {
+          "ambiguous": 239,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 59,
+          "fault_n": 960,
+          "missing": 2,
+          "requested": 8
+        },
+        "speech_2": {
+          "ambiguous": 295,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 232,
+          "fault_n": 720,
+          "missing": 1,
+          "requested": 20
+        },
+        "speech_3": {
+          "ambiguous": 315,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 210,
+          "fault_n": 720,
+          "missing": 10,
+          "requested": 28
+        }
+      },
+      "random": {
+        "all": {
+          "ambiguous": 1987,
+          "clean": 25,
+          "clean_n": 5280,
+          "fault": 1857,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 105
+        },
+        "digits_2": {
+          "ambiguous": 297,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 667,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 23
+        },
+        "digits_3": {
+          "ambiguous": 299,
+          "clean": 7,
+          "clean_n": 960,
+          "fault": 646,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 19
+        },
+        "hand_2": {
+          "ambiguous": 511,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 64,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 20
+        },
+        "hand_3": {
+          "ambiguous": 243,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 56,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 17
+        },
+        "speech_2": {
+          "ambiguous": 311,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 226,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 9
+        },
+        "speech_3": {
+          "ambiguous": 326,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 198,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 17
+        }
+      },
+      "sorted": {
+        "all": {
+          "ambiguous": 1904,
+          "clean": 25,
+          "clean_n": 5280,
+          "fault": 1913,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 105
+        },
+        "digits_2": {
+          "ambiguous": 284,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 672,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 16
+        },
+        "digits_3": {
+          "ambiguous": 279,
+          "clean": 7,
+          "clean_n": 960,
+          "fault": 662,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 21
+        },
+        "hand_2": {
+          "ambiguous": 505,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 68,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 12
+        },
+        "hand_3": {
+          "ambiguous": 237,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 60,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 8
+        },
+        "speech_2": {
+          "ambiguous": 294,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 233,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 20
+        },
+        "speech_3": {
+          "ambiguous": 305,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 218,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 28
+        }
+      },
+      "split": {
+        "all": {
+          "ambiguous": 1904,
+          "clean": 26,
+          "clean_n": 5280,
+          "fault": 1893,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 105
+        },
+        "digits_2": {
+          "ambiguous": 288,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 671,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 12
+        },
+        "digits_3": {
+          "ambiguous": 287,
+          "clean": 8,
+          "clean_n": 960,
+          "fault": 653,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 13
+        },
+        "hand_2": {
+          "ambiguous": 491,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 66,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 26
+        },
+        "hand_3": {
+          "ambiguous": 231,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 65,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 14
+        },
+        "speech_2": {
+          "ambiguous": 300,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 233,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 14
+        },
+        "speech_3": {
+          "ambiguous": 307,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 205,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 26
+        }
+      }
+    },
+    "10": {
+      "lost": {
+        "all": {
+          "ambiguous": 1164,
+          "clean": 33,
+          "clean_n": 5280,
+          "fault": 2235,
+          "fault_n": 5280,
+          "missing": 211,
+          "requested": 1056
+        },
+        "digits_2": {
+          "ambiguous": 116,
+          "clean": 6,
+          "clean_n": 960,
+          "fault": 720,
+          "fault_n": 960,
+          "missing": 38,
+          "requested": 222
+        },
+        "digits_3": {
+          "ambiguous": 117,
+          "clean": 8,
+          "clean_n": 960,
+          "fault": 763,
+          "fault_n": 960,
+          "missing": 49,
+          "requested": 232
+        },
+        "hand_2": {
+          "ambiguous": 401,
+          "clean": 1,
+          "clean_n": 960,
+          "fault": 77,
+          "fault_n": 960,
+          "missing": 37,
+          "requested": 153
+        },
+        "hand_3": {
+          "ambiguous": 147,
+          "clean": 5,
+          "clean_n": 960,
+          "fault": 134,
+          "fault_n": 960,
+          "missing": 27,
+          "requested": 125
+        },
+        "speech_2": {
+          "ambiguous": 182,
+          "clean": 7,
+          "clean_n": 720,
+          "fault": 246,
+          "fault_n": 720,
+          "missing": 24,
+          "requested": 156
+        },
+        "speech_3": {
+          "ambiguous": 201,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 295,
+          "fault_n": 720,
+          "missing": 36,
+          "requested": 168
+        }
+      },
+      "random": {
+        "all": {
+          "ambiguous": 1810,
+          "clean": 27,
+          "clean_n": 5280,
+          "fault": 1927,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 1056
+        },
+        "digits_2": {
+          "ambiguous": 277,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 675,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 197
+        },
+        "digits_3": {
+          "ambiguous": 277,
+          "clean": 8,
+          "clean_n": 960,
+          "fault": 658,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 181
+        },
+        "hand_2": {
+          "ambiguous": 463,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 70,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 194
+        },
+        "hand_3": {
+          "ambiguous": 219,
+          "clean": 4,
+          "clean_n": 960,
+          "fault": 71,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 188
+        },
+        "speech_2": {
+          "ambiguous": 287,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 238,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 143
+        },
+        "speech_3": {
+          "ambiguous": 287,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 215,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 153
+        }
+      },
+      "sorted": {
+        "all": {
+          "ambiguous": 953,
+          "clean": 34,
+          "clean_n": 5280,
+          "fault": 2334,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 1056
+        },
+        "digits_2": {
+          "ambiguous": 78,
+          "clean": 6,
+          "clean_n": 960,
+          "fault": 729,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 222
+        },
+        "digits_3": {
+          "ambiguous": 68,
+          "clean": 8,
+          "clean_n": 960,
+          "fault": 799,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 232
+        },
+        "hand_2": {
+          "ambiguous": 364,
+          "clean": 1,
+          "clean_n": 960,
+          "fault": 84,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 153
+        },
+        "hand_3": {
+          "ambiguous": 120,
+          "clean": 5,
+          "clean_n": 960,
+          "fault": 155,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 125
+        },
+        "speech_2": {
+          "ambiguous": 158,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 249,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 156
+        },
+        "speech_3": {
+          "ambiguous": 165,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 318,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 168
+        }
+      },
+      "split": {
+        "all": {
+          "ambiguous": 953,
+          "clean": 43,
+          "clean_n": 5280,
+          "fault": 2205,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 1056
+        },
+        "digits_2": {
+          "ambiguous": 148,
+          "clean": 9,
+          "clean_n": 960,
+          "fault": 703,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 152
+        },
+        "digits_3": {
+          "ambiguous": 141,
+          "clean": 10,
+          "clean_n": 960,
+          "fault": 732,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 159
+        },
+        "hand_2": {
+          "ambiguous": 247,
+          "clean": 1,
+          "clean_n": 960,
+          "fault": 85,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 270
+        },
+        "hand_3": {
+          "ambiguous": 113,
+          "clean": 8,
+          "clean_n": 960,
+          "fault": 141,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 132
+        },
+        "speech_2": {
+          "ambiguous": 161,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 274,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 153
+        },
+        "speech_3": {
+          "ambiguous": 143,
+          "clean": 7,
+          "clean_n": 720,
+          "fault": 270,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 190
+        }
+      }
+    },
+    "100": {
+      "lost": {
+        "all": {
+          "ambiguous": 401,
+          "clean": 49,
+          "clean_n": 5280,
+          "fault": 2412,
+          "fault_n": 5280,
+          "missing": 401,
+          "requested": 2009
+        },
+        "digits_2": {
+          "ambiguous": 54,
+          "clean": 10,
+          "clean_n": 960,
+          "fault": 743,
+          "fault_n": 960,
+          "missing": 54,
+          "requested": 300
+        },
+        "digits_3": {
+          "ambiguous": 65,
+          "clean": 11,
+          "clean_n": 960,
+          "fault": 768,
+          "fault_n": 960,
+          "missing": 65,
+          "requested": 300
+        },
+        "hand_2": {
+          "ambiguous": 115,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 97,
+          "fault_n": 960,
+          "missing": 115,
+          "requested": 517
+        },
+        "hand_3": {
+          "ambiguous": 46,
+          "clean": 10,
+          "clean_n": 960,
+          "fault": 185,
+          "fault_n": 960,
+          "missing": 46,
+          "requested": 245
+        },
+        "speech_2": {
+          "ambiguous": 49,
+          "clean": 7,
+          "clean_n": 720,
+          "fault": 316,
+          "fault_n": 720,
+          "missing": 49,
+          "requested": 314
+        },
+        "speech_3": {
+          "ambiguous": 72,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 303,
+          "fault_n": 720,
+          "missing": 72,
+          "requested": 333
+        }
+      },
+      "random": {
+        "all": {
+          "ambiguous": 0,
+          "clean": 55,
+          "clean_n": 5280,
+          "fault": 2539,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 10560
+        },
+        "digits_2": {
+          "ambiguous": 0,
+          "clean": 11,
+          "clean_n": 960,
+          "fault": 755,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 1920
+        },
+        "digits_3": {
+          "ambiguous": 0,
+          "clean": 14,
+          "clean_n": 960,
+          "fault": 805,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 1920
+        },
+        "hand_2": {
+          "ambiguous": 0,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 106,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 1920
+        },
+        "hand_3": {
+          "ambiguous": 0,
+          "clean": 11,
+          "clean_n": 960,
+          "fault": 215,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 1920
+        },
+        "speech_2": {
+          "ambiguous": 0,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 330,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 1440
+        },
+        "speech_3": {
+          "ambiguous": 0,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 328,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 1440
+        }
+      },
+      "sorted": {
+        "all": {
+          "ambiguous": 0,
+          "clean": 55,
+          "clean_n": 5280,
+          "fault": 2539,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 2009
+        },
+        "digits_2": {
+          "ambiguous": 0,
+          "clean": 11,
+          "clean_n": 960,
+          "fault": 755,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 300
+        },
+        "digits_3": {
+          "ambiguous": 0,
+          "clean": 14,
+          "clean_n": 960,
+          "fault": 805,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 300
+        },
+        "hand_2": {
+          "ambiguous": 0,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 106,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 517
+        },
+        "hand_3": {
+          "ambiguous": 0,
+          "clean": 11,
+          "clean_n": 960,
+          "fault": 215,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 245
+        },
+        "speech_2": {
+          "ambiguous": 0,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 330,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 314
+        },
+        "speech_3": {
+          "ambiguous": 0,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 328,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 333
+        }
+      },
+      "split": {
+        "all": {
+          "ambiguous": 0,
+          "clean": 55,
+          "clean_n": 5280,
+          "fault": 2539,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 2009
+        },
+        "digits_2": {
+          "ambiguous": 0,
+          "clean": 11,
+          "clean_n": 960,
+          "fault": 755,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 300
+        },
+        "digits_3": {
+          "ambiguous": 0,
+          "clean": 14,
+          "clean_n": 960,
+          "fault": 805,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 300
+        },
+        "hand_2": {
+          "ambiguous": 0,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 106,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 517
+        },
+        "hand_3": {
+          "ambiguous": 0,
+          "clean": 11,
+          "clean_n": 960,
+          "fault": 215,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 245
+        },
+        "speech_2": {
+          "ambiguous": 0,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 330,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 314
+        },
+        "speech_3": {
+          "ambiguous": 0,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 328,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 333
+        }
+      }
+    },
+    "2": {
+      "lost": {
+        "all": {
+          "ambiguous": 1840,
+          "clean": 25,
+          "clean_n": 5280,
+          "fault": 1937,
+          "fault_n": 5280,
+          "missing": 42,
+          "requested": 211
+        },
+        "digits_2": {
+          "ambiguous": 264,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 677,
+          "fault_n": 960,
+          "missing": 5,
+          "requested": 41
+        },
+        "digits_3": {
+          "ambiguous": 263,
+          "clean": 7,
+          "clean_n": 960,
+          "fault": 673,
+          "fault_n": 960,
+          "missing": 10,
+          "requested": 47
+        },
+        "hand_2": {
+          "ambiguous": 496,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 67,
+          "fault_n": 960,
+          "missing": 6,
+          "requested": 27
+        },
+        "hand_3": {
+          "ambiguous": 234,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 62,
+          "fault_n": 960,
+          "missing": 4,
+          "requested": 15
+        },
+        "speech_2": {
+          "ambiguous": 285,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 235,
+          "fault_n": 720,
+          "missing": 4,
+          "requested": 33
+        },
+        "speech_3": {
+          "ambiguous": 298,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 223,
+          "fault_n": 720,
+          "missing": 13,
+          "requested": 48
+        }
+      },
+      "random": {
+        "all": {
+          "ambiguous": 1968,
+          "clean": 25,
+          "clean_n": 5280,
+          "fault": 1865,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 211
+        },
+        "digits_2": {
+          "ambiguous": 294,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 668,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 49
+        },
+        "digits_3": {
+          "ambiguous": 294,
+          "clean": 7,
+          "clean_n": 960,
+          "fault": 651,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 38
+        },
+        "hand_2": {
+          "ambiguous": 506,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 64,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 39
+        },
+        "hand_3": {
+          "ambiguous": 241,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 58,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 31
+        },
+        "speech_2": {
+          "ambiguous": 310,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 226,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 21
+        },
+        "speech_3": {
+          "ambiguous": 323,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 198,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 33
+        }
+      },
+      "sorted": {
+        "all": {
+          "ambiguous": 1798,
+          "clean": 26,
+          "clean_n": 5280,
+          "fault": 1962,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 211
+        },
+        "digits_2": {
+          "ambiguous": 259,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 678,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 41
+        },
+        "digits_3": {
+          "ambiguous": 253,
+          "clean": 7,
+          "clean_n": 960,
+          "fault": 682,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 47
+        },
+        "hand_2": {
+          "ambiguous": 490,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 70,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 27
+        },
+        "hand_3": {
+          "ambiguous": 230,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 63,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 15
+        },
+        "speech_2": {
+          "ambiguous": 281,
+          "clean": 7,
+          "clean_n": 720,
+          "fault": 236,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 33
+        },
+        "speech_3": {
+          "ambiguous": 285,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 233,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 48
+        }
+      },
+      "split": {
+        "all": {
+          "ambiguous": 1798,
+          "clean": 27,
+          "clean_n": 5280,
+          "fault": 1937,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 211
+        },
+        "digits_2": {
+          "ambiguous": 276,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 675,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 24
+        },
+        "digits_3": {
+          "ambiguous": 274,
+          "clean": 8,
+          "clean_n": 960,
+          "fault": 660,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 26
+        },
+        "hand_2": {
+          "ambiguous": 462,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 71,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 55
+        },
+        "hand_3": {
+          "ambiguous": 217,
+          "clean": 4,
+          "clean_n": 960,
+          "fault": 73,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 28
+        },
+        "speech_2": {
+          "ambiguous": 286,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 239,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 28
+        },
+        "speech_3": {
+          "ambiguous": 283,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 219,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 50
+        }
+      }
+    },
+    "5": {
+      "lost": {
+        "all": {
+          "ambiguous": 1586,
+          "clean": 27,
+          "clean_n": 5280,
+          "fault": 2048,
+          "fault_n": 5280,
+          "missing": 105,
+          "requested": 528
+        },
+        "digits_2": {
+          "ambiguous": 204,
+          "clean": 4,
+          "clean_n": 960,
+          "fault": 695,
+          "fault_n": 960,
+          "missing": 18,
+          "requested": 114
+        },
+        "digits_3": {
+          "ambiguous": 207,
+          "clean": 7,
+          "clean_n": 960,
+          "fault": 710,
+          "fault_n": 960,
+          "missing": 25,
+          "requested": 118
+        },
+        "hand_2": {
+          "ambiguous": 474,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 73,
+          "fault_n": 960,
+          "missing": 16,
+          "requested": 59
+        },
+        "hand_3": {
+          "ambiguous": 219,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 71,
+          "fault_n": 960,
+          "missing": 7,
+          "requested": 33
+        },
+        "speech_2": {
+          "ambiguous": 234,
+          "clean": 7,
+          "clean_n": 720,
+          "fault": 241,
+          "fault_n": 720,
+          "missing": 13,
+          "requested": 93
+        },
+        "speech_3": {
+          "ambiguous": 248,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 258,
+          "fault_n": 720,
+          "missing": 26,
+          "requested": 111
+        }
+      },
+      "random": {
+        "all": {
+          "ambiguous": 1911,
+          "clean": 26,
+          "clean_n": 5280,
+          "fault": 1890,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 528
+        },
+        "digits_2": {
+          "ambiguous": 289,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 670,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 110
+        },
+        "digits_3": {
+          "ambiguous": 287,
+          "clean": 8,
+          "clean_n": 960,
+          "fault": 653,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 90
+        },
+        "hand_2": {
+          "ambiguous": 494,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 66,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 95
+        },
+        "hand_3": {
+          "ambiguous": 233,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 64,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 79
+        },
+        "speech_2": {
+          "ambiguous": 301,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 232,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 72
+        },
+        "speech_3": {
+          "ambiguous": 307,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 205,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 82
+        }
+      },
+      "sorted": {
+        "all": {
+          "ambiguous": 1481,
+          "clean": 28,
+          "clean_n": 5280,
+          "fault": 2095,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 528
+        },
+        "digits_2": {
+          "ambiguous": 186,
+          "clean": 4,
+          "clean_n": 960,
+          "fault": 697,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 114
+        },
+        "digits_3": {
+          "ambiguous": 182,
+          "clean": 7,
+          "clean_n": 960,
+          "fault": 731,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 118
+        },
+        "hand_2": {
+          "ambiguous": 458,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 78,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 59
+        },
+        "hand_3": {
+          "ambiguous": 212,
+          "clean": 3,
+          "clean_n": 960,
+          "fault": 73,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 33
+        },
+        "speech_2": {
+          "ambiguous": 221,
+          "clean": 8,
+          "clean_n": 720,
+          "fault": 243,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 93
+        },
+        "speech_3": {
+          "ambiguous": 222,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 273,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 111
+        }
+      },
+      "split": {
+        "all": {
+          "ambiguous": 1481,
+          "clean": 30,
+          "clean_n": 5280,
+          "fault": 2050,
+          "fault_n": 5280,
+          "missing": 0,
+          "requested": 528
+        },
+        "digits_2": {
+          "ambiguous": 228,
+          "clean": 4,
+          "clean_n": 960,
+          "fault": 686,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 72
+        },
+        "digits_3": {
+          "ambiguous": 218,
+          "clean": 9,
+          "clean_n": 960,
+          "fault": 694,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 82
+        },
+        "hand_2": {
+          "ambiguous": 382,
+          "clean": 0,
+          "clean_n": 960,
+          "fault": 77,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 135
+        },
+        "hand_3": {
+          "ambiguous": 182,
+          "clean": 4,
+          "clean_n": 960,
+          "fault": 97,
+          "fault_n": 960,
+          "missing": 0,
+          "requested": 63
+        },
+        "speech_2": {
+          "ambiguous": 237,
+          "clean": 7,
+          "clean_n": 720,
+          "fault": 257,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 77
+        },
+        "speech_3": {
+          "ambiguous": 234,
+          "clean": 6,
+          "clean_n": 720,
+          "fault": 239,
+          "fault_n": 720,
+          "missing": 0,
+          "requested": 99
+        }
+      }
+    }
+  },
+  "none": {
+    "all": {
+      "ambiguous": 2009,
+      "clean": 24,
+      "clean_n": 5280,
+      "fault": 1852,
+      "fault_n": 5280,
+      "missing": 0,
+      "requested": 0
+    },
+    "digits_2": {
+      "ambiguous": 300,
+      "clean": 3,
+      "clean_n": 960,
+      "fault": 666,
+      "fault_n": 960,
+      "missing": 0,
+      "requested": 0
+    },
+    "digits_3": {
+      "ambiguous": 300,
+      "clean": 7,
+      "clean_n": 960,
+      "fault": 645,
+      "fault_n": 960,
+      "missing": 0,
+      "requested": 0
+    },
+    "hand_2": {
+      "ambiguous": 517,
+      "clean": 0,
+      "clean_n": 960,
+      "fault": 64,
+      "fault_n": 960,
+      "missing": 0,
+      "requested": 0
+    },
+    "hand_3": {
+      "ambiguous": 245,
+      "clean": 3,
+      "clean_n": 960,
+      "fault": 55,
+      "fault_n": 960,
+      "missing": 0,
+      "requested": 0
+    },
+    "speech_2": {
+      "ambiguous": 314,
+      "clean": 5,
+      "clean_n": 720,
+      "fault": 225,
+      "fault_n": 720,
+      "missing": 0,
+      "requested": 0
+    },
+    "speech_3": {
+      "ambiguous": 333,
+      "clean": 6,
+      "clean_n": 720,
+      "fault": 197,
+      "fault_n": 720,
+      "missing": 0,
+      "requested": 0
+    }
+  },
+  "primary": false,
+  "protocol": "cd6fee316f956d5763b74b7e2801783cbf39f1fd39e9019275ac9a7585e39b4e"
+}

@@ -15,6 +15,14 @@ BASELINE = "Результаты_12_испытаний.json"
 KIT_MANIFEST = "Манифест_проверки_хранилищ.json"
 VERSION = "Версия_проверки.txt"
 REQUIRED = {
+    "docs/STEP_BUDGET_RU.md",
+    "scripts/verify_selective_budget.py",
+    "scripts/verify_step_record.py",
+    "scripts/try_step_record.py",
+    "experiments/run_step_budget.py",
+    "benchmark/step-budget-v1.txt",
+    "benchmark/step-budget-v1.json.gz",
+    "benchmark/results/step-budget-v1.json",
     "docs/RANK_RU.md",
     "scripts/generate_rank.py",
     "scripts/verify_rank_oracle.py",

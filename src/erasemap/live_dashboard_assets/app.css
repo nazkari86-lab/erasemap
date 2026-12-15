@@ -960,3 +960,28 @@ dialog input {
   .rank-grid > span { display:flex; flex-direction:column; }
   .rank-study button { width:100%; }
 }
+
+#restore-steps { scroll-margin:1.2rem; margin:1.1rem 0; padding-block:1.1rem;
+  border-block:1px solid var(--line); }
+#restore-steps h3, .step-note h4 { margin:0; }
+#guide-list { list-style:none; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:.6rem; margin:.9rem 0; }
+#guide-list button { display:grid; width:100%; height:100%; text-align:left; border:1px solid var(--line);
+  border-radius:.55rem; padding:.8rem; gap:.25rem; background:var(--white); color:var(--forest); font:inherit; cursor:pointer; }
+#guide-list button:disabled { cursor:default; color:var(--muted); }
+#guide-list span { font-size:.92rem; }
+#guide-list [data-state=next] { background:var(--forest); color:white; }
+#guide-list [data-state=done] { border-color:var(--accent); color:var(--accent); }
+#guide-note { font-weight:650; }
+#gap-trainer, .step-note, #rank-reviewed { margin:1rem 0; border-left:3px solid var(--accent);
+  padding:.4rem .9rem; overflow-wrap:anywhere; }
+#gap-trainer input, .step-note input { display:block; box-sizing:border-box; width:100%; max-width:100%;
+  min-width:0; border:1px solid var(--control); border-radius:.4rem; margin:.5rem 0; padding:.5rem; }
+#gap-trainer label, .step-note label { display:block; font-weight:650; margin-top:.65rem; }
+.step-note button { margin-top:.65rem; }
+@media(max-width:760px) {
+  #guide-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #guide-list button { padding:.65rem; overflow-wrap:anywhere; }
+  #restore-steps .section-heading { align-items:flex-start; flex-wrap:wrap; }
+  #restore-steps h3 { overflow-wrap:anywhere; }
+}

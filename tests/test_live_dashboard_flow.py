@@ -574,3 +574,35 @@ def test_partial_log_and_gap_endpoints(monkeypatch, source):
         assert a["schema"] == "erasemap.live-rank.v1" and len(a["calibration"][0]) == 20
         dual = dict(args, scope="modes", alternatives="0,0\n"*20 + "|\n"+"1,1\n"*20)
         assert api("audit-gap", **dual)["status"] == "INCONCLUSIVE"
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+        from erasemap.step_record import StepRecord
+
+        event = StepRecord(Ed25519PrivateKey.generate())
+        event._ready, event._completed = True, 2
+        record = event.seal("copy").decode()
+        signed = dict(dual, pin=event.pin)
+        forbidden = {"Origin": "https://invalid.example"}
+        api("audit-recorded", 403, headers=forbidden, **signed)
+        api("audit-recorded", 409, **dict(signed, pin="bad"))
+        api("audit-recorded", 409, **dict(signed, scope="sample"))
+        revision = options["revision"]
+        first = api("audit-recorded", **signed)["challenge"]
+        assert first
+        request = dict(challenge=first, revision=revision, record=record)
+        api("audit-review", 403, headers=forbidden, **request)
+        assert api("audit-review", **request)["status"] == "UNUSUAL"
+        api("audit-review", 409, **request)
+        second = api("audit-recorded", **signed)["challenge"]
+        assert second != first
+        api("audit-review", 409, **request)
+        request["challenge"] = second
+        api("audit-review", 409, **dict(request, record="{}"))
+        api("audit-review", 409, **request)
+        request["challenge"] = api("audit-recorded", **signed)["challenge"]
+        api("audit-review", 409, **dict(request, revision="expired"))
+        request["challenge"] = api("audit-recorded", **signed)["challenge"]
+        api("audit-gap", **dual)
+        api("audit-review", 409, **request)
+        same = dict(signed, alternatives="0,0\n"*20 + "|\n" + "0,0\n"*20)
+        assert not api("audit-recorded", **same)["challenge"]

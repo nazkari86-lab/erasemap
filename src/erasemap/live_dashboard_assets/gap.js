@@ -143,6 +143,8 @@
     const two=scope.value==='modes';
     el('sample-box').hidden=!sample();
     el('second-rows').hidden=!two;
+    el('trainer').hidden=!two;
+    el('pin').value='';
     el('path-label').textContent=two?'Первый режим':sample()?'Контрольные запуски':'Другие допустимые ответы';
     el('path-help').textContent=sample()?
       'Введите по одному классу от 0 до 9 на каждый пример в том же порядке, через запятую. Одинаковые ответы разных запусков сохраняйте.':classicPathHelp;
@@ -210,6 +212,8 @@
   let saved=null;
   function clearStudy() {
     saved=null;
+    get('rank-log').setAttribute('aria-expanded','false');
+    get('rank-reviewed').hidden=true;
     out.hidden=true;
     out.querySelector('details').open=false;
   }
@@ -278,6 +282,87 @@
   get('rank-save').addEventListener('click',()=>{
     if(saved&&!out.hidden)downloadReport(saved,'EraSeMap-modes.json');
   });
+  get('rank-log').addEventListener('click',()=>{
+    if (!saved || out.hidden) return;
+    const block=get('rank-reviewed');
+    block.hidden=!block.hidden;
+    get('rank-log').setAttribute('aria-expanded',String(!block.hidden));
+    if(block.hidden) return;
+    const changed=saved.trials.filter((t,i)=>t.ranks[i%2].status!==t.status);
+    const total=saved.trials.filter(t=>t.ranks[0].status!==t.ranks[1].status).length;
+    block.replaceChildren(element('h4','Нужно записей журнала — '+total+' из 4'),
+      element('p','В этом опыте число шагов известно заранее. При одинаковых выводах запись можно не запрашивать.'));
+    for (const t of changed) {
+      const i=saved.trials.indexOf(t);
+      const msg=i<2?'Возникла ложная тревога':'Обнаружен пропущенный сбой';
+      block.append(element('p',msg+' · '+(i%2+2)+' шага · '+ranksText(t.ranks[i%2])+'.'));
+    }
+    if (!changed.length) block.append(element('p','Уточнение не изменило выводы.'));
+    block.focus();
+  });
+
+  function recordForm(response) {
+    const box=element('section','');
+    box.className='step-note';
+    box.tabIndex=-1;
+    external.append(box);
+    if (!response.challenge) {
+      box.append(element('strong','Выводы совпали. Запись журнала не требуется.'));
+      return;
+    }
+    external.prepend(box);
+    external.querySelector('h3').textContent='Исходный вывод · сигнал не подтверждён';
+    box.append(element('h4','Один режим даёт сигнал, другой нет'),
+      element('p','Без записи остаётся исходный вывод. Уточните число шагов по подписанному файлу от сервиса обучения.'));
+    const label=element('label','Запись этого запуска (.esm)');
+    const file=element('input','');
+    file.id='gap-file';
+    file.type='file';
+    file.accept='.esm';
+    label.append(file);
+    const apply=element('button','Сверить с журналом');
+    apply.id='gap-apply';
+    apply.type='button';
+    apply.className='button button--primary';
+    const error=element('p','');
+    error.setAttribute('role','alert');
+    box.append(label,apply,error);
+    const revision=auditRevision;
+    apply.addEventListener('click',()=>{
+      const item=file.files[0];
+      if(!item || !item.size || item.size>4096 || !/\.esm$/i.test(item.name)) {
+        error.textContent='Выберите файл .esm размером до 4 КБ.';
+        file.focus();
+        return;
+      }
+      auditRun('Проверяем подпись журнала…',async()=>{
+        try {
+          const record=await item.text();
+          const verified=await request('audit-review',{revision,record,challenge:response.challenge});
+          const alert=verified.status==='UNUSUAL';
+          const initial=external.querySelector('h3');
+          initial.textContent='До проверки журнала · сигнал не подтверждён';
+          external.prepend(box);
+          box.replaceChildren(element('h3',alert?'С учётом журнала есть сигнал':'Журнал объясняет различие'),
+            element('p','Подпись проверена. Число шагов — '+verified.record.steps+
+              '. В этом режиме результат — '+ranksText(verified.selected)+'.'),
+            element('p',alert?'Проверьте состояние оптимизатора и данные обучения. Причина сигнала пока неизвестна.':
+              'По этим ответам отклонение не выявлено. Это не доказывает удаление данных.'));
+          const save=element('button','Скачать результат с записью');
+          save.className='button button--quiet';
+          save.type='button';
+          save.addEventListener('click',()=>downloadReport(verified,'EraSeMap-reviewed.json'));
+          box.append(save);
+        } catch (err) {
+          box.replaceChildren(element('strong','Журнал не подтверждён'),element('p',err.message));
+        } finally {
+          auditProgress.hidden=true;
+          box.focus();
+        }
+      });
+    });
+  }
+
   live.addEventListener('submit',event=>{
     event.preventDefault();
     const inputs = el('inputs').value.split(/\r?\n/).filter(s=>s.trim());
@@ -298,10 +383,13 @@
     auditRun('Сверяем копию с допустимыми вариантами…',async ()=>{
       hide();
       try {
-        const r = await request('audit-gap',{
+        const pin=scope.value==='modes'?el('pin').value.trim():'';
+        const response=await request(pin?'audit-recorded':'audit-gap',{
+          ...(pin?{pin}:{}),
           revision:auditRevision, inputs:el('inputs').value, alternatives:groups.join('|'),
           errors:el('errors').value, scope:el('live-scope').value
         });
+        const r=pin?response.before:response;
         if (r.schema==='erasemap.live-rank.v1') showLive(r);
         else {
         external.append(element('h3',title[r.status]),element('p',describe(r)),
@@ -321,7 +409,9 @@
         save.type = 'button';
         save.className = 'button button--quiet';
         save.addEventListener('click',()=>downloadReport(r,'EraSeMap-variants.json'));
+        if (pin) save.textContent='Скачать исходное сравнение';
         external.append(save);
+        if(pin) recordForm(response);
       } catch (err) {
         external.append(element('p',err.message));
       } finally {

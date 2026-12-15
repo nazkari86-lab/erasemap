@@ -11,6 +11,7 @@ recovery controls, and checks their effect under a declared scope.
 
 ## Deletion, snapshot replay and future training
 
+The **Восстановить обе копии** guide takes you through four setup steps.
 For your own services, use **Qdrant** and **Своя модель** in the dashboard, save two
 tests for one ID and select **Восстановить обе копии и проверить**. The panel sends a
 snapshot to a new collection and asks a compatible model API to create an isolated
@@ -24,6 +25,15 @@ a numeric CSV. [Reproduce the model and archive study](docs/PAIR_RECOVERY_RU.md)
 including its failed worst-case hypothesis. Only the isolated reconstruction
 stage counts rereads. The reference and archive construction use original inputs.
 This experiment does not modify the table, Qdrant, or a deployed model.
+
+**Selective training records (dev42).** After joint recovery, choose **Проверить историю
+обучения**. An optional trainer pin enables a signed two/three-step check on disagreement.
+A [trainer adapter, trust assumptions and reproduction guide](docs/STEP_BUDGET_RU.md)
+are included. Run `python -m experiments.run_step_budget --check benchmark/results/step-budget-v1.json`
+and `python -m scripts.verify_selective_budget --self-test`. The internal replay reproduced
+all full-information decisions by requesting 2,009 of 10,560 event records. At a 5% budget
+the sorted policy detected 243 more faults with four additional clean alarms relative to
+no access. The primary criterion failed. These are dependent trials on familiar corpora.
 
 **When a training record is missing (dev41).** Under **Машинное забывание →
 Пробел в журнале**, compare an extra permitted update with restored Adam moments.

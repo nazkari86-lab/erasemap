@@ -854,6 +854,7 @@ async function auditRun(message, operation) {
     auditSubject.readOnly = false;
     for (const field of editable) field.disabled = false;
     updateAuditTestCount();
+    updateGuide();
     renderCase();
   }
 }
@@ -865,6 +866,68 @@ function showAuditResult(report) {
   panel.hidden = false;
   panel.focus();
   auditProgress.hidden = true;
+}
+
+const guide = get('restore-steps');
+function updateGuide() {
+  if (guide.hidden) return;
+  const id = auditSubject.value.trim();
+  const steps = [
+    ['Qdrant', !get('audit-restore-qdrant-box').hidden, 'Подключите рабочую коллекцию.', 'qdrant-settings'],
+    ['Модель', !get('audit-restore-model-box').hidden, 'Укажите URL предсказаний и API восстановления.', 'model-settings'],
+    ['ID и тесты', Boolean(id && savedTestsFor===id), 'Введите ID, добавьте пример и контроль.', 'audit-model-tests'],
+    ['Копии', Boolean(get('audit-snapshot').files.length && get('audit-checkpoint').value.trim()),
+      'Выберите .snapshot и укажите ID версии.', 'audit-snapshot']
+  ];
+  if(!steps[1][1]) steps[2][1]=false;
+  if(!steps[0][1]||!steps[1][1]||!steps[2][1]) steps[3][1]=false;
+  const first = steps.findIndex(item=>!item[1]);
+  const note = get('guide-note');
+  note.textContent = first===-1?'Всё заполнено. Проверьте ID и запустите восстановление ниже.':steps[first][2];
+  const list = get('guide-list');
+  if (!list.children.length) {
+    steps.forEach(([title,,,target],i)=>{
+      const li = element('li','');
+      const button = element('button','');
+      button.type='button';
+      button.append(element('b',(i+1)+' · '+title),element('span',''));
+      button.addEventListener('click',()=>{
+        if(i<2) return get(i?'go-model':'go-qdrant').click();
+        if(i===2) {
+          if (!auditSubject.value.trim() || !validAuditSubject()) {
+            get(target).open=true;
+            return auditSubject.focus();
+          }
+          get(target).open=true;
+          return get(target).querySelector('select').focus();
+        }
+        if (!get('audit-snapshot').files.length) return get(target).focus();
+        if (!get('audit-checkpoint').value.trim()) return get('audit-checkpoint').focus();
+        get('audit-restore-both').focus();
+      });
+      li.append(button);
+      list.append(li);
+    });
+  }
+  steps.forEach(([,done],i)=>{
+    const btn=list.children[i].firstChild;
+    btn.disabled=i===2?get('audit-model-tests').hidden:i===3?!steps[0][1]||!steps[1][1]||!steps[2][1]:false;
+    btn.dataset.state=done?'done':first===i?'next':'pending';
+    btn.lastChild.textContent=done?'Готово':first===i?'Заполнить':'Далее';
+  });
+}
+get('go-both').addEventListener('click',()=>{
+  guide.hidden=false;
+  updateGuide();
+  guide.focus({preventScroll:true});
+  guide.scrollIntoView({block:'start'});
+});
+get('guide-hide').addEventListener('click',()=>{
+  guide.hidden=true;
+  get('go-both').focus();
+});
+for (const event of ['input','change']) {
+  get('external-audit').addEventListener(event,()=>queueMicrotask(updateGuide));
 }
 
 function updateBothActions() {
@@ -906,6 +969,7 @@ function applyAuditOptions(options) {
   get('audit-restore-model-box').hidden = modelEdited || !options.restore_model;
   updateBothActions();
   auditForm.hidden = !description.length;
+  updateGuide();
   renderCase();
 }
 
@@ -951,8 +1015,12 @@ for (const kind of ['qdrant', 'model']) {
       get(`${kind}-settings`).open = false;
       auditProgress.textContent = kind === 'qdrant' ? 'Рабочая коллекция подключена.' :
         'Настройки сохранены. Введите ID и сохраните тесты модели.';
-      auditSubject.focus();
-      auditSubject.select();
+      if (!guide.hidden && (!options.restore_model || !options.qdrant.length)) {
+        guide.focus();
+      } else {
+        auditSubject.focus();
+        auditSubject.select();
+      }
     });
   });
 }
@@ -1034,6 +1102,7 @@ get('audit-probe-form').addEventListener('submit', event => {
     clearAuditKind('model');
     auditProgress.textContent = 'Тесты модели сохранены для этого ID.';
     get('audit-model-tests').open = false;
+    if (!guide.hidden) guide.focus();
   });
 });
 
@@ -1165,6 +1234,18 @@ function showBoth(result) {
       link.className = 'button button--text';
       link.addEventListener('click', () => panel.focus());
       row.append(link);
+      if (kind==='model' && !get('gap-external').hidden) {
+        const review = element('button', 'Проверить историю обучения');
+        review.type='button';
+        review.className='button button--text';
+        review.addEventListener('click',()=>{
+          const section=get('gap-external');
+          section.open=true;
+          section.querySelector('summary').focus({preventScroll:true});
+          section.scrollIntoView({block:'start'});
+        });
+        row.append(review);
+      }
     }
     rows.append(row);
   }

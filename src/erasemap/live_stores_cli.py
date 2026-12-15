@@ -168,6 +168,8 @@ def _serve(
             (*QDRANT_FIELDS, "vectors", "fields"),
             external.connect_qdrant,
         ),
+        "/api/audit-recorded": ((*live_gap.FIELDS, "pin"), external.recorded_gap),
+        "/api/audit-review": (("revision", "challenge", "record"), external.review_record),
         "/api/audit-gap": (live_gap.FIELDS, external.gap),
         "/api/audit-labels": (LABEL_FIELDS, external.label_pairs),
         "/api/audit-neighbours": (LABEL_FIELDS, external.neighbours),

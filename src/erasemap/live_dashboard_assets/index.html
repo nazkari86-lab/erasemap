@@ -34,6 +34,7 @@
       <p id="intro-text">Найдите записи в подключённых таблицах и ключах.</p>
     </div>
     <nav id="quick-checks" aria-label="Перейти к проверке" hidden>
+      <button type="button" class="button button--primary" id="go-both" aria-controls="restore-steps">Восстановить обе копии</button>
       <button type="button" class="button button--quiet" id="go-qdrant" aria-controls="qdrant-settings">Qdrant</button>
       <button type="button" class="button button--quiet" id="go-model" aria-controls="model-settings">Своя модель</button>
       <button type="button" class="button button--quiet" id="go-rehearsal" aria-controls="qdrant-lab" hidden>Опыт с Qdrant</button>
@@ -396,6 +397,8 @@
             <h3 id="rank-title"></h3>
             <p id="rank-context-note"></p>
             <div id="rank-rows"></div>
+            <button type="button" id="rank-log" class="button button--quiet" aria-controls="rank-reviewed" aria-expanded="false">Если известно число шагов</button>
+            <div id="rank-reviewed" tabindex="-1" hidden></div>
             <p class="field-help">В каждой группе 20 запусков без исключённых данных. Учитываем одну возможную ошибку в ответах копии. Числа — сколько из 21 версии отклоняются не меньше проверяемой, включая её саму. Сигнал возникает, только если в обеих группах это одна версия.</p>
             <details><summary>Посмотреть ответы и расчёт</summary><div id="rank-data"></div></details>
             <button type="button" class="button button--quiet" id="rank-save">Скачать расчёт</button>
@@ -1143,6 +1146,15 @@
     <section id="external-audit" class="rehearsal" aria-labelledby="audit-title">
       <h2 id="audit-title">Проверка Qdrant и своей модели</h2>
       <p>Подключите сервис или выберите два файла ONNX. Старая версия загрузится отдельно от рабочей.</p>
+      <section id="restore-steps" aria-labelledby="restore-guide" tabindex="-1" hidden>
+        <div class="section-heading">
+          <h3 id="restore-guide">Совместное восстановление</h3>
+          <button class="button button--text" type="button" id="guide-hide">Свернуть шаги</button>
+        </div>
+        <p>Проверьте систему после удаления. Снимок и старая модель откроются отдельно и останутся на ваших серверах.</p>
+        <ol id="guide-list"></ol>
+        <p id="guide-note" role="status"></p>
+      </section>
       <p id="audit-config-note" role="status">Подключите рабочую коллекцию или модель.</p>
       <details class="audit-settings" id="qdrant-settings">
         <summary>Подключить Qdrant</summary>
@@ -1215,6 +1227,11 @@
               <option value="1">Одну</option><option value="0">Ни одной</option>
             </select></label>
             <label id="gap-second-rows" hidden>Запуски второго режима<textarea id="gap-other" rows="5" maxlength="12000" spellcheck="false" placeholder="0, 1, 1&#10;0, 0, 1" aria-describedby="gap-sample-help"></textarea></label>
+          </div>
+          <div id="gap-trainer" hidden>
+            <label for="gap-pin">Код запуска от сервиса обучения · необязательно</label>
+            <input id="gap-pin" maxlength="97" autocomplete="off" spellcheck="false" aria-describedby="gap-pin-help">
+            <p id="gap-pin-help" class="field-help">Для подписанного журнала укажите код, полученный отдельно. В первой группе должно быть два шага обучения, во второй — три. Файл потребуется, только если выводы различаются.</p>
           </div>
           <div id="gap-sample-box" hidden>
             <p class="field-help" id="gap-sample-help">Вставьте ответы из CSV без заголовка. Каждая строка — отдельный запуск без удалённых данных. Нужно от 19 запусков на режим и до 255 в сумме. Рабочую версию показываем отдельно.</p>

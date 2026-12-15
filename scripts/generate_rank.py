@@ -17,6 +17,7 @@ gap = hand.gap
 digits = hand.digits
 ROOT = digits.ROOT
 LOCK = "b71bd3db27ab3b85260965bbe70d291b92b07580486b643b6cf89d56f4e3f18e"
+BUDGET = "cd6fee316f956d5763b74b7e2801783cbf39f1fd39e9019275ac9a7585e39b4e"
 SEEDS = (2411, 2423, 2441)
 MODES = "6b3aed6e979639208733d27037e5512f98fbdc3516633bbeb239c50519f13df0"
 
@@ -136,9 +137,16 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--modes", action="store_true")
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument("--budget", action="store_true")
+    variant.add_argument("--modes", action="store_true")
     args = parser.parse_args()
-    if args.modes and sha256((ROOT / "rank-modes-v1.txt").read_bytes()).hexdigest() != MODES:
+    if args.budget and sha256((ROOT / "step-budget-v1.txt").read_bytes()).hexdigest() != BUDGET:
+        raise ValueError("Budget plan changed")
+    modes = args.modes or args.budget
+    seeds = (2521, 2531, 2539) if args.budget else (2459, 2473, 2503) if modes else SEEDS
+    protocol = BUDGET if args.budget else MODES if modes else LOCK
+    if modes and sha256((ROOT / "rank-modes-v1.txt").read_bytes()).hexdigest() != MODES:
         raise ValueError("Modes study plan changed")
     if args.output.exists() or sha256((ROOT / "rank-v1.txt").read_bytes()).hexdigest() != LOCK:
         raise ValueError("Need new file and frozen plan")
@@ -151,9 +159,9 @@ if __name__ == "__main__":
     bank = []
     for key in ("hand", "digits", "speech"):
         data = splits(key)
-        for seed in (2459, 2473, 2503) if args.modes else SEEDS:
-            bank.extend(cases(key, *data, seed, args.modes))
-    payload = dict(rows=bank, torch="2.12.0", protocol=MODES if args.modes else LOCK)
+        for seed in seeds:
+            bank.extend(cases(key, *data, seed, modes))
+    payload = dict(rows=bank, torch="2.12.0", protocol=protocol)
     raw = json.dumps(payload, separators=(",", ":")).encode()
     print("rows", len(bank), "raw", sha256(raw).hexdigest())
     with args.output.open("xb") as f:

@@ -1,0 +1,182 @@
+[
+  {
+    "after": {
+      "hash": "067c137a497670022b730801691ddcf41c99a4ae2a5dba76792143aad5ec1a6c",
+      "top": [
+        2415,
+        96,
+        2828,
+        3516,
+        3378
+      ]
+    },
+    "before": {
+      "hash": "20f8547f05632b11939319ed1b584e186d886c3855777896bf0968be963716c2",
+      "top": [
+        3346,
+        2415,
+        820,
+        96,
+        2828
+      ]
+    },
+    "changed": 185,
+    "context": 116,
+    "live_unchanged": true,
+    "owner": 1,
+    "partial": {
+      "hash": "970ea21f736e1fddad540756ffb2f27dae8b801d0e2880aabcba2b9fead85401",
+      "top": [
+        2415,
+        96,
+        2828,
+        3378,
+        3176
+      ]
+    },
+    "repaired": {
+      "hash": "067c137a497670022b730801691ddcf41c99a4ae2a5dba76792143aad5ec1a6c",
+      "top": [
+        2415,
+        96,
+        2828,
+        3516,
+        3378
+      ]
+    },
+    "returned": {
+      "hash": "20f8547f05632b11939319ed1b584e186d886c3855777896bf0968be963716c2",
+      "top": [
+        3346,
+        2415,
+        820,
+        96,
+        2828
+      ]
+    },
+    "source": "retail",
+    "stale": [
+      3516
+    ]
+  },
+  {
+    "after": {
+      "hash": "17889c770117e610ac3662cf22cb7ae877cd3502ee4cc27316435d613e42e5e6",
+      "top": [
+        4081,
+        2414,
+        3346,
+        2866,
+        1624
+      ]
+    },
+    "before": {
+      "hash": "20f8547f05632b11939319ed1b584e186d886c3855777896bf0968be963716c2",
+      "top": [
+        4081,
+        2414,
+        3346,
+        1624,
+        2866
+      ]
+    },
+    "changed": 20,
+    "context": 2272,
+    "live_unchanged": true,
+    "owner": 317,
+    "partial": {
+      "hash": "40bfaabd90eb296e25686f4684a275fd2886e03d1c6b009a23c11b4243793df8",
+      "top": [
+        4081,
+        2414,
+        3346,
+        2866,
+        1624
+      ]
+    },
+    "repaired": {
+      "hash": "17889c770117e610ac3662cf22cb7ae877cd3502ee4cc27316435d613e42e5e6",
+      "top": [
+        4081,
+        2414,
+        3346,
+        2866,
+        1624
+      ]
+    },
+    "returned": {
+      "hash": "20f8547f05632b11939319ed1b584e186d886c3855777896bf0968be963716c2",
+      "top": [
+        4081,
+        2414,
+        3346,
+        1624,
+        2866
+      ]
+    },
+    "source": "retail",
+    "stale": [
+      277
+    ]
+  },
+  {
+    "after": {
+      "hash": "d9e8c6c9319865bbfb63bf34c4613ef9058ea80d76832110ea181629ffcfa184",
+      "top": [
+        1638,
+        3565,
+        2107,
+        1973,
+        927
+      ]
+    },
+    "before": {
+      "hash": "6db94f5f7f8eb510b7f616bf81dceb1b430d183dc9cf0b246257ee0c62ef43fe",
+      "top": [
+        927,
+        1638,
+        2107,
+        1973,
+        3565
+      ]
+    },
+    "changed": 408,
+    "context": 2458,
+    "live_unchanged": true,
+    "owner": 1,
+    "partial": {
+      "hash": "67b2b26d404885548b3b652938feb77851da7f8d95b82f962d1082fbfea80591",
+      "top": [
+        1638,
+        3565,
+        2107,
+        1973,
+        1192
+      ]
+    },
+    "repaired": {
+      "hash": "d9e8c6c9319865bbfb63bf34c4613ef9058ea80d76832110ea181629ffcfa184",
+      "top": [
+        1638,
+        3565,
+        2107,
+        1973,
+        927
+      ]
+    },
+    "returned": {
+      "hash": "6db94f5f7f8eb510b7f616bf81dceb1b430d183dc9cf0b246257ee0c62ef43fe",
+      "top": [
+        927,
+        1638,
+        2107,
+        1973,
+        3565
+      ]
+    },
+    "source": "click",
+    "stale": [
+      1192
+    ]
+  }
+]

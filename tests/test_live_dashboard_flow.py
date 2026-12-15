@@ -660,3 +660,10 @@ def test_basket_unlearning(monkeypatch,source):
         r=api("basket",**args)
         assert (r["replay"],r["suffix"],r["stale"]["flips"])==(22,444,1)
         assert r["reference"]==r["restored"]
+
+        api("basket-index",403,headers={"Origin":"https://invalid.example"},source="click",owner="1")
+        api("basket-index",409,source="click",owner="604")
+        v=api("basket-index",source="click",owner="1")
+        assert v["case"]["target"]==1192 and v["case"]["stale"]==[1192]
+        assert v["repaired"]==v["case"]["clean"]
+        assert v["case"]["target"] not in v["case"]["clean"]+v["case"]["old"]

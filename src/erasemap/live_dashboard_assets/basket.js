@@ -6,10 +6,11 @@
   const num = value => value.toLocaleString('ru');
   const percent = value => (value * 100).toLocaleString('ru', {maximumFractionDigits:1}) + ' %';
   const fields = ['source', 'owner', 'stride'].map(el);
-  let report = null;
+  let report = null, catalog = null;
 
   function clear() {
-    report = null;
+    report = catalog = null;
+    el('comparison').hidden = el('progress').hidden = true;
     el('result').hidden = true;
     el('status').hidden = true;
     el('details').open = el('evidence').open = false;
@@ -107,6 +108,67 @@
     el('result').focus({preventScroll:true});
     el('result').scrollIntoView({block:'start'});
   }
+  function comparison(r) {
+    if (!report || r.model !== report.restored || r.owner !== report.owner ||
+        r.source !== report.source || r.clean_hash !== r.repaired_hash) {
+      throw new Error('Не удалось подтвердить совпадение с моделью. Повторите проверку.');
+    }
+    catalog = r;
+    const c = r.case;
+    set('returned','После удаления в базе осталось 0 событий этой истории. ' +
+        'В старой копии вернулось ' + r.returned + '. После повторного удаления осталось 0. ' +
+        'В каталоге отличаются ' + r.changed + ' из ' + num(r.size) + ' векторов.');
+    el('ranked').replaceChildren();
+    for (const [label, ids] of [['После удаления',c.clean],['Старая копия',c.old],
+                             ['Частичный возврат',c.mixed],['После исправления',r.repaired]]) {
+      const row=document.createElement('div');
+      const title=document.createElement('strong');
+      title.textContent=label;
+      row.append(title);
+      for (const id of ids) {
+        const span=document.createElement(id === c.target ? 'mark' : 'span');
+        span.textContent=id;
+        row.append(span);
+      }
+      el('ranked').append(row);
+    }
+    const count=r.cases.filter(v => v.extra).length;
+    set('found',c.target === null ?
+        'В 32 запросах не найдено новых позиций за пределами обеих пятёрок. Различия в векторах всё равно проверены.' :
+        'При возврате ' + (c.stale.length === 1 ? 'вектора № ' : 'векторов № ') +
+        c.stale.join(', ') + ' в пятёрку вошла позиция № ' + c.target +
+        '. Её нет ни в одной полной версии. Такой эффект возможен в ' + count + ' из 32 запросов.');
+    set('scope','Запрос № ' + c.context + '. Номера обозначают позиции каталога. ' +
+        'Здесь расчёт точный, без обращения к Qdrant. После исправления совпали все векторы.');
+    el('comparison').hidden=false;
+    el('progress').hidden=true;
+    el('comparison').focus({preventScroll:true});
+    el('catalog').scrollIntoView({block:'start'});
+  }
+  async function recover() {
+    if (!report) return;
+    const base = report;
+    el('comparison').hidden=true;
+    el('progress').hidden=false;
+    set('progress','Проверяем копию и 32 запроса…');
+    try {
+      const r = await request('basket-index',{source:base.source, owner:String(base.owner)});
+      if (base===report) comparison(r);
+    } catch(err) {
+      if (base===report) set('progress',err.message);
+    }
+  }
+  el('restore').addEventListener('click',() => run('Сверяем каталог…',recover));
+  el('example').addEventListener('click',() => {
+    el('source').value='click';
+    source();
+    el('owner').value='1';
+    el('stride').value='1';
+    el('form').requestSubmit();
+  });
+  el('save').addEventListener('click',() => {
+    if (catalog) downloadReport(catalog,'EraSeMap-catalog-' + catalog.source + '-' + catalog.owner + '.json');
+  });
   el('source').addEventListener('change',source);
   el('form').addEventListener('input',clear);
   el('reset').addEventListener('click',() => {el('form').reset(); source(); el('source').focus();});
@@ -124,6 +186,7 @@
       fields.forEach(f => {f.disabled = true;});
       try {
         render(await request('basket',{source:fields[0].value, owner:fields[1].value, stride:fields[2].value}));
+        if (report.owner===1 && report.source==='click') await recover();
       } catch (err) {
         clear();
         el('status').hidden=false;

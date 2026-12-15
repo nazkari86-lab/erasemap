@@ -72,9 +72,23 @@
           <button class="button button--primary" type="submit" id="basket-run">Исключить и пересчитать</button>
           <button class="button button--text" type="button" id="basket-reset">Сначала</button>
         </form>
+        <button class="button button--text" type="button" id="basket-example">Показать пример с возвратом одного вектора</button>
         <p id="basket-status" role="status" hidden></p>
         <section id="basket-result" aria-labelledby="basket-verdict" tabindex="-1" hidden>
           <div id="basket-lead"><h3 id="basket-verdict"></h3><p id="basket-context"></p></div>
+          <div id="basket-catalog">
+            <h4>Что вернётся из старой копии?</h4>
+            <p class="field-help">Восстановим копию SQLite отдельно и проверим, как старые векторы меняют пятёрку рекомендаций. Расчёт идёт на этом компьютере без подключения к вашим данным.</p>
+            <button class="button button--primary" type="button" id="basket-restore">Восстановить копию и сравнить</button>
+            <p id="basket-progress" role="status" hidden></p>
+            <div id="basket-comparison" tabindex="-1" hidden>
+              <p id="basket-returned"></p>
+              <div id="basket-ranked"></div>
+              <p id="basket-found"></p>
+              <p class="field-help" id="basket-scope"></p>
+              <button class="button button--text" type="button" id="basket-save">Скачать проверку каталога</button>
+            </div>
+          </div>
           <h4>Сколько событий нужно повторить</h4>
           <div id="basket-bars"></div>
           <p id="basket-cost"></p>

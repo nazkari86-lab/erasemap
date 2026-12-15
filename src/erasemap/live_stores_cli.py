@@ -29,6 +29,7 @@ from erasemap import (
 )
 from erasemap.adam_study import run_adam
 from erasemap.basket import run_basket
+from erasemap.catalog import trial
 from erasemap.catchup_study import run_catchup
 from erasemap.continuation import TRAIN, Study
 from erasemap.discovery_comparison import MAX_BUDGET, compare_discovery
@@ -199,6 +200,7 @@ def _serve(
             "/api/step-check": STEP_FIELDS,
             "/api/step-policy": (*STEP_FIELDS, "mode"),
             "/api/labels": ("dataset", "seed", "owner"),
+            "/api/basket-index": ("source", "owner"),
             "/api/basket": ("source", "owner", "stride"),
             "/api/adam": ("dataset", "seed", "owner"),
             "/api/missing": ("dataset", "start", "first", "second"),
@@ -216,7 +218,7 @@ def _serve(
         (*panel_routes, "/api/repair", "/api/forks", "/api/reader-prepare", "/api/reader-open",
          "/api/reader-issue", "/api/reader-example", "/api/reader-local", "/api/reader-import",
          "/api/consensus", "/api/gap", "/api/rank", "/api/step-check", "/api/step-policy",
-         "/api/labels", "/api/adam", "/api/basket",
+         "/api/labels", "/api/adam", "/api/basket", "/api/basket-index",
          "/api/missing", "/api/audit-restore-model",
          "/api/continuation", "/api/training", "/api/stream", "/api/resilience", "/api/catchup",
          "/api/restricted")
@@ -314,14 +316,16 @@ def _serve(
                     return example.inspect(arguments)
                 except ValueError as error:
                     raise StoreError("Сценарий изменился. Запустите проверку заново.") from error
-        if target == "/api/basket":
+        if target in ("/api/basket", "/api/basket-index"):
             if not comparison_lock.acquire(blocking=False):
                 raise StoreError("Дождитесь завершения предыдущей проверки.")
             try:
                 if (arguments["source"] not in ("click", "retail")
-                        or arguments["stride"] not in ("0", "1", "4")
+                        or arguments.get("stride","1") not in ("0", "1", "4")
                         or arguments["owner"] not in {str(k) for k in range(1, 604)}):
                     raise ValueError("Invalid selection")
+                if target == "/api/basket-index":
+                    return trial(arguments["source"], int(arguments["owner"])).report
                 return run_basket(arguments["source"], int(arguments["owner"]),
                                   int(arguments["stride"]))
             except (OSError, EOFError, ValueError, ArithmeticError, KeyError) as error:

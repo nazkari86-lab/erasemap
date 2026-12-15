@@ -9,6 +9,36 @@ redeployment can recreate data that was absent when the request finished.
 EraSeMap audits a subject's registered data and recovery paths, selects permitted deletion and
 recovery controls, and checks their effect under a declared scope.
 
+## Try the dashboard
+
+Python 3.11 or newer. Run these commands from the repository root on macOS or Linux.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/erasemap live dashboard --open
+```
+
+On Windows use `py -3.11 -m venv .venv`, then `.venv\Scripts\python -m pip install -e .`
+and `.venv\Scripts\erasemap live dashboard --open`.
+
+**Русский интерфейс.** Для своего сервера откройте [Qdrant или «Своя модель»](docs/LIVE_QDRANT_MODEL_RU.md).
+Для опыта без серверов откройте **Машинное забывание → Рекомендации → Показать пример с возвратом одного вектора**.
+
+## Can a partial restore change the top five?
+
+Both complete versions returned the same five item IDs in a different order for
+query 2458 after removing session 1. Restoring only vector 1192 put that item in fifth place.
+The panel computes the exact ranking on a local copy. A [separate Docker check](scripts/verify_catalog_qdrant.py)
+replayed three real Qdrant snapshots and checked all 4,096 vectors and scores at each stage.
+
+![Comparison of four catalogue states in the Russian dashboard](docs/catalog-panel.png)
+
+In 24 of 1,024 fixed owner/query pairs a mixed index could expose an item outside
+both top fives. These are dependent tests on two UCI subsets, not an estimated
+production incident rate. [Proof and reproduction](docs/CATALOG_RU.md) ·
+[Data](benchmark/results/catalog-v1.json) · [Qdrant results](benchmark/results/catalog-qdrant-v1.json).
+
 ## Can we delete one history without starting over?
 
 Open **Машинное забывание → Рекомендации**. For customer 317, 22 retained training

@@ -1043,3 +1043,14 @@ dialog input {
  #basket-states div { display:flex; align-items:center; justify-content:space-between; gap:.35rem; }
  #basket-states dd { font-size:1.12rem; }
 }
+
+#basket-catalog { border-block:1px solid var(--line); padding-block:1rem; margin-block:1.2rem; scroll-margin-top:1rem; }
+#basket-catalog h4 { margin:0; }
+#basket-ranked > div { display:grid; grid-template-columns:minmax(12rem,1.6fr) repeat(5,1fr); align-items:center; padding:.65rem 0; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+#basket-ranked span, #basket-ranked mark { text-align:center; }
+#basket-ranked mark { background:#ffebcd; color:#7b320e; font-weight:750; }
+#basket-found { font-weight:650; }
+@media (max-width: 760px) {
+ #basket-ranked > div { grid-template-columns:repeat(5,1fr); gap:.3rem 0; font-size:.92rem; }
+ #basket-ranked strong { grid-column:1 / -1; }
+}

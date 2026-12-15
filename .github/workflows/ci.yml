@@ -90,3 +90,21 @@ jobs:
       - run: python -m scripts.verify_pulse
       - run: python -m experiments.route_draw check
       - run: python -S -m experiments.run_divert --check
+  tournament:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PYTHONPATH: src:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install igraph==1.0.0
+      - name: Check all tournament optima with igraph
+        run: |
+          for i in 1 2 3; do
+            if python -m experiments.tournaments catalogues --download --check; then exit 0; fi
+            sleep 5
+          done
+          exit 1

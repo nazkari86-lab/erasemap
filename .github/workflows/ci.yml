@@ -63,3 +63,14 @@ jobs:
           python-version: '3.12'
       - run: docker pull qdrant/qdrant@sha256:6ac4807063bbecddca0250bfbcff52acf18c22263b904d12919349e6d0a408f1
       - run: python -S -m experiments.run_connected --check
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --no-deps .
+      - run: python -m scripts.check_offline
+      - run: python -m scripts.verify_plan --check

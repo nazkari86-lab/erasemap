@@ -69,8 +69,9 @@ function sources(o){
  $('#lab').innerHTML=o.lab?'<h3>Проверка с Qdrant</h3><p>Участник № 1. Запуск создаёт временную базу и отдельный контейнер Docker. Ваши подключения не используются.</p>'+btn('connected','Запустить весь цикл'):'';
 
  let html='';
+ const previews=o.stores.filter(s=>s.preview).map(s=>[s.name,s.label||s.name]);
  const stores=o.stores.map(s=>[s.name,s.label||s.name]),sql=o.stores.filter(s=>s.kind==='sqlite').map(s=>[s.name,s.label||s.name]);
- if(stores.length)html+='<h3>Таблицы и ключи</h3>'+btn('inspect','Проверить')+(o.delete?' '+btn('prepare','Подготовить удаление'):'')+form('preview',choice('store','Хранилище',stores),'Посмотреть строки')+(sql.length?form('sqlite-copy',choice('store','Таблица SQLite',sql)+input('file','Старая база SQLite','','file'),'Сравнить с копией'):'');
+ if(stores.length)html+='<h3>Таблицы и ключи</h3>'+btn('inspect','Проверить')+(o.delete?' '+btn('prepare','Подготовить удаление'):'')+(previews.length?form('preview',choice('store','Хранилище',previews),'Посмотреть строки'):'')+(sql.length?form('sqlite-copy',choice('store','Таблица SQLite',sql)+input('file','Старая база SQLite','','file'),'Сравнить с копией'):'');
  else html+='<p>Для таблиц и ключей укажите файл stores.json при запуске. Пример есть в инструкции к проекту.</p>';
  const secret=(key,label)=>input(key,label,'','password');
  html+=group('Векторный индекс Qdrant','<p>Сравниваются точки выбранного ID. Для старой копии задайте вторую коллекцию или загрузите снимок в разделе восстановления.</p>'+
@@ -86,7 +87,11 @@ function sources(o){
  form('audit-restore-qdrant',snap,'Восстановить индекс')+form('audit-restore-model',cp,'Восстановить модель')+form('audit-restore-both',snap+cp,'Восстановить оба источника')+
  group('Проверка подписи модели',form('audit-state',input('pin','Доверенный ключ')+'<label>Подписанные данные<textarea name="record"></textarea></label><label>Векторы по строкам, числа через запятую<textarea name="inputs"></textarea></label>','Сверить подпись')));
  $('#sources').innerHTML=html;
- const attached=[...stores.map(t=>t[1]),...(o.qdrant.length?['Qdrant']:[]),...(o.model?['API модели']:[])];
+ reportForm(o);
+}
+function reportForm(o){
+ const sql=o.stores.filter(s=>s.kind==='sqlite').map(s=>[s.name,s.label||s.name]);
+ const attached=[...o.stores.map(s=>s.label||s.name),...(o.qdrant.length?['Qdrant']:[]),...(o.model?['API модели']:[])];
  $('#summary').innerHTML='<h2>3. Получите единый отчёт</h2><p>'+esc(attached.length?'Сейчас подключены '+attached.join(', '):'Подключений пока нет.')+'</p>'+(attached.length?'<p>Повторно запросим рабочие данные и подключённые копии. Ответы модели и ID в общий JSON не попадут.</p>'+form('summary',sql.length?choice('store','Таблица для копии',sql)+input('file','Копия SQLite, если есть','','file'):'','Собрать отчёт'):'');
 }
 function summary(d){
@@ -94,7 +99,7 @@ function summary(d){
  const word=x=>({true:'Да',false:'Нет',PRESENT:'Есть сигнал',NOT_DETECTED:'Нет сигнала',UNVERIFIED:'Нет данных'})[x]??x;
  const more=d.issues.slice(1).map(x=>'<p class="bad">'+esc(issues[x])+'</p>').join('');
  show(d,heading(!d.issues.length,issues[d.status])+more+
- table(['Источник','Сейчас','Копия','Только в копии','Сравнение'],d.observations.map(r=>[r.kind==='model'?'Модель · 1':r.name,word(r.live),word(r.copy),word(r.returned),r.complete?'Готово':'Неполное']))+
+ d.observations.map(r=>'<section class="result"><h3>'+esc(r.kind==='model'?'Модель · уровень 1':r.name)+'</h3><dl>'+[['Сейчас',word(r.live)],['Копия',word(r.copy)],['Только в копии',word(r.returned)],['Сравнение',r.complete?'Готово':'Неполное']].map(pair=>'<div><dt>'+pair[0]+'</dt><dd>'+esc(pair[1])+'</dd></div>').join('')+'</dl></section>').join('')+
  '<p>Проверки выполнялись по очереди. Прочерк означает, что данных для сравнения нет. Для API модели проверены только ответы на заданные примеры.</p><small>'+esc(new Date(d.finished_utc).toLocaleString('ru-RU'))+'</small>');
 }
 function connected(d){
@@ -113,7 +118,8 @@ function storage(d){
  table(['Хранилище','До','Сейчас','Удаление'],a.stores.map((v,i)=>[v.label,d.before?.stores[i].count,v.count??v.error,v.allow_delete?'Разрешено':'Только чтение']));
  if(d.changes?.some(c=>c.error))s+='<p class="bad">Часть действий не выполнена. Проверьте подробный отчёт.</p>';
  if(d.plan_digest&&!a.unavailable_stores&&a.stores.some(x=>x.allow_delete&&x.count)){
- s+='<h3>Подтверждение удаления</h3><p>Строки и ключи удалятся из всех разрешённых источников. Общего отката нет. Копии, модель и Qdrant останутся без изменений.</p>'+form('delete',input('confirmation','Повторите ID '+esc(d.subject)),'Удалить записи').replace('<button>','<button class="warn">');
+ for(const x of d.examples||[])s+='<h3>'+esc(x.name)+' · '+(x.truncated?'первые 50 строк':'поля для просмотра')+'</h3>'+table(x.columns,x.rows);
+ s+='<h3>Подтверждение удаления</h3><p>Удалятся все найденные строки и ключи разрешённых источников, включая строки за пределами просмотра. Если состав или значения изменятся, потребуется новый план. Общего отката нет. Копии, модель и Qdrant останутся без изменений.</p>'+form('delete',input('confirmation','Повторите ID '+esc(d.subject)),'Удалить записи').replace('<button>','<button class="warn">');
  }
  show(d,s);
 }
@@ -151,10 +157,7 @@ async function action(k,data){
  const d=await request(k,data,file,file?headers:{});
  if(k.startsWith('audit-restore-')||k.includes('connect-')||k.startsWith('audit-probe'))options=await request('options');
  if(k.includes('connect-')||k.startsWith('audit-probe')){
- const oldForm=$('[data-op=summary]');
- const labels=[...options.stores.map(x=>x.label||x.name),...(options.qdrant.length?['Qdrant']:[]),...(options.model?['API модели']:[])];
- if(oldForm)$('#summary p').textContent='Сейчас подключены '+labels.join(', ');
- else{const sourcesNode=$('#sources');const saved=[...sourcesNode.childNodes];sources(options);sourcesNode.replaceChildren(...saved)}
+ reportForm(options);
  document.querySelectorAll('input[type=password]').forEach(x=>x.value='');
  show({id:id||undefined,configured:true},'<h2>Настройки сохранены</h2><p>Для проверки доступности запустите сравнение.</p>');
  }else if(d.stores||d.after)storage(d);
@@ -179,7 +182,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.page){
  page=b.dataset.page;clear();
- for(const s of document.querySelectorAll('section'))s.hidden=s.id!==page;
+ for(const s of document.querySelectorAll('main > section'))s.hidden=s.id!==page;
  for(const t of document.querySelectorAll('nav button'))t.setAttribute('aria-pressed',String(t===b));
  if(page!=='live')study();
  }else if(b.dataset.act)run(()=>action(b.dataset.act,{}));

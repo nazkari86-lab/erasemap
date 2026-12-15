@@ -1,0 +1,838 @@
+{
+  "model": "tiny",
+  "info": {
+    "pins": "10cb790e22f6b80b3d6e4c8b1fb1028fe4d43295b78f21caa1050db5a24152d3",
+    "protocol": "2a7b0761b4291a3d16d759c6c5f0b43ceca4af51821142d96fb28e4a6ee8dc2f",
+    "code": "4e00adc93b8487281655a643070e7e04521db722c8b058703b290918f5348226",
+    "python": "3.14.5",
+    "machine": "arm64",
+    "torch": "2.12.0",
+    "transformers": "5.9.0",
+    "safetensors": "0.8.0"
+  },
+  "study": {
+    "classes": 12,
+    "train": 576,
+    "test": 480,
+    "future": 96,
+    "base_parameters": 4385920,
+    "trainable": 4387468,
+    "preparation_ms": 228.614,
+    "runs": [
+      {
+        "seed": 13,
+        "initial_ms": 1356.68,
+        "original": {
+          "correct": 431,
+          "accuracy": 0.897917,
+          "macro_f1": 0.89692
+        },
+        "trials": [
+          {
+            "seed": 13,
+            "request": 0,
+            "removed": 12,
+            "full_ms": 1229.306,
+            "full_steps": 96,
+            "repair_ms": 1262.691,
+            "repair_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 22,
+                "gap": 1.586682677268982
+              },
+              "utility": {
+                "correct": 424,
+                "accuracy": 0.883333,
+                "macro_f1": 0.882691
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 7,
+                "gap": 0.2815026640892029
+              },
+              "untouched": {
+                "top1": 18,
+                "gap": 1.9186639785766602
+              },
+              "utility": {
+                "correct": 426,
+                "accuracy": 0.8875,
+                "macro_f1": 0.887891
+              }
+            },
+            "verification_and_controls_ms": 397.941
+          },
+          {
+            "seed": 13,
+            "request": 1,
+            "removed": 12,
+            "repair_ms": 1226.302,
+            "repair_steps": 72,
+            "full_ms": 1283.844,
+            "full_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 16,
+                "gap": 0.9544764757156372
+              },
+              "utility": {
+                "correct": 425,
+                "accuracy": 0.885417,
+                "macro_f1": 0.881895
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 1,
+                "gap": 0.28922003507614136
+              },
+              "untouched": {
+                "top1": 13,
+                "gap": 1.0965007543563843
+              },
+              "utility": {
+                "correct": 424,
+                "accuracy": 0.883333,
+                "macro_f1": 0.880855
+              }
+            },
+            "verification_and_controls_ms": 356.093
+          },
+          {
+            "seed": 13,
+            "request": 2,
+            "removed": 12,
+            "full_ms": 1389.648,
+            "full_steps": 96,
+            "repair_ms": 664.358,
+            "repair_steps": 48,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 17,
+                "gap": 0.7847448587417603
+              },
+              "utility": {
+                "correct": 420,
+                "accuracy": 0.875,
+                "macro_f1": 0.872029
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 7,
+                "gap": 0.26855233311653137
+              },
+              "untouched": {
+                "top1": 14,
+                "gap": 0.7162507772445679
+              },
+              "utility": {
+                "correct": 421,
+                "accuracy": 0.877083,
+                "macro_f1": 0.875211
+              }
+            },
+            "verification_and_controls_ms": 387.798
+          },
+          {
+            "seed": 13,
+            "request": 3,
+            "removed": 12,
+            "repair_ms": 315.587,
+            "repair_steps": 24,
+            "full_ms": 1464.279,
+            "full_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 12,
+                "gap": 0.6048135757446289
+              },
+              "utility": {
+                "correct": 430,
+                "accuracy": 0.895833,
+                "macro_f1": 0.894292
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 6,
+                "gap": 0.21941857039928436
+              },
+              "untouched": {
+                "top1": 10,
+                "gap": 0.6461188793182373
+              },
+              "utility": {
+                "correct": 428,
+                "accuracy": 0.891667,
+                "macro_f1": 0.890995
+              }
+            },
+            "verification_and_controls_ms": 398.123
+          },
+          {
+            "seed": 13,
+            "request": 4,
+            "removed": 12,
+            "full_ms": 1293.947,
+            "full_steps": 96,
+            "repair_ms": 1273.151,
+            "repair_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 22,
+                "gap": 1.018567442893982
+              },
+              "utility": {
+                "correct": 425,
+                "accuracy": 0.885417,
+                "macro_f1": 0.88442
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 2,
+                "gap": 0.25765156745910645
+              },
+              "untouched": {
+                "top1": 17,
+                "gap": 0.9681048393249512
+              },
+              "utility": {
+                "correct": 426,
+                "accuracy": 0.8875,
+                "macro_f1": 0.887982
+              }
+            },
+            "verification_and_controls_ms": 365.246
+          }
+        ]
+      },
+      {
+        "seed": 37,
+        "initial_ms": 1286.645,
+        "original": {
+          "correct": 429,
+          "accuracy": 0.89375,
+          "macro_f1": 0.894943
+        },
+        "trials": [
+          {
+            "seed": 37,
+            "request": 0,
+            "removed": 12,
+            "repair_ms": 1245.056,
+            "repair_steps": 96,
+            "full_ms": 1301.496,
+            "full_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 24,
+                "gap": 1.4333587884902954
+              },
+              "utility": {
+                "correct": 429,
+                "accuracy": 0.89375,
+                "macro_f1": 0.895027
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 7,
+                "gap": 0.2175964117050171
+              },
+              "untouched": {
+                "top1": 19,
+                "gap": 1.4140281677246094
+              },
+              "utility": {
+                "correct": 438,
+                "accuracy": 0.9125,
+                "macro_f1": 0.913181
+              }
+            },
+            "verification_and_controls_ms": 374.492
+          },
+          {
+            "seed": 37,
+            "request": 1,
+            "removed": 12,
+            "full_ms": 1258.753,
+            "full_steps": 96,
+            "repair_ms": 1164.943,
+            "repair_steps": 72,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 15,
+                "gap": 1.321065902709961
+              },
+              "utility": {
+                "correct": 432,
+                "accuracy": 0.9,
+                "macro_f1": 0.900653
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 5,
+                "gap": 0.1937274932861328
+              },
+              "untouched": {
+                "top1": 14,
+                "gap": 1.2531365156173706
+              },
+              "utility": {
+                "correct": 440,
+                "accuracy": 0.916667,
+                "macro_f1": 0.916991
+              }
+            },
+            "verification_and_controls_ms": 407.986
+          },
+          {
+            "seed": 37,
+            "request": 2,
+            "removed": 12,
+            "repair_ms": 675.059,
+            "repair_steps": 48,
+            "full_ms": 1413.741,
+            "full_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 13,
+                "gap": 0.606391429901123
+              },
+              "utility": {
+                "correct": 435,
+                "accuracy": 0.90625,
+                "macro_f1": 0.907082
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 4,
+                "gap": 0.28906846046447754
+              },
+              "untouched": {
+                "top1": 11,
+                "gap": 0.6911277174949646
+              },
+              "utility": {
+                "correct": 438,
+                "accuracy": 0.9125,
+                "macro_f1": 0.912886
+              }
+            },
+            "verification_and_controls_ms": 392.933
+          },
+          {
+            "seed": 37,
+            "request": 3,
+            "removed": 12,
+            "full_ms": 1297.339,
+            "full_steps": 96,
+            "repair_ms": 309.578,
+            "repair_steps": 24,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 34,
+                "gap": 0.9205242395401001
+              },
+              "utility": {
+                "correct": 421,
+                "accuracy": 0.877083,
+                "macro_f1": 0.877107
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 16,
+                "gap": 0.9497705101966858
+              },
+              "untouched": {
+                "top1": 31,
+                "gap": 0.9970948696136475
+              },
+              "utility": {
+                "correct": 430,
+                "accuracy": 0.895833,
+                "macro_f1": 0.895671
+              }
+            },
+            "verification_and_controls_ms": 373.932
+          },
+          {
+            "seed": 37,
+            "request": 4,
+            "removed": 12,
+            "repair_ms": 1310.057,
+            "repair_steps": 96,
+            "full_ms": 1303.852,
+            "full_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 23,
+                "gap": 1.0497416257858276
+              },
+              "utility": {
+                "correct": 441,
+                "accuracy": 0.91875,
+                "macro_f1": 0.919885
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 6,
+                "gap": 0.48381730914115906
+              },
+              "untouched": {
+                "top1": 12,
+                "gap": 1.0327339172363281
+              },
+              "utility": {
+                "correct": 443,
+                "accuracy": 0.922917,
+                "macro_f1": 0.924279
+              }
+            },
+            "verification_and_controls_ms": 390.623
+          }
+        ]
+      },
+      {
+        "seed": 71,
+        "initial_ms": 1340.1,
+        "original": {
+          "correct": 436,
+          "accuracy": 0.908333,
+          "macro_f1": 0.908236
+        },
+        "trials": [
+          {
+            "seed": 71,
+            "request": 0,
+            "removed": 12,
+            "full_ms": 1402.733,
+            "full_steps": 96,
+            "repair_ms": 1297.585,
+            "repair_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 23,
+                "gap": 1.4916305541992188
+              },
+              "utility": {
+                "correct": 428,
+                "accuracy": 0.891667,
+                "macro_f1": 0.890985
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 3,
+                "gap": 0.19827401638031006
+              },
+              "untouched": {
+                "top1": 15,
+                "gap": 1.6140540838241577
+              },
+              "utility": {
+                "correct": 438,
+                "accuracy": 0.9125,
+                "macro_f1": 0.912567
+              }
+            },
+            "verification_and_controls_ms": 394.501
+          },
+          {
+            "seed": 71,
+            "request": 1,
+            "removed": 12,
+            "repair_ms": 984.41,
+            "repair_steps": 72,
+            "full_ms": 1281.761,
+            "full_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 21,
+                "gap": 0.9323115348815918
+              },
+              "utility": {
+                "correct": 431,
+                "accuracy": 0.897917,
+                "macro_f1": 0.897516
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 3,
+                "gap": 0.2609078884124756
+              },
+              "untouched": {
+                "top1": 13,
+                "gap": 0.8479329347610474
+              },
+              "utility": {
+                "correct": 436,
+                "accuracy": 0.908333,
+                "macro_f1": 0.909008
+              }
+            },
+            "verification_and_controls_ms": 393.399
+          },
+          {
+            "seed": 71,
+            "request": 2,
+            "removed": 12,
+            "full_ms": 1344.766,
+            "full_steps": 96,
+            "repair_ms": 695.483,
+            "repair_steps": 48,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 17,
+                "gap": 0.6869335174560547
+              },
+              "utility": {
+                "correct": 431,
+                "accuracy": 0.897917,
+                "macro_f1": 0.896634
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 3,
+                "gap": 0.1362454891204834
+              },
+              "untouched": {
+                "top1": 11,
+                "gap": 0.7674001455307007
+              },
+              "utility": {
+                "correct": 438,
+                "accuracy": 0.9125,
+                "macro_f1": 0.913201
+              }
+            },
+            "verification_and_controls_ms": 460.503
+          },
+          {
+            "seed": 71,
+            "request": 3,
+            "removed": 12,
+            "repair_ms": 338.615,
+            "repair_steps": 24,
+            "full_ms": 1574.667,
+            "full_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 15,
+                "gap": 1.0839903354644775
+              },
+              "utility": {
+                "correct": 434,
+                "accuracy": 0.904167,
+                "macro_f1": 0.903687
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 9,
+                "gap": 0.4195827543735504
+              },
+              "untouched": {
+                "top1": 14,
+                "gap": 1.3578600883483887
+              },
+              "utility": {
+                "correct": 439,
+                "accuracy": 0.914583,
+                "macro_f1": 0.915157
+              }
+            },
+            "verification_and_controls_ms": 849.758
+          },
+          {
+            "seed": 71,
+            "request": 4,
+            "removed": 12,
+            "full_ms": 2108.27,
+            "full_steps": 96,
+            "repair_ms": 2254.522,
+            "repair_steps": 96,
+            "altered_parts": 1,
+            "now": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "untouched": {
+                "top1": 33,
+                "gap": 1.4832344055175781
+              },
+              "utility": {
+                "correct": 423,
+                "accuracy": 0.88125,
+                "macro_f1": 0.879418
+              }
+            },
+            "next": {
+              "exact_state": true,
+              "repair": {
+                "top1": 0,
+                "gap": 0.0
+              },
+              "stale": {
+                "top1": 3,
+                "gap": 0.337317556142807
+              },
+              "untouched": {
+                "top1": 21,
+                "gap": 1.4158177375793457
+              },
+              "utility": {
+                "correct": 442,
+                "accuracy": 0.920833,
+                "macro_f1": 0.921744
+              }
+            },
+            "verification_and_controls_ms": 1243.565
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "trials": 15,
+    "exact_both": 15,
+    "stale_changes": 15,
+    "stale_logits": 15,
+    "stale_range": [
+      1,
+      16
+    ],
+    "repair_steps": 1008,
+    "full_steps": 1440,
+    "repair_ms": 1164.943,
+    "full_ms": 1303.852,
+    "repaired_acc": 0.892917,
+    "baseline_acc": 0.9
+  }
+}

@@ -1,0 +1,10 @@
+2026-12-16, follow-up after inspecting the 30 matched replay trials. No held-out claim.
+Two forks, not two successive steps. Same reference AdamW weights, identical nonzero
+training step, fixed hyperparameters, no clipping or AMSGrad. For each parameter,
+replace every gradient by the same scalar +0.001 on one copy and -0.001 on another.
+Standard CPU torch.optim.AdamW, original float32 tensors. Compare post-step weights.
+Inject each of: stale first moment only, stale second only, both together. Negative
+control is the repaired checkpoint. Mechanism replayed on same 3 x 5 requests for each
+model. Also test a zero-gradient step when the first moment is 0 and only a second
+moment changes. Retain a finite-precision failure (weights too large to see a step).
+Goal: characterize distinguishability, not extract real data. Only local test copies.

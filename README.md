@@ -32,12 +32,12 @@ or two groups of comparable clean runs. Each requires at least 19 separately run
 class transcripts on the same preselected inputs. Departure from every group
 is a statistical warning, never a certificate. [Assumptions, exact correction
 for one candidate error and both failed primaries](docs/RANK_RU.md).
-Run \`python3 run.py --verify-rank\` in the kit. From a development checkout use
-\`python -m experiments.run_rank --check benchmark/results/rank-v1.json\` and
-\`python -m experiments.run_rank_modes --check benchmark/results/rank-modes-v1.json\`.
+Run `python3 run.py --verify-rank` in the kit. From a development checkout use
+`python -m experiments.run_rank --check benchmark/results/rank-v1.json` and
+`python -m experiments.run_rank_modes --check benchmark/results/rank-modes-v1.json`.
 CPU PyTorch 2.12.0 is only required for regeneration with
-\`python scripts/generate_rank.py --output fresh.gz\` and again with \`--modes\`
-and another fresh filename. Pass each generated file with \`--bank\` to the
+`python scripts/generate_rank.py --output fresh.gz` and again with `--modes`
+and another fresh filename. Pass each generated file with `--bank` to the
 matching experiment. The samples are for repeatability, not external replication.
 
 **Check resumed training (dev40).** Open **Дообучение** in the model recovery

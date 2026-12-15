@@ -1,0 +1,65 @@
+EraSeMap lifecycle v1 | internal local timing | 2026-12-16
+Exploratory, after existing HAR results. No preregistration or external validation.
+
+Run from the checkout, using a new file for a new measurement
+  export PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:.
+  python3 experiments/run_lifecycle.py --write NEW_RESULT.json
+  python3 experiments/run_lifecycle.py --check benchmark/results/lifecycle.json
+Check recomputes the summaries and replays one round outside the saved timings.
+It cannot authenticate saved wall times.
+
+Use the digest-checked public HAR subset, continuation-v1 split, ridge alpha 1 and
+the actual participant ID 1. Start each trial from a fresh copy of the same SQLite
+:memory: snapshot with 6,969 indexed windows and the original integer resume state.
+Delete 347 rows, refresh and check. Restore the old snapshot to another connection,
+observe the original rows and resume state, then repeat deletion, refresh and checks.
+Both passes must leave exactly the same 6,622 retained rows in original ID order.
+
+Methods differ only in how they refresh the ridge head and sufficient statistics.
+  subtract   Load and fit the saved state and read that connection's target samples.
+             Use Checkpoint.erase to subtract their statistics and solve again.
+  cached     Combine 19 retained per-owner statistics and solve again. Strong exact
+             baseline with trusted, separately precomputed in-memory blocks.
+  fresh      Decode all surviving SQLite samples, accumulate from scratch and solve.
+The public source, archive and auxiliary cache are read-only experiment inputs outside
+the deletion boundary. Cache creation for all 20 people is timed separately once.
+It costs extra storage, requires maintained provenance and can retain personal data.
+
+Clock is perf_counter_ns, wall time, single process. Six paired rounds in all six
+permutations of the listed methods, two appearances per position. No discarded trials
+or separate warmup. Report each raw observation and per-method median and [min,max]
+in ns. Compute totals within each trial before summarizing. Include interpreter and
+clock overhead inside measured intervals. Exclude imports, fixture loading, initial
+training, source serialization, database creation, initial clone, teardown and reporting.
+
+Timed practical path, live through protected replay
+  delete         Indexed SQL DELETE only, in a transaction.
+  refresh        Method-specific reads including pre-delete reads, model work, resume
+                 serialization, UPDATE and commit. No separate durable disk flush.
+  checks         Full ordered (id, owner, sample) equality to the trusted fixture,
+                 actual deleted count, persisted state readback vs computed state,
+                 count, exclusion and refit vs served weights. Integrity checks alone
+                 cannot prove correct statistics. These checks do not refit from rows.
+  restore        SQLite backup from the original snapshot into the second connection.
+  restore_check  Verify original rows, target count and original persisted statistics.
+  practical      Direct elapsed time for both passes and intervening restore/check.
+
+Additional timed audit, identical for every method, including fresh
+  refits         Recompute two references from raw retained fixture rows, first alone
+                 and then pooled with all 383 windows from participant 30. No cached
+                 owner summaries, subtraction or reuse of the method's fit.
+  verification   Predict both references and build the 20 basis forks once per trial.
+                 Check both actual readbacks and served heads. Require exact integer
+                 state now and after combining the fixed study update, finite max
+                 coefficient gaps <= 1e-8 and zero label differences on all 2,947
+                 held-out windows at each stage, paired probe NO_SIGNAL and no failed
+                 coefficient forks (continuation-basis-v2). Abort on any mismatch.
+  audit          Sum of refits and verification.
+  end_to_end     Direct elapsed time from first operation through this full audit.
+Raw delete, refresh and checks are prefixed live_ and replay_. Unprefixed summary
+values combine both passes per trial. All trials must agree on the recorded outcomes.
+The shared reference is built once for both passes.
+
+One known deletion, one fixed future batch and finite forks, overlapping windows,
+shared machine and implementation. Descriptive timings only. No population inference,
+general speedup, physical purge, disk/network latency, production or privacy claim.

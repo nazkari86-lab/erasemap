@@ -4,14 +4,40 @@ import argparse
 import json
 import sys
 
+from erasemap.live_stores import _load_unique
 from erasemap.live_stores_cli import add_live_stores_command
 from erasemap.publication import recommend, schedule
+from erasemap.robust import balls, protected
+
+
+def regions(args):
+    value = json.load(sys.stdin, object_pairs_hook=_load_unique)
+    required = {"old", "clean", "queries"}
+    if not isinstance(value, dict) or not required <= value.keys() <= required | {"k", "check"}:
+        raise ValueError("Expected old, clean, queries, optional k and check")
+    plan = balls(value["old"], value["clean"], value["queries"], value.get("k", 5), args.radius)
+    new = value.get("check", [])
+    if not isinstance(new, list):
+        raise ValueError("Expected a list of queries")
+    result = [protected(plan, q) for q in new]
+    mode = "ABSTAIN" if plan["excluded"] or None in result else "WITHIN_TESTED_BALLS"
+    print(
+        json.dumps(
+            dict(scope="exact_dot_product_atomic_groups", mode=mode, plan=plan, checks=result)
+        )
+    )
+    return 3 if mode == "ABSTAIN" else 0
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="erasemap")
     commands = parser.add_subparsers(required=True)
     add_live_stores_command(commands)
+    cover = commands.add_parser(
+        "regions", help="Plan for balls of exact dot-product queries (JSON)"
+    )
+    cover.add_argument("--radius", type=int, required=True)
+    cover.set_defaults(handler=regions)
     audit = commands.add_parser("schedule", help="Read old, clean and k as JSON from stdin")
     audit.add_argument("--complete", action="store_true", help="All required queries supplied")
     audit.add_argument(
@@ -26,7 +52,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.handler is None:
-            value = json.load(sys.stdin)
+            value = json.load(sys.stdin, object_pairs_hook=_load_unique)
             if not isinstance(value, dict) or not {"old", "clean"} <= set(value) <= {
                 "old",
                 "clean",
@@ -45,7 +71,7 @@ def main(argv=None):
             print(json.dumps(dict(policy=policy, plan=result)))
             return 3 if policy["mode"] == "STOP" else 0
         return args.handler(args)
-    except (KeyError, TypeError, ValueError, OSError) as error:
+    except (KeyError, TypeError, ValueError, OSError, RecursionError) as error:
         print(str(error), file=sys.stderr)
         return 2
 

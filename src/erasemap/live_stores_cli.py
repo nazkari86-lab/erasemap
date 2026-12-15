@@ -8,12 +8,13 @@ import sys
 import webbrowser
 from http import HTTPStatus
 from pathlib import Path
-from threading import Lock
+from secrets import token_hex
+from threading import Lock, Timer
 from urllib.parse import urlencode
 
 from erasemap.continuation import TRAIN
 from erasemap.live_audit_panel import MODEL_FIELDS, PROBE_FIELDS, QDRANT_FIELDS, AuditPanel
-from erasemap.live_external_audit import load_external_audit
+from erasemap.live_external_audit import ExternalAudit, load_external_audit
 from erasemap.live_stores import (
     StoreError,
     execute,
@@ -23,6 +24,7 @@ from erasemap.live_stores import (
     preview,
     valid_subject,
 )
+from erasemap.overview import overview
 from erasemap.sqlite_copy_audit import compare_sqlite_copy
 from erasemap.training_audit import joint
 from erasemap.transition import example
@@ -82,12 +84,49 @@ def run_live_stores(args: argparse.Namespace) -> int:
     return int(action == "inspect" and result["status"] != "ABSENT_IN_REGISTERED_STORES")
 
 
-def build_server(port=0, stores=(), enable_delete=False, audit=None):
+def build_server(
+    port=0, stores=(), enable_delete=False, audit=None, *, idle_seconds=900, connected=None
+):
     if not 0 <= port <= 65535:
         raise ValueError("Invalid port")
     write_lock = Lock()
     study_lock = Lock()
     external = AuditPanel(audit)
+    timer = None
+
+    def reset():
+        nonlocal timer
+        if timer:
+            timer.cancel()
+        timer = None
+        external.audit = ExternalAudit({}, "", "", {}, None)
+        external.restore_target = None
+        external.restored_version = ""
+        external.revision = token_hex(16)
+
+    def touch():
+        nonlocal timer
+
+        def expire():
+            with external.lock:
+                if timer is current:
+                    reset()
+
+        if timer:
+            timer.cancel()
+        current = Timer(idle_seconds, expire)
+        timer = current
+        current.daemon = True
+        current.start()
+
+    if audit:
+        touch()
+
+    def summary(subject, name, revision, stream):
+        with write_lock, external.lock:
+            touch()
+            return overview(stores, external, subject, revision, (name, stream) if name else None)
+
     panel_routes = {
         "/api/audit-connect-qdrant": (
             (*QDRANT_FIELDS, "vectors", "fields"),
@@ -102,6 +141,8 @@ def build_server(port=0, stores=(), enable_delete=False, audit=None):
     routes.update(
         {
             "/api/options": (),
+            "/api/forget": (),
+            "/api/summary": ("subject", "revision"),
             "/api/training": ("start",),
             "/api/index": ("owner",),
             "/api/audit-qdrant": ("subject",),
@@ -109,6 +150,8 @@ def build_server(port=0, stores=(), enable_delete=False, audit=None):
             "/api/audit-restore-model": ("subject", "checkpoint"),
         }
     )
+    if connected:
+        routes["/api/connected"] = ()
     if stores:
         routes.update({"/api/inspect": ("subject",), "/api/preview": ("subject", "store")})
     if enable_delete and any(s.allow_delete for s in stores):
@@ -117,10 +160,18 @@ def build_server(port=0, stores=(), enable_delete=False, audit=None):
         )
 
     def operate(target, args):
-        if target in ("/api/index", "/api/training"):
+        if target == "/api/summary":
+            return summary(args["subject"], None, args["revision"], None)
+        if target == "/api/forget":
+            with external.lock:
+                reset()
+                return {"reset": True}
+        if target in ("/api/index", "/api/training", "/api/connected"):
             if not study_lock.acquire(False):
                 raise StoreError("Дождитесь окончания расчёта.")
             try:
+                if target == "/api/connected":
+                    return connected()
                 if target == "/api/index":
                     if args["owner"] not in ("161", "1"):
                         raise StoreError("Выберите сеанс 161 или 1.")
@@ -146,14 +197,19 @@ def build_server(port=0, stores=(), enable_delete=False, audit=None):
             finally:
                 study_lock.release()
         if target == "/api/options":
+            with external.lock:
+                settings = external.options()
             return dict(
-                **external.options(),
+                **settings,
+                lab=bool(connected),
+                idle_seconds=idle_seconds,
                 stores=[dict(name=s.name, kind=s.kind, label=s.label) for s in stores],
                 delete="/api/delete" in routes,
                 participants=TRAIN,
             )
         if target.startswith("/api/audit-"):
             with external.lock:
+                touch()
                 if target in panel_routes:
                     return panel_routes[target][1](args)
                 if target.endswith("restore-model"):
@@ -173,10 +229,12 @@ def build_server(port=0, stores=(), enable_delete=False, audit=None):
 
     def upload(subject, stream, size):
         with external.lock:
+            touch()
             return external.restore_qdrant(subject, stream, size)
 
     def both(subject, checkpoint, revision, stream, size):
         with external.lock:
+            touch()
             return external.restore_both(subject, checkpoint, revision, stream, size)
 
     def backup(subject, name, stream):
@@ -209,6 +267,7 @@ def build_server(port=0, stores=(), enable_delete=False, audit=None):
         body_limits={k: 1048576 for k in panel_routes},
         snapshot_upload=upload,
         joint_upload=both,
+        report_upload=summary if any(s.kind == "sqlite" for s in stores) else None,
         sqlite_upload=backup if any(s.kind == "sqlite" for s in stores) else None,
     )
 

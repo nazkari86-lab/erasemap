@@ -14,6 +14,7 @@
 <h1>Что вернётся после удаления?</h1>
 <p>Удалите измерения участника из копии базы. Проверьте старый архив и сравните модель с обучением без этого человека.</p>
 <form id="learn"><label>Участник <select name="start"></select></label><button>Повторить проверку</button></form>
+<div id="lab"></div>
 </section>
 <section id="index" hidden>
 <p class="cap">02 &nbsp; / &nbsp; Поиск · UCI Clickstream</p>
@@ -23,9 +24,12 @@
 <section id="live" hidden>
 <p class="cap">03 &nbsp; / &nbsp; Подключения</p>
 <h1>Проверка своих данных</h1>
-<p>Используйте разрешённые источники. Адреса и ключи хранятся в памяти до остановки сервера. Запросы уходят выбранным сервисам.</p>
-<label>ID для проверки <input id="id" placeholder="Например, A12" autocomplete="off" maxlength="128"></label>
+<p>Используйте разрешённые источники. Запросы уходят выбранным сервисам. Общий отчёт проверит один ID во всех подключениях.</p>
+<label>1. Выберите ID <input id="id" placeholder="Например, A12" autocomplete="off" maxlength="128"></label>
+<h2>2. Подключите источники и проверьте данные</h2>
 <div id="sources"></div>
+<div id="summary"></div>
+<div class="privacy"><button class="lite" data-act="forget">Очистить сеанс</button><small>Через 15 минут без запросов панель сбросит ключи API и тесты. Файлы настроек, выгрузки и созданные в сервисах копии останутся.</small></div>
 </section>
 <p id="status" role="status" aria-live="polite"></p>
 <article id="out" hidden></article>

@@ -1,0 +1,10 @@
+Internal follow-up, 16 December 2026. For each method use a new isolated pinned
+Qdrant container at each of three rotations. Query 3712, history 161, 4096 slots.
+Compare ID, ordered and double collection switch. Check outputs as in run_qdrant_switch.
+Read cgroup v2 memory.current and memory.peak for the entire container and du -sk on
+/qdrant/storage just before the measured update and immediately after the final check.
+The peak includes startup and exec overhead, may include page cache and is not
+peak algorithm RAM. Disk samples include WAL and filesystem allocation. No deployment
+extrapolation. Logical raw bytes assume 8 float32 coordinates per slot. The probes
+are outside timed intervals. Exclude initial fit, initial write and diagnostic replay.
+Keep all measurements, even when a comparison does not favor the planned order.

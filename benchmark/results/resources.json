@@ -1,0 +1,363 @@
+{
+  "image": "qdrant/qdrant@sha256:6ac4807063bbecddca0250bfbcff52acf18c22263b904d12919349e6d0a408f1",
+  "owner": 161,
+  "query": 3712,
+  "medians": {
+    "id": {
+      "container_bytes": 247631872,
+      "peak_bytes": 249331712,
+      "disk_bytes": 1503232,
+      "median_ms": 96.17
+    },
+    "ordered": {
+      "container_bytes": 246620160,
+      "peak_bytes": 247664640,
+      "disk_bytes": 1503232,
+      "median_ms": 94.72
+    },
+    "alias": {
+      "container_bytes": 262041600,
+      "peak_bytes": 263208960,
+      "disk_bytes": 2904064,
+      "median_ms": 348.35
+    }
+  },
+  "runs": [
+    {
+      "method": "id",
+      "prepare_ms": 1.412374999745225,
+      "write_ms": 48.25679199984734,
+      "verify_ms": 84.74137500070356,
+      "total_ms": 134.41054200029612,
+      "points_written": 193,
+      "observed_bad_boundaries": [
+        [
+          32,
+          [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ]
+        ],
+        [
+          64,
+          [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ]
+        ],
+        [
+          96,
+          [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ]
+        ]
+      ],
+      "top": [
+        927,
+        1214,
+        2107,
+        2102,
+        446
+      ],
+      "before": {
+        "container_bytes": 245182464,
+        "peak_bytes": 245874688,
+        "disk_bytes": 1462272
+      },
+      "after": {
+        "container_bytes": 247631872,
+        "peak_bytes": 249401344,
+        "disk_bytes": 1503232
+      },
+      "raw_vectors_at_switch": 131072
+    },
+    {
+      "method": "ordered",
+      "prepare_ms": 8.845207999911509,
+      "write_ms": 23.55787499982398,
+      "verify_ms": 52.89833299957536,
+      "total_ms": 85.30141599931085,
+      "points_written": 193,
+      "observed_bad_boundaries": [],
+      "top": [
+        927,
+        1214,
+        2107,
+        2102,
+        446
+      ],
+      "before": {
+        "container_bytes": 241790976,
+        "peak_bytes": 242827264,
+        "disk_bytes": 1462272
+      },
+      "after": {
+        "container_bytes": 246497280,
+        "peak_bytes": 247484416,
+        "disk_bytes": 1503232
+      },
+      "raw_vectors_at_switch": 131072
+    },
+    {
+      "method": "alias",
+      "prepare_ms": 3.8807499995527905,
+      "write_ms": 221.32370899998932,
+      "verify_ms": 61.813541000447,
+      "total_ms": 287.0179999999891,
+      "points_written": 4096,
+      "observed_bad_boundaries": [],
+      "top": [
+        927,
+        1214,
+        2107,
+        2102,
+        446
+      ],
+      "before": {
+        "container_bytes": 245370880,
+        "peak_bytes": 246374400,
+        "disk_bytes": 1462272
+      },
+      "after": {
+        "container_bytes": 270745600,
+        "peak_bytes": 272527360,
+        "disk_bytes": 2904064
+      },
+      "raw_vectors_at_switch": 262144
+    },
+    {
+      "method": "ordered",
+      "prepare_ms": 12.46633299979294,
+      "write_ms": 73.28966699969897,
+      "verify_ms": 128.72670800061314,
+      "total_ms": 214.48270800010505,
+      "points_written": 193,
+      "observed_bad_boundaries": [],
+      "top": [
+        927,
+        1214,
+        2107,
+        2102,
+        446
+      ],
+      "before": {
+        "container_bytes": 245624832,
+        "peak_bytes": 246673408,
+        "disk_bytes": 1462272
+      },
+      "after": {
+        "container_bytes": 250687488,
+        "peak_bytes": 251650048,
+        "disk_bytes": 1503232
+      },
+      "raw_vectors_at_switch": 131072
+    },
+    {
+      "method": "alias",
+      "prepare_ms": 2.1199170005274937,
+      "write_ms": 258.5055419995115,
+      "verify_ms": 187.31279100029496,
+      "total_ms": 447.93825000033394,
+      "points_written": 4096,
+      "observed_bad_boundaries": [],
+      "top": [
+        927,
+        1214,
+        2107,
+        2102,
+        446
+      ],
+      "before": {
+        "container_bytes": 239755264,
+        "peak_bytes": 240791552,
+        "disk_bytes": 1462272
+      },
+      "after": {
+        "container_bytes": 262041600,
+        "peak_bytes": 263208960,
+        "disk_bytes": 2904064
+      },
+      "raw_vectors_at_switch": 262144
+    },
+    {
+      "method": "id",
+      "prepare_ms": 2.1750830001110444,
+      "write_ms": 29.603792000671092,
+      "verify_ms": 64.39270799910446,
+      "total_ms": 96.1715829998866,
+      "points_written": 193,
+      "observed_bad_boundaries": [
+        [
+          32,
+          [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ]
+        ],
+        [
+          64,
+          [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ]
+        ],
+        [
+          96,
+          [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ]
+        ]
+      ],
+      "top": [
+        927,
+        1214,
+        2107,
+        2102,
+        446
+      ],
+      "before": {
+        "container_bytes": 243970048,
+        "peak_bytes": 245002240,
+        "disk_bytes": 1462272
+      },
+      "after": {
+        "container_bytes": 248860672,
+        "peak_bytes": 249331712,
+        "disk_bytes": 1503232
+      },
+      "raw_vectors_at_switch": 131072
+    },
+    {
+      "method": "alias",
+      "prepare_ms": 1.4082500001677545,
+      "write_ms": 244.57249999977648,
+      "verify_ms": 102.37412500009668,
+      "total_ms": 348.3548750000409,
+      "points_written": 4096,
+      "observed_bad_boundaries": [],
+      "top": [
+        927,
+        1214,
+        2107,
+        2102,
+        446
+      ],
+      "before": {
+        "container_bytes": 240893952,
+        "peak_bytes": 241659904,
+        "disk_bytes": 1462272
+      },
+      "after": {
+        "container_bytes": 260009984,
+        "peak_bytes": 261287936,
+        "disk_bytes": 2904064
+      },
+      "raw_vectors_at_switch": 262144
+    },
+    {
+      "method": "id",
+      "prepare_ms": 1.1453750003056484,
+      "write_ms": 29.91012500024226,
+      "verify_ms": 64.62404099966079,
+      "total_ms": 95.6795410002087,
+      "points_written": 193,
+      "observed_bad_boundaries": [
+        [
+          32,
+          [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ]
+        ],
+        [
+          64,
+          [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ]
+        ],
+        [
+          96,
+          [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ]
+        ]
+      ],
+      "top": [
+        927,
+        1214,
+        2107,
+        2102,
+        446
+      ],
+      "before": {
+        "container_bytes": 242282496,
+        "peak_bytes": 243785728,
+        "disk_bytes": 1462272
+      },
+      "after": {
+        "container_bytes": 245649408,
+        "peak_bytes": 246669312,
+        "disk_bytes": 1503232
+      },
+      "raw_vectors_at_switch": 131072
+    },
+    {
+      "method": "ordered",
+      "prepare_ms": 9.962291999727313,
+      "write_ms": 29.946125000606116,
+      "verify_ms": 54.808582999612554,
+      "total_ms": 94.71699999994598,
+      "points_written": 193,
+      "observed_bad_boundaries": [],
+      "top": [
+        927,
+        1214,
+        2107,
+        2102,
+        446
+      ],
+      "before": {
+        "container_bytes": 242143232,
+        "peak_bytes": 243195904,
+        "disk_bytes": 1462272
+      },
+      "after": {
+        "container_bytes": 246620160,
+        "peak_bytes": 247664640,
+        "disk_bytes": 1503232
+      },
+      "raw_vectors_at_switch": 131072
+    }
+  ]
+}

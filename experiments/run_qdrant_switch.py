@@ -14,7 +14,7 @@ from scripts.qdrant_container import IMAGE, call, qdrant_container
 from scripts.verify_catalog_qdrant import upsert, verify
 
 
-def test_case(url, method, old, clean, q):
+def test_case(url, method, old, clean, q, sample=None):
     start = time.perf_counter
     prefix = "study_" + uuid4().hex
     alias = prefix + "_read"
@@ -36,6 +36,8 @@ def test_case(url, method, old, clean, q):
     read = "/collections/" + alias
     baseline = verify(url, read, old, q)["top"]
     assert baseline == top(scores(clean, q))
+    if sample:
+        sample("before")
     start_all = start()
     changes = [i for i in all_items if old[i] != clean[i]]
     if method == "ordered":
@@ -56,6 +58,8 @@ def test_case(url, method, old, clean, q):
     end = verify(url, read, clean, q)
     assert end["top"] == baseline
     total = start() - start_all
+    if sample:
+        sample("after")
     # Extra diagnostic replay, outside timing. Observe each completed batch, not internal writes.
     bad = []
     if method != "alias":

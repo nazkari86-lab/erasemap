@@ -2,18 +2,31 @@
 const $ = x => document.querySelector(x), out=$('#out'), msg=$('#status');
 const token = new URLSearchParams(location.hash.slice(1)).get('token');
 const esc = x=> String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let options, report, page='training', busy=false;
+let expiry, options, report, page='training', busy=false;
 const btn=(act,title,cls='lite')=>'<button type="button" class="'+cls+'" data-act="'+act+'">'+esc(title)+'</button>';
 const choice=(name,label,items)=>'<label>'+label+'<select name="'+name+'">'+items.map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')+'</select></label>';
 const input=(name,title,value='',kind='text')=>'<label>'+title+'<input type="'+kind+'" name="'+name+'" value="'+esc(value)+'" autocomplete="off"></label>';
 const form=(act,body,title)=>'<form data-op="'+act+'" autocomplete="off">'+body+'<button>'+title+'</button></form>';
 const group=(title,body)=>'<details><summary>'+title+'</summary>'+body+'</details>';
-const table=(head,rows)=>'<div class="scroll"><table><thead><tr>'+head.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const table=(head,rows)=>'<div class="scroll" tabindex="0" role="region" aria-label="Таблица · '+esc(head[0])+'"><table><thead><tr>'+head.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const heading=(ok,line)=>'<h2 class="'+(ok?'good':'bad')+'">'+esc(line)+'</h2>';
 function clear(){
  report=null;out.hidden=true;out.replaceChildren();$('#export').hidden=true;msg.textContent='';
 }
+function wipe(){
+ clear();$('#id').value='';if(options)sources(options);
+}
+function arm(){
+ clearTimeout(expiry);
+ expiry=setTimeout(async()=>{
+ if(busy){arm();return}
+ wipe();
+ msg.textContent='Время сеанса истекло. Проверьте подключения.';
+ try{options=await request('options');sources(options)}catch{}
+ },900000);
+}
 async function request(path,data={},file,headers={}){
+ if(path!=='options')arm();
  const res=await fetch('/api/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file?'application/octet-stream':'application/json',...headers},body:file||JSON.stringify(data)});
  const d=await res.json();
  if(!res.ok)throw Error(d.error||'Запрос отклонён');
@@ -37,7 +50,7 @@ async function run(fn){
 function training(d){
  const r=d.rows,c=d.comparisons,n=d.neural.results,s=n.stale,w=d.neural.work;
  show(d,'<div class="row">'+heading(d.verdict==='MATCH',d.verdict==='MATCH'?'После повторного удаления осталось 0 записей':'Проверка не завершена')+'<b>'+esc(d.subject)+'</b></div>'+
- '<p>В старой копии есть данные участника. При восстановлении нужно повторить удаление. В базе сохранилось '+r.retained+' измерений других людей.</p>'+
+ '<p>Уровень 4 · Есть история и эталонное обучение. В старой копии есть данные участника. При восстановлении нужно повторить удаление. В базе сохранилось '+r.retained+' измерений других людей.</p>'+
  '<div class="flow">'+[['До удаления',r.before,''],['После удаления',r.after,'good'],['Из архива',r.restored,'bad'],['После повтора',r.protected,'good']].map(([l,x,k])=>'<div>'+l+'<b class="'+k+'">'+x+'</b></div>').join('')+'</div>'+
  '<h3>Сколько ответов отличаются от обучения без участника?</h3><p>Все модели получили одинаковые '+d.update_rows+' новых измерения. Сравнили ответы на '+d.test_windows+' контрольных примерах.</p>'+
  table(['Состояние модели','Сразу','После дообучения'],[['Линейная · старые суммы',c.old.changed_labels,c.old.next_changed_labels],['Линейная · вклад вычтен',c.subtraction.changed_labels,c.subtraction.next_changed_labels],['Нейросеть · старая память',s.now,s.after],['Нейросеть · обучение повторено',n.replay.now,n.replay.after]])+
@@ -53,6 +66,8 @@ function search(d){
  '<small>Проверка по фиксированным запросам в памяти. Порядок внутри пятёрки может меняться. Для новых запросов нужна отдельная проверка.</small>');
 }
 function sources(o){
+ $('#lab').innerHTML=o.lab?'<h3>Проверка с Qdrant</h3><p>Участник № 1. Запуск создаёт временную базу и отдельный контейнер Docker. Ваши подключения не используются.</p>'+btn('connected','Запустить весь цикл'):'';
+
  let html='';
  const stores=o.stores.map(s=>[s.name,s.label||s.name]),sql=o.stores.filter(s=>s.kind==='sqlite').map(s=>[s.name,s.label||s.name]);
  if(stores.length)html+='<h3>Таблицы и ключи</h3>'+btn('inspect','Проверить')+(o.delete?' '+btn('prepare','Подготовить удаление'):'')+form('preview',choice('store','Хранилище',stores),'Посмотреть строки')+(sql.length?form('sqlite-copy',choice('store','Таблица SQLite',sql)+input('file','Старая база SQLite','','file'),'Сравнить с копией'):'');
@@ -61,7 +76,7 @@ function sources(o){
  html+=group('Векторный индекс Qdrant','<p>Сравниваются точки выбранного ID. Для старой копии задайте вторую коллекцию или загрузите снимок в разделе восстановления.</p>'+
  form('audit-connect-qdrant',input('url','Адрес','http://127.0.0.1:6333')+secret('key','API-ключ')+input('collection','Рабочая коллекция')+input('restored','Коллекция копии, если есть')+input('field','Поле ID','subject_id')+choice('subject_type','Формат ID',[['keyword','Строка'],['integer','Целое']])+choice('vectors','Сравнить векторы',[['no','Нет'],['yes','Да']])+input('fields','Дополнительные поля через запятую'),'Применить настройки')+btn('audit-qdrant','Проверить индекс'));
  const rule=k=>choice(k+'_rule','Критерий',[['equals','Равно'],['contains','Содержит'],['at_least','Не меньше'],['at_most','Не больше']])+input(k+'_value','Ожидаемый ответ');
- html+=group('Своя модель','<p>Укажите рабочий API и хотя бы один дополнительный адрес для копии или восстановления. Формат ответов приведён в инструкции.</p>'+
+ html+=group('Своя модель','<p><b>Уровень 1 из 4.</b> API даёт доступ к ответам. Совпадение ответов не доказывает удаление влияния на обучение.</p>'+group('Какие ещё проверки возможны?',table(['Доступ','Что проверяем'],[['1 · Ответы','Только выбранные примеры'],['2 · Веса','Совпадение параметров'],['3 · Веса и память','Подписанные компоненты состояния'],['4 · История и эталон','Повторяем обучение без записи']])+'<p>Обычный API даёт уровень 1. Уровень 3 требует совместимой подписанной копии. Уровень 4 доступен в опыте с датчиками.</p>')+'<p>Укажите рабочий API и хотя бы один дополнительный адрес для копии или восстановления. Формат ответов приведён в инструкции.</p>'+
  form('audit-connect-model',['Рабочая модель','Копия','Восстановление'].map((t,i)=>input(['live','copy','restore'][i]+'_url',t+' · URL')+secret(['live','copy','restore'][i]+'_key','Ключ')).join(''),'Применить настройки')+
  '<h3>Проверочные вопросы</h3><p>Первый ответ ищет след данных, вторым проверяем, что модель работает.</p>'+
  form('audit-probes',choice('input_type','Вход',[['text','Текст'],['scalar','Число'],['numbers','Числа через запятую']])+input('target','Проверяемый вход')+rule('target')+input('control','Контрольный вход')+rule('control'),'Сохранить пару для ID')+
@@ -71,6 +86,25 @@ function sources(o){
  form('audit-restore-qdrant',snap,'Восстановить индекс')+form('audit-restore-model',cp,'Восстановить модель')+form('audit-restore-both',snap+cp,'Восстановить оба источника')+
  group('Проверка подписи модели',form('audit-state',input('pin','Доверенный ключ')+'<label>Подписанные данные<textarea name="record"></textarea></label><label>Векторы по строкам, числа через запятую<textarea name="inputs"></textarea></label>','Сверить подпись')));
  $('#sources').innerHTML=html;
+ const attached=[...stores.map(t=>t[1]),...(o.qdrant.length?['Qdrant']:[]),...(o.model?['API модели']:[])];
+ $('#summary').innerHTML='<h2>3. Получите единый отчёт</h2><p>'+esc(attached.length?'Сейчас подключены '+attached.join(', '):'Подключений пока нет.')+'</p>'+(attached.length?'<p>Повторно запросим рабочие данные и подключённые копии. Ответы модели и ID в общий JSON не попадут.</p>'+form('summary',sql.length?choice('store','Таблица для копии',sql)+input('file','Копия SQLite, если есть','','file'):'','Собрать отчёт'):'');
+}
+function summary(d){
+ const issues={LIVE_SIGNAL:'В рабочей версии есть совпадения',COPY_SIGNAL:'В копии есть новые совпадения',CHANGED:'Содержимое версий различается',INCOMPLETE:'Часть проверок не завершена',NO_SIGNAL_IN_SCOPE:'В проверенных источниках совпадений нет'};
+ const word=x=>({true:'Да',false:'Нет',PRESENT:'Есть сигнал',NOT_DETECTED:'Нет сигнала',UNVERIFIED:'Нет данных'})[x]??x;
+ const more=d.issues.slice(1).map(x=>'<p class="bad">'+esc(issues[x])+'</p>').join('');
+ show(d,heading(!d.issues.length,issues[d.status])+more+
+ table(['Источник','Сейчас','Копия','Только в копии','Сравнение'],d.observations.map(r=>[r.kind==='model'?'Модель · 1':r.name,word(r.live),word(r.copy),word(r.returned),r.complete?'Готово':'Неполное']))+
+ '<p>Проверки выполнялись по очереди. Прочерк означает, что данных для сравнения нет. Для API модели проверены только ответы на заданные примеры.</p><small>'+esc(new Date(d.finished_utc).toLocaleString('ru-RU'))+'</small>');
+}
+function connected(d){
+ show(d,heading(true,'После повторного удаления в обоих хранилищах осталось 0 записей')+
+ '<p>Датчики движения · Участник № 1. Сравнили все оставшиеся записи и векторы, включая данные других участников.</p>'+
+ table(['Источник','До','Удалили','Вернули копию','Повторили удаление'],[['SQLite',...d.sqlite],['Qdrant',...d.qdrant]])+
+ '<h3>Ошибки относительно обучения без участника</h3>'+
+ table(['Линейная модель','Сразу','После дообучения'],[['Вернули старую память',d.stale.now,d.stale.next],['Вычли вклад',d.repaired.now,d.repaired.next]])+
+ '<p>Сохранены все '+d.retained+' остальных измерения. Проверено '+d.test_size+' ответов. Временная папка и контейнер удалены.</p>');
+
 }
 function storage(d){
  const a=d.after||d;
@@ -86,12 +120,22 @@ function storage(d){
 function comparison(d){
  const label=x=>({PRESENT:'Обнаружено',NOT_DETECTED:'Не обнаружено',UNVERIFIED:'Нет данных'})[x.status]||x.status;
  const bad=('live_stable' in d && d.live_stable!==true)||d.comparison_complete===false||d.comparison_issue||[d.live,d.restored].some(x=>x.status==='UNVERIFIED');
- return heading(!bad&&!d.returned&&d.live.status==='NOT_DETECTED',d.kind==='model'?'Ответы модели':'Точки Qdrant')+'<p>'+esc(d.subject)+' · '+(bad?'Сравнение ограничено. Проверьте доступность, версии и контрольные тесты.':d.returned?'В копии найдено то, чего нет в рабочей версии.':'Сравнение завершено.')+'</p>'+
+ return heading(!bad&&!d.returned&&d.live.status==='NOT_DETECTED',d.kind==='model'?'Ответы модели · уровень 1':'Точки Qdrant')+'<p>'+esc(d.subject)+' · '+(bad?'Сравнение ограничено. Проверьте доступность, версии и контрольные тесты.':d.returned?'В копии найдено то, чего нет в рабочей версии.':'Сравнение завершено.')+'</p>'+
  table(['Версия','Результат',d.kind==='model'?'Версия модели':'Точек','Причина'],[d.live,d.restored].map((x,i)=>[i?'Копия':'Рабочая',label(x),x.count??x.version,x.reason]))+(d.kind==='model'&&d.live.probes?table(['Проверка','Рабочая модель','Копия'],d.live.probes.map((row,i)=>[row.name,row.prediction,d.restored.probes?.[i]?.prediction])):'')+(d.kind==='qdrant'?'<p>Точек только в копии — '+esc(d.returned_count)+'.</p>':'')+'<p>Проверены только указанные ID или ответы. Это не доказывает полного удаления.</p>';
 }
 async function action(k,data){
+ if(k==='forget'){
+ wipe();await request('forget');options=await request('options');sources(options);
+ show({reset:true},'<h2>Сеанс очищен</h2><p>Адреса API, ключи и примеры сброшены. Таблицы из файла настроек остаются подключёнными.</p>');return;
+ }
+ if(k==='connected'){clear();connected(await request('connected'));return}
  const id=$('#id').value.trim(),file=data.file;
  if(!id&&!k.includes('connect-')&&k!=='audit-state')throw Error('Введите ID для проверки.');
+ if(k==='summary'){
+ clear();const rev=options.revision;
+ const response=file?.size?await request('summary-copy',{},file,{'X-EraSeMap-Subject':id,'X-EraSeMap-Store':data.store,'X-EraSeMap-Revision':rev}):await request('summary',{subject:id,revision:rev});
+ summary(response);return
+ }
  if(k==='delete'){
  if(report?.subject!==id||!report.plan_digest||data.confirmation!==id)throw Error('ID не совпадает. Подготовьте план заново.');
  data.digest=report.plan_digest;
@@ -107,6 +151,10 @@ async function action(k,data){
  const d=await request(k,data,file,file?headers:{});
  if(k.startsWith('audit-restore-')||k.includes('connect-')||k.startsWith('audit-probe'))options=await request('options');
  if(k.includes('connect-')||k.startsWith('audit-probe')){
+ const oldForm=$('[data-op=summary]');
+ const labels=[...options.stores.map(x=>x.label||x.name),...(options.qdrant.length?['Qdrant']:[]),...(options.model?['API модели']:[])];
+ if(oldForm)$('#summary p').textContent='Сейчас подключены '+labels.join(', ');
+ else{const sourcesNode=$('#sources');const saved=[...sourcesNode.childNodes];sources(options);sourcesNode.replaceChildren(...saved)}
  document.querySelectorAll('input[type=password]').forEach(x=>x.value='');
  show({id:id||undefined,configured:true},'<h2>Настройки сохранены</h2><p>Для проверки доступности запустите сравнение.</p>');
  }else if(d.stores||d.after)storage(d);
@@ -114,7 +162,7 @@ async function action(k,data){
  else if(k==='sqlite-copy')show(d,heading(!d.returned_count,'Только в копии найдено записей — '+d.returned_count)+table(['ID','Рабочая база','Копия','В обеих'],[[id,d.working_count,d.copy_count,d.shared_count]])+'<p>Сравнение по первичным ключам. Рабочая база не менялась.</p>');
  else if(d.live)show(d,comparison(d));
  else if(d.reports)show(d,Object.values(d.reports).map(comparison).join('')+Object.values(d.errors).map(x=>'<p class="bad">'+esc(x)+'</p>').join(''));
- else show(d,'<h2>Проверка состояния</h2><p>'+esc(d.status)+'</p>');
+ else show(d,heading(d.status==='MATCH',d.status==='MATCH'?'Подписанные компоненты совпали':'Состояния различаются')+'<p>Уровень 3 · Проверены подписи и отпечатки компонентов. История обучения не воспроизводилась.</p>');
 }
 async function study(){
  const a=page==='training';
@@ -146,7 +194,7 @@ $('#download').onclick=()=>{
  await run(async()=>{
  options=await request('options');
  for(const i of options.participants)$('#learn select').add(new Option('№ '+i,i));
- sources(options);
+ sources(options);arm();
  });
  if(options)await study();
 })();

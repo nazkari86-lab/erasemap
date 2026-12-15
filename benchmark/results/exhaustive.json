@@ -1,0 +1,65 @@
+{
+  "scheduler": "1e6116f7c898758ef04a132f6b2613e80079a80f32c4f47600383978ccecc6d1",
+  "domains": [
+    {
+      "items": 2,
+      "queries": 2,
+      "levels": 3,
+      "counts": {
+        "cases": 6561,
+        "eligible": 7290,
+        "excluded": 5832,
+        "vulnerable": 1944,
+        "states": 23409,
+        "joint_cases": 72
+      }
+    },
+    {
+      "items": 3,
+      "queries": 1,
+      "levels": 3,
+      "counts": {
+        "cases": 1458,
+        "eligible": 570,
+        "excluded": 888,
+        "vulnerable": 168,
+        "states": 6750,
+        "joint_cases": 0
+      }
+    },
+    {
+      "items": 3,
+      "queries": 2,
+      "levels": 2,
+      "counts": {
+        "cases": 8192,
+        "eligible": 7680,
+        "excluded": 8704,
+        "vulnerable": 1536,
+        "states": 43904,
+        "joint_cases": 28
+      }
+    },
+    {
+      "items": 4,
+      "queries": 1,
+      "levels": 2,
+      "counts": {
+        "cases": 768,
+        "eligible": 272,
+        "excluded": 496,
+        "vulnerable": 48,
+        "states": 3888,
+        "joint_cases": 0
+      }
+    }
+  ],
+  "totals": {
+    "cases": 16979,
+    "eligible": 15812,
+    "excluded": 15920,
+    "vulnerable": 3696,
+    "states": 77951,
+    "joint_cases": 100
+  }
+}

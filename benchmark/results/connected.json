@@ -1,0 +1,32 @@
+{
+  "fixture": "33737a628f572ab613ad67b8ac9ffed47d6dcb4aa838476495aea0a7e440ec16",
+  "image": "qdrant/qdrant@sha256:6ac4807063bbecddca0250bfbcff52acf18c22263b904d12919349e6d0a408f1",
+  "owner": 1,
+  "sqlite": [
+    347,
+    0,
+    347,
+    0
+  ],
+  "qdrant": [
+    347,
+    0,
+    347,
+    0
+  ],
+  "retained": 6622,
+  "test_size": 2947,
+  "stale": {
+    "now": 0,
+    "next": 50,
+    "exact_next_state": false
+  },
+  "repaired": {
+    "now": 0,
+    "next": 0,
+    "exact_next_state": true
+  },
+  "repeat_after_recovery": true,
+  "temporary_tree_removed": true,
+  "container_removed": true
+}

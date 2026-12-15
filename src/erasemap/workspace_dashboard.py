@@ -39,6 +39,7 @@ def serve_dashboard(
     body_limits: dict[str, int] | None = None,
     snapshot_upload: Callable[[str, BinaryIO, int], dict[str, object]] | None = None,
     joint_upload: Callable[[str, str, str, BinaryIO, int], dict[str, object]] | None = None,
+    report_upload: Callable | None = None,
     sqlite_upload: Callable[[str, str, BinaryIO], dict[str, object]] | None = None,
 ) -> tuple[ThreadingHTTPServer, str, str]:
     """Serve static local assets and fixed JSON commands behind a per-session capability."""
@@ -173,6 +174,12 @@ def serve_dashboard(
             if len(ids) != 1 or not 1 <= len(ids[0]) <= 128 or not ids[0].isascii():
                 self._error(HTTPStatus.BAD_REQUEST, "Invalid subject header.")
                 return
+            overview = self._request_target() == "/api/summary-copy"
+            if overview:
+                revisions = self.headers.get_all("X-EraSeMap-Revision") or []
+                if len(revisions) != 1:
+                    self._error(HTTPStatus.BAD_REQUEST, "Expected one revision.")
+                    return
             store = ""
             if joint:
                 versions = self.headers.get_all("X-EraSeMap-Checkpoint") or []
@@ -206,7 +213,10 @@ def serve_dashboard(
                         snapshot.write(chunk)
                         remaining -= len(chunk)
                     snapshot.seek(0)
-                    if sqlite:
+                    if overview:
+                        assert report_upload is not None
+                        result = report_upload(ids[0], store, revisions[0], snapshot)
+                    elif sqlite:
                         assert sqlite_upload is not None
                         result = sqlite_upload(ids[0], store, snapshot)
                     elif joint:
@@ -236,7 +246,9 @@ def serve_dashboard(
             route = routes.get(target)
             upload = target == "/api/audit-restore-qdrant" and snapshot_upload is not None
             joint = target == "/api/audit-restore-both" and joint_upload is not None
-            sqlite = target == "/api/sqlite-copy" and sqlite_upload is not None
+            sqlite = (target == "/api/sqlite-copy" and sqlite_upload is not None) or (
+                target == "/api/summary-copy" and report_upload is not None
+            )
             if (upload or joint or sqlite or target in origin_required) and self.headers.get_all(
                 "Origin"
             ) != [origin]:

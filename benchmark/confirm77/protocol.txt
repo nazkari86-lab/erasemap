@@ -1,0 +1,10 @@
+Prospective follow-up on full query labels, drand default round 6731592.
+Zero changes after the draw to prepared cases or solver logic. No exclusions.
+Separate AI-generated task and checker from the stated input/output contract:
+180 weighted cases from scripts/blind77.py. Another 120 endpoint-stable cases
+are coordinator-designed to stress nonrectangular labels and capacities 1,2.
+Record forecasts from divert and the new frontier algorithm before scoring.
+Require both feasible plans to be optimal in every case by Z3 (direct ranking
+at visible batch boundaries) and complete enumeration of nondominated sets.
+Unknown, timeout, malformed or nonoptimal results are failures. This is a test
+of a frozen implementation, not a human third-party review.

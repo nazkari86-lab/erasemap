@@ -1,0 +1,21 @@
+2026-12-15 supplementary internal test. Frozen after seeing the primary counts, all 32
+Python and PyTorch examples and that cold-start overhead can matter on small workloads.
+Never pool with the earlier 32 examples. Same sources and method as row-replay-v1.
+For every training owner, verify full-checkpoint selective replay against a strong
+suffix baseline and scratch in pure Python, both before and after the same retained
+update as in the main protocol. Use full immutable checkpoints with the same byte
+decoding and digest check. Suffix reads the latest checkpoint BEFORE the first
+removed event for rows that change later and the final value otherwise, executes
+every later retained event. Both methods may use preindexed per-row histories.
+Time from known set of skipped events to returned model. Include all plan building
+and decoding in replay, exclude output digesting, model evaluation, source parsing,
+checkpoint creation, pre-indexing, and future verification. Prewarm all three methods.
+Fixed shuffled owner order (seed 491), rotate six permutations of method order.
+One paired measurement per owner. Retain per-owner integer nanosecond observations.
+Report sum, median, slower count vs suffix, and cases with zero recomputation. No
+prediction of speed. Report pure Python elapsed times separately from PyTorch.
+Generate, save and recheck fingerprint of every final state and after next step.
+Compare stale memory with retained clean weights for all owners over all held-out
+pairs excluding owner. Report counts of removals with any score change and with a
+switch in pairwise choices, changes and denominators. Descriptive only. Local
+deterministic simulation, shared machine, no fresh external validation.

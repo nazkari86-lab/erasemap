@@ -1,0 +1,10 @@
+Internal integration test, 16 Dec 2026. Run experiments.run_connected --check.
+One fixed case from the existing UCI HAR split, owner 1, 6969 training windows.
+Private directory, isolated container with pinned Qdrant image, no outside data.
+Create an SQLite backup, a Qdrant snapshot and one copy of the ridge sufficient statistics.
+Check all retained IDs, vector coordinates, SQL samples and ownership after each deletion.
+Compare clean serving weights paired with stale or repaired resume sums, before and after
+the identical update. Repeat on copies, check the running index, release directory and
+container. Expect the original measurements in each old copy and no hits in either
+repaired store. Retain failures. This is a consistency check with known outcomes.
+No physical erasure claim, no distributed transaction, no trained external model.

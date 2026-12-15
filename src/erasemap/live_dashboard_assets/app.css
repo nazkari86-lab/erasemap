@@ -37,3 +37,19 @@ pre{font-size:13px;overflow:auto;max-height:440px;white-space:pre-wrap}
 small{color:var(--muted)}.row{justify-content:space-between}article details{margin-top:15px;padding-bottom:0}
 @media(max-width:680px){nav{gap:2px;width:100%;justify-content:space-between}nav button{font-size:14px;padding:10px 6px}article{padding:18px 14px}.flow{grid-template-columns:1fr 1fr;font-size:14px}.flow b{font-size:34px}section>label,section>form label{flex-wrap:wrap}td,th{padding:8px 4px;font-size:14px}section>p:not(.cap){font-size:16px}.cap{margin-top:24px}section form button{width:100%}main.wrap{width:93%}}
 @media print{body{background:white;padding:0}nav,form,#export,#sources,details,#status,section>label,button{display:none!important}article{padding:14px 0;border:none}h1{font-size:30px}.scroll{overflow:visible}tr{break-inside:avoid}*{print-color-adjust:exact}}
+
+#live h2{margin-top:32px;font-size:clamp(21px,3vw,28px)}
+#summary form,.privacy{display:flex;gap:15px;flex-wrap:wrap}
+#summary label{flex:1 1 240px;min-width:0}
+.privacy{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);align-items:center}
+.privacy small{max-width:58ch}
+#sources label,#live label{min-width:0}
+#sources>details{padding:18px 0}
+@media print{#live h2,#live p,.privacy,#summary,#lab{display:none}}
+
+@media screen and (max-width:680px){
+ #out .scroll table{min-width:100%;width:max-content;max-width:650px}
+ #out .scroll th,#out .scroll td{word-break:normal;overflow-wrap:normal;padding:8px}
+ #out .scroll{overflow-x:auto}
+ #out .scroll th:first-child,#out .scroll td:first-child{position:sticky;left:0;background:#fffefb;max-width:138px}
+}

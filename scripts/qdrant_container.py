@@ -61,7 +61,7 @@ def call(
 
 @contextmanager
 def loopback_container(
-    image: str, internal_port: int, *command: str, platform: str | None = None
+    image: str, internal_port: int, *command: str, platform: str | None = None, identity=None
 ) -> Iterator[int]:
     name = f"erasemap-verify-{uuid4().hex}"
     platform_options = ("--platform", platform) if platform is not None else ()
@@ -84,14 +84,18 @@ def loopback_container(
         host, _, port = published.rpartition(":")
         if host != "127.0.0.1" or not port.isdecimal():
             raise RuntimeError("Expected one loopback port for the test container.")
+        if identity is not None:
+            identity.append(name)
         yield int(port)
     finally:
         _docker("stop", name)
 
 
 @contextmanager
-def qdrant_container(image: str = IMAGE, *, platform: str | None = None) -> Iterator[str]:
-    with loopback_container(image, 6333, platform=platform) as port:
+def qdrant_container(
+    image: str = IMAGE, *, platform: str | None = None, identity=None
+) -> Iterator[str]:
+    with loopback_container(image, 6333, platform=platform, identity=identity) as port:
         address = f"http://127.0.0.1:{port}"
         deadline = monotonic() + 20
         while monotonic() < deadline:

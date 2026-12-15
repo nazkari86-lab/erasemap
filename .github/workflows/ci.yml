@@ -16,4 +16,50 @@ jobs:
       - run: python -m pip install '.[dev]'
       - run: python -m pytest -q
       - run: python -m scripts.verify_plan --check
+      - run: python -m scripts.exhaustive --check
       - run: python -m build --wheel
+  fresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: src:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Freeze inputs, code and predictions
+        id: lock
+        run: |
+          python -S -m scripts.challenge trial
+          pin=$(python -S -m scripts.blind precommit trial/cases.json --out trial/manifest.json)
+          frozen=$(python -S -m scripts.blind predict trial/cases.json --commit "$pin" --out trial/predictions.json)
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
+          echo "frozen=$frozen" >> "$GITHUB_OUTPUT"
+          echo "$pin $frozen"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frozen-plans
+          path: trial/
+          if-no-files-found: error
+      - name: Enumerate every subset and optimal final group
+        run: |
+          python -S -m scripts.blind score trial/cases.json trial/predictions.json --commit "${{ steps.lock.outputs.pin }}" --frozen "${{ steps.lock.outputs.frozen }}" > trial/report.json
+          jq 'del(.records)' trial/report.json
+          jq -e '.cases==160 and .controls>0 and .vulnerable>0 and .excluded>0 and .verdict=="PASS"' trial/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: internal-replication
+          path: trial/
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: src:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: docker pull qdrant/qdrant@sha256:6ac4807063bbecddca0250bfbcff52acf18c22263b904d12919349e6d0a408f1
+      - run: python -S -m experiments.run_connected --check

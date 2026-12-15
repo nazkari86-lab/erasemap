@@ -1,14 +1,17 @@
 # Competition defense package
 
-## Canonical handout
+## Current Russian materials
 
-`EraSeMap_Impress_RU.odp` and `EraSeMap_RU.pptx` are the canonical editable 18-slide Russian
+[14 slides, speaker notes, research paper and reproducible experiments](defense/README.md)
+
+## Previous submission
+
+`EraSeMap_Impress_RU.odp` and `EraSeMap_RU.pptx` are the previous editable 18-slide Russian
 defense. These synchronized copies come from
-`outputs/EraSeMap_РКНП/EraSeMap_Защита.{odp,pptx}` and include speaker notes. Present these files as
-the current handout.
+`outputs/EraSeMap_РКНП/EraSeMap_Защита.{odp,pptx}` and include speaker notes. Keep these copies for reference.
 
 The older `animated/` and `build_organic_presentation.js` generators remain alternative historical
-build paths. They do not recreate the canonical 18-slide handout and must not be used to overwrite
+build paths. They do not recreate the archived 18-slide handout and must not be used to overwrite
 it. The earlier `npm run build` path is likewise not a rebuild command for the current presentation.
 
 ## Other materials

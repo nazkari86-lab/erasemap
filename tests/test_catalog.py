@@ -39,3 +39,23 @@ def test_reference_history():
     assert r["returned"] == 3
     assert r["clean_hash"] == r["repaired_hash"] != r["old_hash"]
     assert r["case"]["target"] is None
+
+
+def test_platform_replay_does_not_hide_catalogue_or_reference_drift():
+    import json
+    from copy import deepcopy
+    from pathlib import Path
+
+    from experiments.run_catalog import verify_portable
+
+    saved = json.loads(Path("benchmark/results/catalog-v1.json").read_bytes())
+    local = deepcopy(saved)
+    row = local["results"]["click"]["rows"][0]
+    row["model"] = "b" * 64
+    verify_portable(local, saved)
+    row["case"]["mixed"][0] = 99999
+    with pytest.raises(ValueError, match="ranking"):
+        verify_portable(local, saved)
+    saved["results"]["click"]["rows"][0]["model"] = "f" * 64
+    with pytest.raises(ValueError, match="fingerprint"):
+        verify_portable(local, saved)

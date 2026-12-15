@@ -9,6 +9,8 @@ redeployment can recreate data that was absent when the request finished.
 EraSeMap audits a subject's registered data and recovery paths, selects permitted deletion and
 recovery controls, and checks their effect under a declared scope.
 
+**[Презентация, 14 слайдов](competition/defense/EraSeMap.pdf)** · [PowerPoint с заметками](competition/defense/EraSeMap.pptx) · [Текст защиты](competition/defense/README.md) · [Научная работа и файлы выпуска](https://github.com/nazkari86-lab/erasemap/releases/tag/v0.6.0-dev45)
+
 ## Try the dashboard
 
 Python 3.11 or newer. Run these commands from the repository root on macOS or Linux.

@@ -39,7 +39,7 @@ jobs:
           python -m pytest
           --cov=erasemap --cov=external_challenge --cov=external_temporal_challenge --cov=pilot
           --cov-report=term-missing --cov-fail-under=90
-      - run: python -m experiments.run_catalog --check benchmark/results/catalog-v1.json
+      - run: python -m experiments.run_catalog --check-portable benchmark/results/catalog-v1.json
       - run: python -m experiments.run_adam --check benchmark/results/adam-v1.json
       - run: python -m experiments.run_adam_margin --check benchmark/results/adam-margin-v1.json
       - run: python scripts/verify_margin.py

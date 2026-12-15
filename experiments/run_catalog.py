@@ -4,6 +4,7 @@ import argparse
 import json
 import random
 from collections import Counter
+from hashlib import sha256
 from itertools import product
 from pathlib import Path
 
@@ -65,14 +66,52 @@ def study():
     return out
 
 
+def verify_portable(observed, saved):
+    """Check every index result and bind the local and archived float state separately."""
+    data = Path("benchmark/results/row-cost-v1.json").read_bytes()
+    if (
+        sha256(data).hexdigest()
+        != "9d2a5bac31ecf2c212b6c90cdcfeb9d625623cc99b9ef25b74aa39474df1fc41"
+    ):
+        raise ValueError("Changed original training evidence")
+    truth = json.loads(data)["results"]
+    differences = 0
+    # trial() already compares the full state to a clean SQL refit on this platform.
+    for source in ("click", "retail"):
+        index = {row["owner"]: row["state"] for row in truth[source]["rows"]}
+        ref = saved["results"][source]["rows"]
+        for a, b in zip(observed["results"][source]["rows"], ref, strict=True):
+            if b["model"] != index[b["owner"]]:
+                raise ValueError("Incorrect saved model fingerprint")
+            if a["model"] != b["model"]:
+                differences += 1
+
+    def portable_view(doc):
+        from copy import deepcopy
+
+        view = deepcopy(doc)
+        for result in view["results"].values():
+            for row in result["rows"]:
+                del row["model"]
+        return json.dumps(view, allow_nan=False, sort_keys=True)
+
+    if portable_view(observed) != portable_view(saved):
+        raise ValueError("Catalogue, recovery or ranking changed")
+    print("Cross-platform floating-point state hash differences:", differences)
+    print("Every local replay matched a local refit. All four index hashes and rankings matched.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     g = parser.add_mutually_exclusive_group(required=True)
     g.add_argument("--output", type=Path)
     g.add_argument("--check", type=Path)
+    g.add_argument("--check-portable", type=Path)
     args = parser.parse_args()
     payload = json.dumps(study(), sort_keys=True, allow_nan=False) + "\n"
-    if args.check:
+    if args.check_portable:
+        verify_portable(json.loads(payload), json.loads(args.check_portable.read_bytes()))
+    elif args.check:
         if payload != args.check.read_text():
             raise ValueError("Catalogue replay changed")
     else:

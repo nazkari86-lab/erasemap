@@ -1,0 +1,45 @@
+EraSeMap | concurrent exact reads | internal experiment, 16 Dec 2026
+
+From the checkout with Python 3.11+, Docker and the digest in scripts/qdrant_container.py
+already present, run python3 -S -m experiments.run_concurrent --check. The helper starts
+one disposable loopback instance with --pull never. No external endpoint is accepted.
+Without --check the runner creates benchmark/results/concurrent.json exclusively.
+Offline tests use PYTHONPATH=src:. python3 -m pytest -q tests/test_concurrent.py.
+
+Use the bundled UCI Clickstream split, owner 161, original catalogue and clean refit.
+Freeze only the 193 changed IDs and their clean vectors, plus catalogue size, before
+selecting queries. Keep all 3,903 other points fixed. For each read, request exact Dot
+search excluding every frozen ID via must_not/has_id, even after an ID is written.
+Start with k+1 hits (k=5), doubling up to the available count while the last score
+equals the kth. Sort ties by smaller numeric ID. Merge the best k unaffected hits
+with local clean dot products for every frozen ID. The raw control uses the same tie
+rule without the filter or merge. The independent oracle scores all 4,096 clean rows
+and stable-sorts by descending score in ID order. Check ordered IDs and scores for
+every served read. Raw errors count ordered ID differences against clean, including
+ordinary endpoint changes. Membership errors ignore reordering.
+
+Pause at zero and after every completed ascending-ID batch of 32 (last batch 1).
+At each barrier, test all 136 distinct retained test contexts, 32 signed integer
+vectors from Random(41) and the all-zero cutoff tie. Compare every stored ID, payload
+and vector with the expected physical state and all scores for context 3712. Preserve
+the known raw counterexample at 32, 64 and 96 writes, where 2375 displaces 446 even
+though both endpoints agree. This is a known diagnostic, not a blind prediction.
+
+In each of 16 separate rounds reset changed points to old before opening the gate.
+Run two raw and two protected reader threads with one writer issuing seven wait=true
+batches without pauses. Paired readers use the same sequence but may finish different
+numbers of reads. Generate a signed query in each reader after the gate and every
+fourth read thereafter. Compare these answers to new full sorts outside the write loop.
+An overlap means a query HTTP call interval intersects an upsert interval on the
+client monotonic clock. It does not locate a server-side instruction or commit.
+Require overlaps in at least two rounds per path, some overlapping new queries on
+both paths and zero protected errors. Parallel counts and raw failures can vary,
+including zero raw failures.
+Recheck the full clean inventory after each round and confirm container removal.
+--check compares the deterministic section exactly and validates the saved and fresh
+parallel invariants separately. No concurrency rate or latency guarantee is inferred.
+
+Scope is one isolated collection and quantized 8-dimensional integer coordinates
+in [-1023,1023]. Absolute product sums fit within exact float32 integer precision.
+Requires a complete changed set, fixed other rows, exact search and a consistent clean
+query representation. No distributed, approximate-search or physical erasure claim.

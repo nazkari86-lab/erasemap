@@ -63,7 +63,7 @@ function search(d){
  '<p>Сеанс '+d.owner+' исключён. Изменилось '+d.changed+' векторов. До и после замены состав первой пятёрки совпадает. Ниже показаны изменения выдачи и последняя проверка.</p>'+
  '<h3>Обычная запись по 32 вектора</h3>'+table(head,rows(d.ordinary))+
  '<h3>Порядок EraSeMap</h3><p>'+(d.joint.length?'Запросы требуют противоположного порядка для № 446 и № 3712. Расчёт предполагает, что обе замены станут видны одновременно.':'Сначала меняем № 2375, затем № 446. Проверяем состав пятёрки после каждого шага.')+'</p>'+table(head,rows(d.planned))+
- '<small>Проверка по фиксированным запросам в памяти. Порядок внутри пятёрки может меняться. Для новых запросов нужна отдельная проверка.</small>');
+ '<small>Проверка по фиксированным запросам в памяти. Порядок внутри пятёрки может меняться. Для другого вектора откройте «Что увидит новый запрос?».</small>');
 }
 function sources(o){
  $('#lab').innerHTML=o.lab?'<h3>Проверка с Qdrant</h3><p>Участник № 1. Запуск создаёт временную базу и отдельный контейнер Docker. Ваши подключения не используются.</p>'+btn('connected','Запустить весь цикл'):'';
@@ -133,6 +133,21 @@ async function action(k,data){
  if(k==='forget'){
  wipe();await request('forget');options=await request('options');sources(options);
  show({reset:true},'<h2>Сеанс очищен</h2><p>Адреса API, ключи и примеры сброшены. Таблицы из файла настроек остаются подключёнными.</p>');return;
+ }
+ if(k==='unseen'){
+ clear();data.owner=$('#search select').value;
+ const d=await request(k,data),n=d.stages.length;
+ show(d,heading(!d.errors,d.errors?'Есть расхождения':'Порядок совпал на всех этапах записи')+
+ '<p>Сеанс '+d.owner+' · '+d.changes+' замен. Готовая пятёрка по порядку <b>'+d.target.join(' · ')+'</b>.</p>'+
+ '<p>Отличия от готовой выдачи при прямом чтении — '+d.raw_errors+' из '+n+', с подстановкой новых векторов — '+d.errors+' из '+n+'.</p>'+
+ '<div class="comparison">'+table(['Записано','Напрямую','С подстановкой','Совпадает с целью'],d.stages.map(s=>[s.at,s.raw.join(' · '),s.served.join(' · '),s.served.join()===d.target.join()?'Да':'Нет']))+'</div>'+
+ '<small>Точная проверка в памяти. Заменяемые позиции берутся из новой версии сразу. В остальных ищем по скалярному произведению. При равенстве первым идёт меньший номер.</small>');
+ const labels=[...out.querySelectorAll('.comparison th')];
+ out.querySelectorAll('.comparison tbody tr').forEach((tr,i)=>{
+ [...tr.cells].forEach((td,j)=>td.dataset.label=labels[j].textContent);
+ if(d.stages[i].raw.join()!==d.target.join())tr.cells[1].classList.add('different')
+ });
+ return
  }
  if(k==='connected'){clear();connected(await request('connected'));return}
  const id=$('#id').value.trim(),file=data.file;

@@ -19,11 +19,15 @@ def test_an_edge_is_needed_only_away_from_the_anchor():
     assert 7 * 2 - 4 < 6 * 2
 
 
-def test_strict_margin_ties_and_change():
+def test_exact_margin_ties_and_change():
     tied = [[1], [1]]
     assert balls(tied, tied, [[0]], 1, 1)["status"] == "COVERED"
     a = [[1], [0]]
-    assert balls(a, a, [[1]], 1, 1)["excluded"][0]["reason"] == "no_endpoint_margin"
+    assert balls(a, a, [[1]], 1, 1)["status"] == "COVERED"
+    assert balls(a[::-1], a[::-1], [[1]], 1, 1)["excluded"][0]["reason"] == "no_endpoint_margin"
+    # Margin exactly 75 at centre and 0 on the boundary. Lower ID survives.
+    assert balls([[3, 0], [0, 0]], [[3, 4], [0, 4]], [[25, 0]], 1, 15)["edges"] == []
+    assert balls([[0, 0], [3, 0]], [[0, 4], [3, 4]], [[25, 0]], 1, 15)["groups"] == [[0, 1]]
     assert balls(a, a[::-1], [[2]], 1, 1)["status"] == "PARTIAL"
     assert protected(balls(a, a, [[0]], 1, 0), [0]) == [0]
 

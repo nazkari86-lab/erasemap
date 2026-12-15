@@ -25,13 +25,13 @@ def _distance2(a, b):
 
 
 def _wins(i, j, a, b, left, right, r):
-    """Strict separation on the closed ball, except permanently tied identical vectors."""
+    """Exact minimum over a closed real ball, breaking even boundary ties by ID."""
     margin = a - b
-    if not r:
-        return margin > 0 or (margin == 0 and i < j)
-    if margin <= 0:
-        return margin == 0 and i < j and left == right
-    return margin**2 > r * r * _distance2(left, right)
+    if margin < 0:
+        return False
+    squared = margin**2
+    threshold = r * r * _distance2(left, right)
+    return squared > threshold or (squared == threshold and i < j)
 
 
 def balls(old, clean, queries, k=5, radius=1):

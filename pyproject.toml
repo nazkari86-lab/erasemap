@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "erasemap"
-version = "0.8.0"
+version = "0.9.0"
 description = "Deletion checks for registered stores, learned state and search updates"
 readme = "README.md"
 license = "MIT"
@@ -12,6 +12,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
+text = ["torch>=2.5", "pyarrow>=16", "transformers>=5,<6", "safetensors>=0.4"]
 research = ["numpy>=1.24", "openpyxl>=3", "torch>=2.5", "scikit-learn>=1.5"]
 live = ["cryptography>=43", "psycopg[binary]>=3.2,<4", "redis>=5,<9"]
 dev = [

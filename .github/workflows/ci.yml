@@ -63,6 +63,7 @@ jobs:
           python-version: '3.12'
       - run: docker pull qdrant/qdrant@sha256:6ac4807063bbecddca0250bfbcff52acf18c22263b904d12919349e6d0a408f1
       - run: python -S -m experiments.run_connected --check
+      - run: python -S -m experiments.run_concurrent --check
   portable:
     runs-on: windows-latest
     timeout-minutes: 10

@@ -6,8 +6,14 @@ import sys
 
 from erasemap.live_stores import _load_unique
 from erasemap.live_stores_cli import add_live_stores_command
+from erasemap.overlay import resolve
 from erasemap.publication import recommend, schedule
 from erasemap.robust import balls, protected
+
+
+def serve(args):
+    print(json.dumps(resolve(json.load(sys.stdin, object_pairs_hook=_load_unique))))
+    return 0
 
 
 def regions(args):
@@ -33,6 +39,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="erasemap")
     commands = parser.add_subparsers(required=True)
     add_live_stores_command(commands)
+    commands.add_parser(
+        "serve", help="Serve new queries against a mixed catalogue using clean replacements"
+    ).set_defaults(handler=serve)
     cover = commands.add_parser(
         "regions", help="Plan for balls of exact dot-product queries (JSON)"
     )

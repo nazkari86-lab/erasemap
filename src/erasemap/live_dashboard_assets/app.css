@@ -61,3 +61,16 @@ small{color:var(--muted)}.row{justify-content:space-between}article details{marg
 .result dd{margin:0;font-weight:600}
 @media(max-width:650px){.result dl{grid-template-columns:1fr 1fr}}
 @media print{.result{break-inside:avoid}#live{display:none!important}}
+#probe label{flex:1 1 26rem;min-width:0;max-width:32rem}
+#probe textarea{height:3em;resize:vertical;line-height:1.38}
+#probe form{margin-bottom:.6em}
+#out .different{color:var(--ink);background:#fbece3;font-weight:700}
+@media screen and (max-width:700px){
+ #probe textarea{height:4.3em}
+ #out .comparison .scroll table{width:100%;min-width:0}
+ #out .comparison thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #out .comparison tr{display:block;border-top:1px solid #c9cfca;padding:10px 0}
+ #out .comparison td{display:block;border:0;padding:3px;font-size:15px;line-height:1.45}
+ #out .comparison td:before{content:attr(data-label);display:block;font-size:13px;font-weight:600;color:#44625f}
+ #out .comparison td:first-child:before,#out .comparison td:last-child:before{display:inline;margin-right:10px}
+}

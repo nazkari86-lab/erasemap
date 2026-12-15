@@ -132,3 +132,17 @@ def test_check_ignores_scheduling_but_requires_fresh_overlap_and_correctness():
     fresh["deterministic"]["barriers"][1]["witness"]["raw"][-1] = 446
     with pytest.raises(ValueError, match="Benchmark changed"):
         bench.check(fresh, saved)
+
+
+def test_container_release_barrier(monkeypatch):
+    from scripts import qdrant_container as containers
+
+    results = iter(["container", "container", ""])
+    monkeypatch.setattr(containers, "_docker", lambda *_: next(results))
+    monkeypatch.setattr(containers, "sleep", lambda *_: None)
+    containers._wait_removed("transient")
+    times = iter([0, 12])
+    monkeypatch.setattr(containers, "monotonic", lambda: next(times))
+    monkeypatch.setattr(containers, "_docker", lambda *_: "persistent")
+    with pytest.raises(RuntimeError, match="still registered"):
+        containers._wait_removed("persistent")

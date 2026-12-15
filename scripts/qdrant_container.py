@@ -59,6 +59,15 @@ def call(
         connection.close()
 
 
+def _wait_removed(name: str) -> None:
+    # Docker may acknowledge stop before asynchronous --rm is observable.
+    deadline = monotonic() + 10
+    while _docker("ps", "-aq", "--filter", f"name=^/{name}$"):
+        if monotonic() >= deadline:
+            raise RuntimeError(f"Test container still registered after stop: {name}")
+        sleep(0.1)
+
+
 @contextmanager
 def loopback_container(
     image: str, internal_port: int, *command: str, platform: str | None = None, identity=None
@@ -89,6 +98,7 @@ def loopback_container(
         yield int(port)
     finally:
         _docker("stop", name)
+        _wait_removed(name)
 
 
 @contextmanager

@@ -1,0 +1,37 @@
+EraSeMap 2026-12-15, internal design frozen before running the repair benchmark.
+Question: after a valid deletion refit, can we repair different patterns of
+rollback of the SAME version from one small recovery record, without keeping
+a second complete optimizer checkpoint, even when inference is unchanged?
+
+Use the known AdamStudy fit, splits, steps and corpus inputs from adam-v1
+and stream-v1; all 44 owners times 3 seeds. Target = from-scratch affected
+shard with this owner absent. Store big-endian binary64 weights, first
+moments, second moments, uint64 step in this order (306+306+306+1 words).
+Per after-deletion state store SHA256 plus FOUR power sums mod 2^64+13,
+exponents 0..3 at one-based indices (4*65 bits or 36 bytes as 9-byte
+elements). Same signed context and SHA256 for all repair policies. Assume
+trusted external latest event pin. Data from the old model are ONLY used to
+inject rollback. Recompute SHA256 after every proposed repair, abstain on
+failure. Compare SHA alone, sparse two-symbol decoder, contiguous window
+of four, paired moment ranges of length two in each array, and union with
+one shared set of sums. Include simple fixed-cost competing parity: four
+XOR stripes (word position mod 4), enumerate the same contiguous and
+paired windows and singles, plus pairs with different stripes. Validate
+candidates using SHA256. Also include full verified duplicate as separate
+storage baseline. Do not include full retraining in decoding or assume
+that absence of a mismatch certifies lawful erasure.
+
+For each refit fix k = (owner*31 + seed*13) mod 303. Cases: clean,
+one old weight k, distant old first[k] and second[(k+137) mod 306],
+four consecutive old first moments at k, old first and second each at
+k,k+1, old counter alone, both old moment arrays, entire old state.
+Keep coincident old/new values, count actual changed words and report
+unchanged injections separately. Show if weights changed before/after one
+additional identical retained batch, and exact state after the step for
+all accepted repairs. Do NOT introduce an error into the deployed model.
+Primary: across each corpus the union must repair all genuinely changed
+in-scope cases, strictly more than each of sparse, window, paired and
+XOR, zero wrong acceptances including out-of-scope cases. Failure recorded.
+Show verification workload as candidate digests and bytes, not wall time.
+Separate 2-step and 3-step PyTorch service integration and tamper tests.
+No IID inference, external validation, new coding theorem or first claim.

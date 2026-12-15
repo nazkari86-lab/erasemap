@@ -30,3 +30,15 @@ four distinct items per session or purchase and omitted cancelled or nonpositive
 missing owners, demographics, dates and descriptions. No endorsement implied.
 
 The animated HTML presentation embeds Inter subsets. The SIL Open Font License is included inside the HTML.
+
+## Optional text replay data
+
+The release archive contains hashes and numerical results only. The download command
+retrieves the following upstream files to a user cache. Model weights, raw text, and
+training artifacts are not distributed in this release.
+
+* Google, [BERT uncased L-2 H-128 A-2](https://huggingface.co/google/bert_uncased_L-2_H-128_A-2/tree/30b0a37ccaaa32f332884b96992754e246e48c5f), Apache 2.0.
+* Sentence Transformers, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41), Apache 2.0.
+* PolyAI, Casanueva et al., [BANKING77](https://huggingface.co/datasets/PolyAI/banking77/tree/1846984189f2bc0ac51c6fc3a600fa9e1714e0c6), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Local use includes selecting intents, reordering and tokenizing examples, withholding a continuation set, and removing training examples. No endorsement is implied.
+
+[Apache 2.0 terms](https://www.apache.org/licenses/LICENSE-2.0) and [file manifest](benchmark/text_inputs.json).

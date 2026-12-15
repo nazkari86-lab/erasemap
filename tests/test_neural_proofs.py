@@ -77,3 +77,25 @@ def test_protocol_and_totals():
             assert summary[arm + "_steps"] == sum(r[arm + "_steps"] for r in rows)
         assert summary["trials"] == summary["exact_both"] == len(rows)
         assert summary["stale_changes"] == sum(r["next"]["stale"]["top1"] > 0 for r in rows)
+
+
+def test_remote_repeats_the_same_requests_against_its_own_oracle():
+    for kind in ("tiny", "mini"):
+        d = read("transformer-" + kind)
+        linux = read("transformer-" + kind + "-linux")
+        assert linux["info"]["machine"] == "x86_64"
+        for key in ("pins", "protocol", "code"):
+            assert linux["info"][key] == d["info"][key]
+        for key in ("train", "test", "future", "classes", "trainable"):
+            assert linux["study"][key] == d["study"][key]
+        for key in ("exact_both", "trials", "repair_steps", "full_steps"):
+            assert linux["summary"][key] == d["summary"][key]
+        for a, b in zip(d["study"]["runs"], linux["study"]["runs"], strict=True):
+            for x, y in zip(a["trials"], b["trials"], strict=True):
+                for key in ("seed", "request", "removed", "repair_steps", "full_steps"):
+                    assert y[key] == x[key]
+                for phase in ("now", "next"):
+                    assert y[phase]["exact_state"]
+                    assert y[phase]["repair"] == {"top1": 0, "gap": 0.0}
+                assert y["now"]["stale"]["gap"] == 0
+                assert y["next"]["stale"]["gap"] > 0

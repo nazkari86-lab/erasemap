@@ -45,6 +45,7 @@ def main(argv=None):
     )
     route.add_argument("--capacity", type=int, default=1)
     route.add_argument("--budget", type=int, default=10000)
+    route.add_argument("--stars", action="store_true", help="Exact pivot DP, all k=1 problems")
     route.set_defaults(handler=divert)
     commands.add_parser(
         "serve", help="Serve new queries against a mixed catalogue using clean replacements"

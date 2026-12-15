@@ -1,0 +1,44 @@
+name: full BERT replay
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/full-bert.yml'
+      - 'experiments/run_bert_base.py'
+      - 'scripts/large_inputs.py'
+      - 'benchmark/large_inputs.json'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [13, 37, 71]
+    env:
+      PYTHONPATH: src:.
+      HF_HUB_OFFLINE: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+      - run: python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0
+      - name: Retrieve only pinned inputs
+        run: |
+          for i in 1 2 3; do
+            python -m scripts.large_inputs --parts bank bert --download && break
+            sleep 10
+          done
+          python -m scripts.large_inputs --parts bank bert
+      - run: python -m experiments.run_bert_base --seed ${{ matrix.seed }} --output bert.json
+      - run: jq -e '.study | .trainable >= 100000000 and (.trials|length)==5 and all(.trials[]; .exact and .repair.now==.full.now and .repair.next==.full.next)' bert.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bert-${{ matrix.seed }}
+          path: bert.json
+          if-no-files-found: error

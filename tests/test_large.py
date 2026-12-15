@@ -60,3 +60,19 @@ def test_split_pairs_and_index_restoration():
         assert x["inventory"] == [n, 0, n, 0]
         m = t["removed_hits"]
         assert x["top1_exact_id"] == [m["before"], m["after"], 0, m["after"], 0]
+
+
+def test_offline_comparison(monkeypatch, capsys):
+    import pytest
+
+    from scripts import check_large
+
+    check_large.main()
+    output = capsys.readouterr().out
+    assert "168 из 240" in output
+    assert output.count("313 → 254 → 0 → 254 → 0") == 2
+    bad = load("bert-base-linux13")
+    bad["study"]["trials"][0]["repair"]["next"]["optimizer"] = "00" * 32
+    monkeypatch.setattr(check_large, "read", lambda name: bad)
+    with pytest.raises(ValueError, match="State mismatch"):
+        check_large.check_bert("linux", 13)

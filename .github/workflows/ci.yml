@@ -85,11 +85,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install py-ecc==8.0.0 z3-solver==5.5.0.0 pytest
+      - run: python -m pip install py-ecc==8.0.0 z3-solver==5.5.0.0 pytest numpy==2.4.6
       - run: python -m pytest -q tests/test_heldout_z3.py tests/test_divert.py tests/test_large.py
       - run: python -m scripts.verify_pulse
       - run: python -m experiments.route_draw check
       - run: python -S -m experiments.run_divert --check
+      - run: python -m experiments.route_catalog --check
+      - run: python -S -m scripts.check_large
   tournament:
     runs-on: ubuntu-latest
     timeout-minutes: 8

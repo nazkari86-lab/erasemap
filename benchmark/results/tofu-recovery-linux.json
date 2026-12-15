@@ -1,0 +1,70 @@
+{
+  "image": "qdrant/qdrant@sha256:6ac4807063bbecddca0250bfbcff52acf18c22263b904d12919349e6d0a408f1",
+  "code": "630f90ad6c8400695d60ba0eb7ba7c3828d25b9b3f7414cdef9769e6b9d3a7fd",
+  "hit_order": [
+    "original",
+    "model_only",
+    "both",
+    "old_index",
+    "recleaned"
+  ],
+  "trials": [
+    {
+      "split": "01",
+      "remaining": 3960,
+      "inventory": [
+        40,
+        0,
+        40,
+        0
+      ],
+      "top1_exact_id": [
+        32,
+        27,
+        0,
+        27,
+        0
+      ],
+      "target_ids": 40,
+      "clean_weights": "0e76bdf47bed47caaac70a23efdc71e08398864d3a38fb084efe132d8054140f"
+    },
+    {
+      "split": "05",
+      "remaining": 3800,
+      "inventory": [
+        200,
+        0,
+        200,
+        0
+      ],
+      "top1_exact_id": [
+        150,
+        127,
+        0,
+        127,
+        0
+      ],
+      "target_ids": 200,
+      "clean_weights": "98f02f365964a64ae24dd5d981cf0bc7ceae412dd6cb493c5644043db644a9ce"
+    },
+    {
+      "split": "10",
+      "remaining": 3600,
+      "inventory": [
+        400,
+        0,
+        400,
+        0
+      ],
+      "top1_exact_id": [
+        313,
+        254,
+        0,
+        254,
+        0
+      ],
+      "target_ids": 400,
+      "clean_weights": "901e809b83b893c933dd78c8f1c6d65431eca44859688e604789f43285d23606"
+    }
+  ]
+}

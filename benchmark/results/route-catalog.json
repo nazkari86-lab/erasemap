@@ -1,0 +1,484 @@
+{
+  "click": {
+    "totals": {
+      "queries": 2176,
+      "forced": 199,
+      "forward": 224,
+      "reverse": 214,
+      "cautious": 237,
+      "optimized": 202,
+      "direct": 1974,
+      "mismatches": 0
+    },
+    "rows": [
+      {
+        "owner": 1,
+        "optional": [
+          1638
+        ],
+        "counts": {
+          "queries": 136,
+          "forced": 54,
+          "forward": 63,
+          "reverse": 59,
+          "cautious": 67,
+          "optimized": 55,
+          "direct": 81,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 41,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 36,
+          "forward": 40,
+          "reverse": 38,
+          "cautious": 42,
+          "optimized": 36,
+          "direct": 100,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 81,
+        "optional": [
+          1758
+        ],
+        "counts": {
+          "queries": 136,
+          "forced": 23,
+          "forward": 25,
+          "reverse": 28,
+          "cautious": 30,
+          "optimized": 24,
+          "direct": 112,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 121,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 23,
+          "forward": 24,
+          "reverse": 23,
+          "cautious": 24,
+          "optimized": 23,
+          "direct": 113,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 161,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 21,
+          "forward": 26,
+          "reverse": 22,
+          "cautious": 26,
+          "optimized": 21,
+          "direct": 115,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 201,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 0,
+          "forward": 0,
+          "reverse": 0,
+          "cautious": 0,
+          "optimized": 0,
+          "direct": 136,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 241,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 12,
+          "forward": 13,
+          "reverse": 12,
+          "cautious": 13,
+          "optimized": 12,
+          "direct": 124,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 281,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 2,
+          "forward": 2,
+          "reverse": 3,
+          "cautious": 3,
+          "optimized": 2,
+          "direct": 134,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 322,
+        "optional": [
+          2375
+        ],
+        "counts": {
+          "queries": 136,
+          "forced": 13,
+          "forward": 15,
+          "reverse": 14,
+          "cautious": 16,
+          "optimized": 14,
+          "direct": 122,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 362,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 5,
+          "forward": 5,
+          "reverse": 5,
+          "cautious": 5,
+          "optimized": 5,
+          "direct": 131,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 402,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 7,
+          "forward": 8,
+          "reverse": 7,
+          "cautious": 8,
+          "optimized": 7,
+          "direct": 129,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 442,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 0,
+          "forward": 0,
+          "reverse": 0,
+          "cautious": 0,
+          "optimized": 0,
+          "direct": 136,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 482,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 0,
+          "forward": 0,
+          "reverse": 0,
+          "cautious": 0,
+          "optimized": 0,
+          "direct": 136,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 522,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 0,
+          "forward": 0,
+          "reverse": 0,
+          "cautious": 0,
+          "optimized": 0,
+          "direct": 136,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 562,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 0,
+          "forward": 0,
+          "reverse": 0,
+          "cautious": 0,
+          "optimized": 0,
+          "direct": 136,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 603,
+        "optional": [],
+        "counts": {
+          "queries": 136,
+          "forced": 3,
+          "forward": 3,
+          "reverse": 3,
+          "cautious": 3,
+          "optimized": 3,
+          "direct": 133,
+          "mismatches": 0
+        }
+      }
+    ]
+  },
+  "retail": {
+    "totals": {
+      "queries": 5896,
+      "forced": 461,
+      "forward": 461,
+      "reverse": 461,
+      "cautious": 461,
+      "optimized": 461,
+      "direct": 5435,
+      "mismatches": 0
+    },
+    "rows": [
+      {
+        "owner": 1,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 350,
+          "forward": 350,
+          "reverse": 350,
+          "cautious": 350,
+          "optimized": 350,
+          "direct": 19,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 29,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 41,
+          "forward": 41,
+          "reverse": 41,
+          "cautious": 41,
+          "optimized": 41,
+          "direct": 328,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 58,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 1,
+          "forward": 1,
+          "reverse": 1,
+          "cautious": 1,
+          "optimized": 1,
+          "direct": 368,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 87,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 10,
+          "forward": 10,
+          "reverse": 10,
+          "cautious": 10,
+          "optimized": 10,
+          "direct": 359,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 116,
+        "optional": [],
+        "counts": {
+          "queries": 367,
+          "forced": 1,
+          "forward": 1,
+          "reverse": 1,
+          "cautious": 1,
+          "optimized": 1,
+          "direct": 366,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 145,
+        "optional": [],
+        "counts": {
+          "queries": 366,
+          "forced": 27,
+          "forward": 27,
+          "reverse": 27,
+          "cautious": 27,
+          "optimized": 27,
+          "direct": 339,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 173,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 0,
+          "forward": 0,
+          "reverse": 0,
+          "cautious": 0,
+          "optimized": 0,
+          "direct": 369,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 202,
+        "optional": [],
+        "counts": {
+          "queries": 366,
+          "forced": 1,
+          "forward": 1,
+          "reverse": 1,
+          "cautious": 1,
+          "optimized": 1,
+          "direct": 365,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 231,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 10,
+          "forward": 10,
+          "reverse": 10,
+          "cautious": 10,
+          "optimized": 10,
+          "direct": 359,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 260,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 4,
+          "forward": 4,
+          "reverse": 4,
+          "cautious": 4,
+          "optimized": 4,
+          "direct": 365,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 289,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 4,
+          "forward": 4,
+          "reverse": 4,
+          "cautious": 4,
+          "optimized": 4,
+          "direct": 365,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 317,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 4,
+          "forward": 4,
+          "reverse": 4,
+          "cautious": 4,
+          "optimized": 4,
+          "direct": 365,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 346,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 3,
+          "forward": 3,
+          "reverse": 3,
+          "cautious": 3,
+          "optimized": 3,
+          "direct": 366,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 375,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 0,
+          "forward": 0,
+          "reverse": 0,
+          "cautious": 0,
+          "optimized": 0,
+          "direct": 369,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 404,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 1,
+          "forward": 1,
+          "reverse": 1,
+          "cautious": 1,
+          "optimized": 1,
+          "direct": 368,
+          "mismatches": 0
+        }
+      },
+      {
+        "owner": 433,
+        "optional": [],
+        "counts": {
+          "queries": 369,
+          "forced": 4,
+          "forward": 4,
+          "reverse": 4,
+          "cautious": 4,
+          "optimized": 4,
+          "direct": 365,
+          "mismatches": 0
+        }
+      }
+    ]
+  }
+}

@@ -8,8 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from erasemap.catalog import SIZE, fingerprint, mix, scores, top, trial
-from scripts.verify_qdrant_recovery import call, qdrant_container
-from scripts.verify_recovery_offline import docker_architecture, load_local_images
+from scripts.qdrant_container import call, qdrant_container
 
 
 def upsert(url, path, table, ids):
@@ -120,17 +119,12 @@ def challenge(url, record):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--images", type=Path)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--output", type=Path)
     group.add_argument("--check", type=Path)
     args = parser.parse_args()
     rows = json.loads(Path("benchmark/results/catalog-v1.json").read_bytes())["results"]
     opts = {}
-    if args.images:
-        arch = docker_architecture()
-        image, _ = load_local_images(args.images, arch)
-        opts = {"image": image, "platform": "linux/" + arch}
     with qdrant_container(**opts) as url:
         results = []
         for source in ("retail", "click"):

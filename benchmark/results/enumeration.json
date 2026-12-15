@@ -1,0 +1,11 @@
+{
+  "source": "1e6116f7c898758ef04a132f6b2613e80079a80f32c4f47600383978ccecc6d1",
+  "scope": "internal",
+  "cases": 160,
+  "states": 5572,
+  "multi": 77,
+  "eligible": 450,
+  "vulnerable": 252,
+  "inputs": "a457f56480fc98aa7e146b5c3b47c2b5a54f85d940ebd432e228037275bee69a",
+  "results": "3965bd54fd6812a55ec0ec6764827d2242412d437f6d04fae928cfd606cbb5f9"
+}

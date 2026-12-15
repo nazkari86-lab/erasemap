@@ -13,7 +13,6 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 from erasemap.live_external_audit import ModelTarget, _service_json
-from erasemap.live_label_audit import parse_inputs
 from erasemap.live_stores import StoreError, _load_unique
 from erasemap.proof_bundle import canonical_json, commitment
 from erasemap.step_record import _version, parse_pin
@@ -24,6 +23,24 @@ REPORT = "erasemap.state-check.v1"
 FIELDS = ("revision", "pin", "record", "inputs")
 PARTS = ("model", "optimizer", "layout")
 HEX = re.compile("[0-9a-f]{64}")
+
+
+def parse_inputs(raw: str) -> tuple[tuple[float, ...], ...]:
+    lines = [line for line in raw.splitlines() if line.strip()]
+    if not 1 <= len(lines) <= 16:
+        raise ValueError("Expected 1-16 vectors")
+    result = []
+    for line in lines:
+        columns = line.split(",")
+        if not 1 <= len(columns) <= 256 or any(not c.strip() or "_" in c for c in columns):
+            raise ValueError("Invalid dimension")
+        x = tuple(float(val) for val in columns)
+        if not all(math.isfinite(v) and abs(v) <= 1e12 for v in x):
+            raise ValueError("Invalid feature")
+        result.append(x)
+    if len({len(v) for v in result}) != 1 or len(set(result)) != len(lines):
+        raise ValueError("Expect distinct vectors of same length")
+    return tuple(result)
 
 
 def _valid_hash(s: object) -> bool:

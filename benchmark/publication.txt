@@ -1,0 +1,14 @@
+EraSeMap 0.7 — exploratory study, 16 Dec 2026.
+The original 32 cases per history, additional contexts and cycles were seen during development.
+Recheck those results after integrating the production scheduler. These are not blind data.
+One immutable query uses the clean model throughout. Total order by score descending then ID.
+Eligible iff both endpoint top-5 sets coincide. An error is a query with a different membership
+at any completed group boundary. Unit: (deletion, distinct diagnostic query), not IID.
+Include all 32 histories from catalog-v1, and all held-out distinct contexts in order per
+history excluding that history. Compare ascending, descending, permutation Random(41), plan
+based on first 32 queries, complete plan and switching entire collection. Count exclusions.
+Continuous projection on all available query vectors does not protect arbitrary future vectors.
+Run full precision separately for sensitivity. Enumerate tied small cases with 3 items.
+Compare a batch size of 32, SCC groups, and an alias switch on an ephemeral Qdrant process.
+Fix Clickstream 161 / 3712, a known endpoint agreement with a membership error. Report
+wall time for preparation, applying and checking, and application-level counts only.

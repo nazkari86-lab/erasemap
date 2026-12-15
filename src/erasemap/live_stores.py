@@ -7,11 +7,14 @@ import math
 import os
 import re
 import sqlite3
+from collections.abc import Iterable
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from hashlib import sha256
 from hmac import compare_digest
 from pathlib import Path
+from struct import pack
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -192,21 +195,69 @@ def preview(stores: tuple[Store, ...], subject: str, name: str) -> dict[str, obj
     return {"columns": store.preview_columns, "rows": rows[:50], "truncated": len(rows) > 50}
 
 
-def _sqlite_operation(store: Store, subject: str, expected: int | None) -> int:
+@dataclass(frozen=True)
+class _Snapshot:
+    count: int
+    digest: str
+
+
+def _row_digest(values: Iterable[object]) -> bytes:
+    """Frame each field, preserving SQLite storage classes and exact binary values."""
+    digest = sha256()
+    for value in values:
+        if value is None:
+            digest.update(b"n")
+        elif isinstance(value, int):
+            digest.update(b"i" + pack(">q", value))
+        elif isinstance(value, float):
+            digest.update(b"r" + pack(">d", value))
+        elif isinstance(value, (str, bytes)):
+            raw = value.encode() if isinstance(value, str) else value
+            digest.update(b"t" if isinstance(value, str) else b"b")
+            digest.update(pack(">Q", len(raw)))
+            digest.update(raw)
+        else:
+            raise StoreError("Unsupported storage value.")
+    return digest.digest()
+
+
+def _multiset(domain: bytes, rows: Iterable[bytes]) -> _Snapshot:
+    # Sort fixed-size hashes only. Equal rows must contribute once per occurrence.
+    hashes = sorted(rows)
+    digest = sha256(domain)
+    for item in hashes:
+        digest.update(item)
+    return _Snapshot(len(hashes), digest.hexdigest())
+
+
+def _check_snapshot(actual: int | _Snapshot, expected: int | _Snapshot) -> int:
+    if actual != expected:
+        raise StoreError("Snapshot changed.")
+    return actual.count if isinstance(actual, _Snapshot) else actual
+
+
+def _sqlite_operation(
+    store: Store, subject: str, expected: int | _Snapshot | None, bind: bool
+) -> int | _Snapshot:
     mode = "ro" if expected is None else "rw"
     uri = Path(store.location).as_uri() + f"?mode={mode}"
     with closing(sqlite3.connect(uri, uri=True, timeout=3)) as db, db:
         db.execute("PRAGMA trusted_schema = OFF")
         db.execute("PRAGMA foreign_keys = ON")
-        predicate = _sqlite_predicate(db, store)
-        table = store.table
         if expected is not None:
             db.execute("BEGIN IMMEDIATE")
-        count = int(db.execute(f"SELECT count(*) {predicate}", (subject,)).fetchone()[0])
+        predicate = _sqlite_predicate(db, store)
+        table = store.table
+        current: int | _Snapshot
+        if bind:
+            cursor = db.execute(f"SELECT * {predicate}", (subject,))
+            columns = _row_digest(field[0] for field in cursor.description)
+            current = _multiset(columns, (_row_digest(row) for row in cursor))
+        else:
+            current = int(db.execute(f"SELECT count(*) {predicate}", (subject,)).fetchone()[0])
         if expected is None:
-            return count
-        if count != expected:
-            raise StoreError("Snapshot changed.")
+            return current
+        count = _check_snapshot(current, expected)
         if count == 0:
             return 0
 
@@ -231,15 +282,17 @@ def _sqlite_operation(store: Store, subject: str, expected: int | None) -> int:
         changes = db.total_changes
         deleted = db.execute(f"DELETE {predicate}", (subject,)).rowcount
         if (
-            deleted != expected
-            or db.total_changes - changes != expected
+            deleted != count
+            or db.total_changes - changes != count
             or db.execute(f"SELECT EXISTS(SELECT 1 {predicate})", (subject,)).fetchone()[0]
         ):
             raise StoreError("Unexpected delete result.")
         return deleted
 
 
-def _postgres_operation(store: Store, subject: str, expected: int | None) -> int:
+def _postgres_operation(
+    store: Store, subject: str, expected: int | _Snapshot | None, bind: bool
+) -> int | _Snapshot:
     try:
         import psycopg
         from psycopg import sql
@@ -271,7 +324,7 @@ def _postgres_operation(store: Store, subject: str, expected: int | None) -> int
             entry = cursor.fetchone()
             if entry is None or entry[0] != "r":
                 raise StoreError("Ordinary PostgreSQL table required.")
-            predicate = sql.SQL('FROM ONLY {} WHERE {}::text COLLATE "C" = %s').format(
+            predicate = sql.SQL('FROM ONLY {} AS t WHERE t.{}::text COLLATE "C" = %s').format(
                 relation, column
             )
             if expected is not None:
@@ -287,14 +340,21 @@ def _postgres_operation(store: Store, subject: str, expected: int | None) -> int
                 )
                 if any(cursor.fetchone() or (True,)):
                     raise StoreError("Table has active triggers, rules or cascading deletes.")
-            cursor.execute(sql.SQL("SELECT count(*) ") + predicate, (subject,))
-            row = cursor.fetchone()
-            assert row is not None
-            count = int(row[0])
+            current: int | _Snapshot
+            if bind:
+                # Binary records include field types, lengths and NULLs. Only hashes
+                # cross the connection, including for bytea and high-precision values.
+                projection = sql.SQL("SELECT pg_catalog.sha256(pg_catalog.record_send(ROW(t.*))) ")
+                cursor.execute(projection + predicate, (subject,))
+                current = _multiset(b"postgresql", (row[0] for row in cursor))
+            else:
+                cursor.execute(sql.SQL("SELECT count(*) ") + predicate, (subject,))
+                row = cursor.fetchone()
+                assert row is not None
+                current = int(row[0])
             if expected is None:
-                return count
-            if count != expected:
-                raise StoreError("Snapshot changed.")
+                return current
+            count = _check_snapshot(current, expected)
             cursor.execute(sql.SQL("DELETE ") + predicate, (subject,))
             if cursor.rowcount != count:
                 raise StoreError("Unexpected delete result.")
@@ -305,7 +365,39 @@ def _postgres_operation(store: Store, subject: str, expected: int | None) -> int
         raise StoreError("PostgreSQL query failed or permission was denied.") from None
 
 
-def _redis_operation(store: Store, subject: str, expected: int | None) -> int:
+def _redis_snapshot(client: Any, key: str) -> _Snapshot:
+    # Hash logical entries rather than Redis's version- and encoding-specific dump.
+    kind = client.type(key)
+    if kind == b"none":
+        return _Snapshot(0, sha256(b"none").hexdigest())
+    if kind == b"string":
+        value = client.get(key)
+        if value is None:
+            raise StoreError("Snapshot changed.")
+        return _Snapshot(1, _row_digest((kind, value)).hex())
+    if kind == b"list":
+        items = client.lrange(key, 0, -1)
+        if not items:
+            raise StoreError("Snapshot changed.")
+        return _Snapshot(1, _row_digest((kind, _row_digest(items))).hex())
+    entries: Iterable[Iterable[object]]
+    if kind == b"hash":
+        entries = client.hgetall(key).items()
+    elif kind == b"set":
+        entries = ((item,) for item in client.smembers(key))
+    elif kind == b"zset":
+        entries = client.zrange(key, 0, -1, withscores=True)
+    else:
+        raise StoreError("Unsupported Redis type for deletion.")
+    content = _multiset(kind, (_row_digest(entry) for entry in entries))
+    if not content.count:  # Key disappeared between TYPE and the read.
+        raise StoreError("Snapshot changed.")
+    return _Snapshot(1, content.digest)
+
+
+def _redis_operation(
+    store: Store, subject: str, expected: int | _Snapshot | None, bind: bool
+) -> int | _Snapshot:
     try:
         import redis
     except ImportError:
@@ -318,15 +410,17 @@ def _redis_operation(store: Store, subject: str, expected: int | None) -> int:
             store.location, socket_connect_timeout=3, socket_timeout=3
         ) as client:
             if expected is None:
-                return int(client.exists(key))
+                return _redis_snapshot(client, key) if bind else int(client.exists(key))
             with client.pipeline() as transaction:
                 transaction.watch(key)
-                if transaction.exists(key) != expected:
-                    raise StoreError("Snapshot changed.")
+                current = (
+                    _redis_snapshot(transaction, key) if bind else int(transaction.exists(key))
+                )
+                count = _check_snapshot(current, expected)
                 transaction.multi()
                 transaction.delete(key)
                 deleted = int(transaction.execute()[0])
-                if deleted != expected:
+                if deleted != count:
                     raise StoreError("Unexpected delete result.")
                 return deleted
     except (redis.RedisError, ValueError) as exc:
@@ -335,20 +429,29 @@ def _redis_operation(store: Store, subject: str, expected: int | None) -> int:
         raise StoreError("Redis query failed or permission was denied.") from None
 
 
-def _operate(store: Store, subject: str, expected: int | None = None) -> int:
+def _operate(
+    store: Store,
+    subject: str,
+    expected: int | _Snapshot | None = None,
+    *,
+    bind: bool = False,
+) -> int | _Snapshot:
     if not store.location:
         raise StoreError("Connection environment variable is missing.")
+    bind = bind or isinstance(expected, _Snapshot)
     if store.kind == "postgresql":
-        return _postgres_operation(store, subject, expected)
+        return _postgres_operation(store, subject, expected, bind)
     if store.kind == "redis":
-        return _redis_operation(store, subject, expected)
+        return _redis_operation(store, subject, expected, bind)
     try:
-        return _sqlite_operation(store, subject, expected)
+        return _sqlite_operation(store, subject, expected, bind)
     except sqlite3.Error:
         raise StoreError("SQLite query failed or a write was rejected.") from None
 
 
-def inspect(stores: tuple[Store, ...], subject: str) -> dict[str, Any]:
+def _inspect(
+    stores: tuple[Store, ...], subject: str, snapshots: dict[Store, _Snapshot] | None
+) -> dict[str, Any]:
     valid_subject(subject)
     results = []
     for store in stores:
@@ -362,7 +465,14 @@ def inspect(stores: tuple[Store, ...], subject: str) -> dict[str, Any]:
             "count": None,
         }
         try:
-            row["count"] = _operate(store, subject)
+            if snapshots is not None and store.allow_delete:
+                snapshot = _operate(store, subject, bind=True)
+                if not isinstance(snapshot, _Snapshot):
+                    raise StoreError("Could not verify storage content.")
+                snapshots[store] = snapshot
+                row["count"] = snapshot.count
+            else:
+                row["count"] = _operate(store, subject)
         except StoreError as exc:
             row["error"] = str(exc)
         results.append(row)
@@ -380,31 +490,45 @@ def inspect(stores: tuple[Store, ...], subject: str) -> dict[str, Any]:
     }
 
 
-def prepare(stores: tuple[Store, ...], subject: str) -> dict[str, Any]:
-    report = inspect(stores, subject)
-    # Bind to configured destinations without exposing their URLs to the operator report.
-    mapping = [(*store.identity(), store.allow_delete) for store in stores]
+def inspect(stores: tuple[Store, ...], subject: str) -> dict[str, Any]:
+    return _inspect(stores, subject, None)
+
+
+def _plan(stores: tuple[Store, ...], subject: str) -> tuple[dict[str, Any], dict[Store, _Snapshot]]:
+    snapshots: dict[Store, _Snapshot] = {}
+    report = _inspect(stores, subject, snapshots)
+    # Keep the destination and content commitments private, even in the before report.
+    mapping = [(*store.identity(), store.allow_delete, store.preview_columns) for store in stores]
     observations = {key: val for key, val in report.items() if key != "checked_at_utc"}
-    report["plan_digest"] = commitment({"scope": mapping, "observations": observations})
-    return report
+    report["plan_digest"] = commitment(
+        {
+            "domain": "erasemap-live-plan-v2",
+            "scope": mapping,
+            "observations": observations,
+            "content": {store.name: snap.digest for store, snap in snapshots.items()},
+        }
+    )
+    return report, snapshots
+
+
+def prepare(stores: tuple[Store, ...], subject: str) -> dict[str, Any]:
+    return _plan(stores, subject)[0]
 
 
 def execute(stores: tuple[Store, ...], subject: str, expected_digest: str) -> dict[str, Any]:
-    before = prepare(stores, subject)
+    before, snapshots = _plan(stores, subject)
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", expected_digest) or not compare_digest(
         before["plan_digest"], expected_digest
     ):
-        raise StoreError("Plan changed. Inspect the current counts and prepare a new plan.")
+        raise StoreError("Plan changed. Inspect the current data and prepare a new plan.")
     if before["unavailable_stores"]:
         raise StoreError("Resolve unavailable stores before executing.")
-    by_name = {row["name"]: row for row in before["stores"]}
     changes: list[dict[str, Any]] = []
     for store in sorted(stores, key=lambda item: item.kind == "redis"):
-        count = by_name[store.name]["count"]
-        if not store.allow_delete or not count:
+        if not store.allow_delete or not snapshots[store].count:
             continue
         try:
-            removed = _operate(store, subject, count)
+            removed = _operate(store, subject, snapshots[store])
             changes.append({"name": store.name, "deleted": removed})
         except StoreError as exc:
             changes.append({"name": store.name, "error": str(exc)})

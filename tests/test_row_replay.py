@@ -129,3 +129,13 @@ def test_indexed_skips_dirty_reads_and_preserves_fallback(monkeypatch):
         RowIndex.compile(((0, 0),))
     with pytest.raises(ValueError):
         RowIndex.compile(events).select(frozenset([-1]))
+
+
+def test_frozen_digest_independent_of_builtin_sum():
+    from erasemap.basket import run_basket, score
+
+    assert score((1e16, 1.0, -1e16), (1.0, 1.0, 1.0), (0.0, 0.0, 0.0)) == 0.0
+    assert (
+        run_basket("retail", 317)["reference"]
+        == "3eaee848691064ecce66d4a9595a5683d57194f28d303414f2acee4e2269189c"
+    )

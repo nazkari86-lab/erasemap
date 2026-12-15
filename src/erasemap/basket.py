@@ -58,7 +58,11 @@ def init(r: int) -> Row:
 
 
 def score(context: Vector, pos: Vector, neg: Vector) -> float:
-    return sum(x * (p - n) for x, p, n in zip(context, pos, neg, strict=True))
+    # Keep the original left-to-right order across CPython versions.
+    total = 0.0
+    for x, p, n in zip(context, pos, neg, strict=True):
+        total += x * (p - n)
+    return total
 
 
 def joint(states: tuple[Row, ...], clock: int | None = None) -> tuple[Row, ...]:

@@ -1,0 +1,22 @@
+Version 0.11, pre-run protocol for the original BANKING77 split.
+Every one of the 10003 training rows, all 77 intents, all 3080 test rows.
+No test-dependent stopping, selection, or tuning. Report test metrics separately
+on rows with no raw/normalized/tokenized match to training, without hiding the official test.
+BERT base uncased, 12 layers, new 77-way head, all parameters trained, float32 CPU.
+Use seeds 13,37,71. One deletion of 77 examples per seed (1 per intent), within
+the last fifth of a per-class hash order. This models a late request only.
+Use 2 passes on each of two successive blocks, AdamW, LR 4e-5, warmup and
+linear decay, length-bucketed batches of <=32. Keep all remaining rows at
+their original step index. Preserve complete tokens up to the BERT limit.
+Repair arm: train the full model, retaining a clean copy before the last block.
+Replay that block only without deletions. Contrast with leaving the model as is,
+and with substituting stale first and second moments after weight correction.
+Separate fresh job: original PolyAI CSV, train from initial weights while skipping
+deleted rows, no checkpoint from the other job. Require matching source rows by
+name, schedules, trainable layer coverage, weights, AdamW, logits and prediction
+vectors immediately and after a common subsequent update on retained examples.
+The continuation tests resumption, not generalization to a second training corpus.
+Report accuracy, macro-F1, confusion, per-intent performance and controls. Wall
+times are descriptive across separate runners. Step counts are the primary work
+measure. Cross-host arithmetic differences count as nonmatches. Disclose failures.
+Do not pool earlier four-label runs. This is a controlled fine-tuning benchmark.

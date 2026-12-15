@@ -1,0 +1,48 @@
+name: BANKING77 full fine-tuning and clean refit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/bank77.yml'
+      - 'experiments/bank77.py'
+      - 'scripts/large_inputs.py'
+      - 'benchmark/large_inputs.json'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [13, 37, 71]
+        arm: [repair, refit]
+    env:
+      PYTHONPATH: src:.
+      HF_HUB_OFFLINE: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+      - run: python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0
+      - name: Retrieve only pinned inputs
+        run: |
+          for i in 1 2 3; do
+            python -m scripts.large_inputs --parts bank bert --download && break
+            sleep 10
+          done
+          python -m scripts.large_inputs --parts bank bert
+      - name: Fit the specified branch without cross-job state
+        run: |
+          lscpu | head -18
+          python -u -m experiments.bank77 --seed ${{ matrix.seed }} --arm ${{ matrix.arm }} --output result.json --download
+          jq -e '.common.train==10003 and .common.test==3080 and (.common.names|length)==77 and .coverage.changed>100000000 and .coverage.layers==12' result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bank-${{ matrix.arm }}-${{ matrix.seed }}
+          path: result.json
+          if-no-files-found: error

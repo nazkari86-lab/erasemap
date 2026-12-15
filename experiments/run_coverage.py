@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from math import isqrt
 from pathlib import Path
 
 import numpy as np
@@ -27,7 +28,7 @@ def run(source):
                 # Limit Python dot products to vectors which might reach the boundary.
                 u = np.asarray(old)
                 v = np.asarray(clean)
-                bound = 2 * r * (1 + int(np.sqrt(max((u * u).sum(1).max(), (v * v).sum(1).max()))))
+                bound = 2 * r * (1 + isqrt(int(max((u * u).sum(1).max(), (v * v).sum(1).max()))))
                 floor = np.take_along_axis(np.minimum(a, b), first, axis=1).min(1)
                 maybe = np.any(np.maximum(a, b)[:count] + bound >= floor[:count, None], axis=0)
                 chosen = np.flatnonzero(maybe).tolist()

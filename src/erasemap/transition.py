@@ -1,7 +1,10 @@
 """Replay and validate publication constraints for a fixed, clean query vector."""
 
+import re
+
 from erasemap.basket import bank, init, load, train
 from erasemap.catalog import catalogue, quant, scores, top
+from erasemap.overlay import Overlay
 from erasemap.publication import schedule
 
 
@@ -58,4 +61,42 @@ def example(owner=161):
         edges=plan["edges"],
         joint=[g for g in groups if len(g) > 1],
         scope="fixed_queries_only",
+    )
+
+
+def new_query(owner, vector):
+    """The vector need not have been available when the replacements were prepared."""
+    old, clean, _, _ = tables("click", owner)
+    view = Overlay.freeze(old, clean)
+    if not isinstance(vector, str) or len(vector) > 96:
+        raise ValueError("Expected a short vector")
+    coords = vector.replace(",", " ").split()
+    if len(coords) != 8 or any(not re.fullmatch(r"[+-]?[0-9]{1,5}", x) for x in coords):
+        raise ValueError("Expected eight integers")
+    q = tuple(map(int, coords))
+    if max(map(abs, q)) > 32767:
+        raise ValueError("Coordinate out of range")
+    target = top(scores(clean, q))
+    state = list(old)
+    stages = []
+    done = 0
+    while True:
+        ranked, width = view.bind(state).query(q)
+        stages.append(
+            dict(at=done, raw=top(scores(state, q)), served=[j for _, j in ranked], prefix=width)
+        )
+        batch = view.patches[done : done + 32]
+        if not batch:
+            break
+        for j, point in batch:
+            state[j] = point
+        done += len(batch)
+    return dict(
+        owner=owner,
+        query=q,
+        changes=done,
+        target=target,
+        stages=stages,
+        raw_errors=sum(s["raw"] != target for s in stages),
+        errors=sum(s["served"] != target for s in stages),
     )

@@ -1,0 +1,703 @@
+{
+  "pins": "10cb790e22f6b80b3d6e4c8b1fb1028fe4d43295b78f21caa1050db5a24152d3",
+  "torch": "2.12.0",
+  "protocol": "5cb83025584807ff87825cc7e43bd6ce07823b14bda295871b96f78ad48a3306",
+  "code": "59823554b4f9dcb8661548b015500e01e672ec1ac9f10145b1077df1f716ddad",
+  "trainer": "4e00adc93b8487281655a643070e7e04521db722c8b058703b290918f5348226",
+  "controls": {
+    "ordinary": [
+      [
+        1.0,
+        1.0
+      ],
+      [
+        0.999255895614624,
+        1.0
+      ],
+      [
+        1.000744104385376,
+        1.0
+      ]
+    ],
+    "rounded": [
+      [
+        100000000.0,
+        100000000.0
+      ],
+      [
+        100000000.0,
+        100000000.0
+      ],
+      [
+        100000000.0,
+        100000000.0
+      ]
+    ]
+  },
+  "rows": {
+    "tiny": [
+      {
+        "seed": 13,
+        "request": 0,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            496667,
+            496648
+          ],
+          "second": [
+            496089,
+            496091
+          ],
+          "both": [
+            496898,
+            496898
+          ]
+        }
+      },
+      {
+        "seed": 13,
+        "request": 1,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            488415,
+            488418
+          ],
+          "second": [
+            487205,
+            487240
+          ],
+          "both": [
+            488429,
+            488424
+          ]
+        }
+      },
+      {
+        "seed": 13,
+        "request": 2,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            477036,
+            477028
+          ],
+          "second": [
+            475137,
+            475141
+          ],
+          "both": [
+            477048,
+            477033
+          ]
+        }
+      },
+      {
+        "seed": 13,
+        "request": 3,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            462991,
+            462986
+          ],
+          "second": [
+            459959,
+            459838
+          ],
+          "both": [
+            462997,
+            462992
+          ]
+        }
+      },
+      {
+        "seed": 13,
+        "request": 4,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            496430,
+            496416
+          ],
+          "second": [
+            495902,
+            495936
+          ],
+          "both": [
+            496901,
+            496904
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 0,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            496630,
+            496631
+          ],
+          "second": [
+            496034,
+            495981
+          ],
+          "both": [
+            496893,
+            496878
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 1,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            488397,
+            488390
+          ],
+          "second": [
+            487057,
+            487112
+          ],
+          "both": [
+            488422,
+            488412
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 2,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            477035,
+            477033
+          ],
+          "second": [
+            475114,
+            475120
+          ],
+          "both": [
+            477045,
+            477028
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 3,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            462989,
+            462978
+          ],
+          "second": [
+            460369,
+            460423
+          ],
+          "both": [
+            462995,
+            462983
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 4,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            496593,
+            496603
+          ],
+          "second": [
+            496028,
+            496022
+          ],
+          "both": [
+            496899,
+            496896
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 0,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            496610,
+            496624
+          ],
+          "second": [
+            496047,
+            496067
+          ],
+          "both": [
+            496875,
+            496878
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 1,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            488398,
+            488397
+          ],
+          "second": [
+            487168,
+            487176
+          ],
+          "both": [
+            488419,
+            488437
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 2,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            477018,
+            477016
+          ],
+          "second": [
+            475296,
+            475296
+          ],
+          "both": [
+            477026,
+            477034
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 3,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            462975,
+            462988
+          ],
+          "second": [
+            460050,
+            460022
+          ],
+          "both": [
+            462977,
+            462982
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 4,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            496587,
+            496598
+          ],
+          "second": [
+            496173,
+            496123
+          ],
+          "both": [
+            496906,
+            496905
+          ]
+        }
+      }
+    ],
+    "mini": [
+      {
+        "seed": 13,
+        "request": 0,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            111199,
+            111194
+          ],
+          "second": [
+            115920,
+            115890
+          ],
+          "both": [
+            115999,
+            115978
+          ]
+        }
+      },
+      {
+        "seed": 13,
+        "request": 1,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            112111,
+            112118
+          ],
+          "second": [
+            117328,
+            117332
+          ],
+          "both": [
+            117405,
+            117413
+          ]
+        }
+      },
+      {
+        "seed": 13,
+        "request": 2,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            110297,
+            110300
+          ],
+          "second": [
+            116695,
+            116705
+          ],
+          "both": [
+            116793,
+            116805
+          ]
+        }
+      },
+      {
+        "seed": 13,
+        "request": 3,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            109848,
+            109842
+          ],
+          "second": [
+            116453,
+            116466
+          ],
+          "both": [
+            116558,
+            116568
+          ]
+        }
+      },
+      {
+        "seed": 13,
+        "request": 4,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            442864,
+            442857
+          ],
+          "second": [
+            456743,
+            456806
+          ],
+          "both": [
+            457157,
+            457218
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 0,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            114412,
+            114404
+          ],
+          "second": [
+            116935,
+            116930
+          ],
+          "both": [
+            117015,
+            117010
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 1,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            112575,
+            112585
+          ],
+          "second": [
+            116977,
+            116986
+          ],
+          "both": [
+            117060,
+            117075
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 2,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            112141,
+            112127
+          ],
+          "second": [
+            117245,
+            117252
+          ],
+          "both": [
+            117345,
+            117351
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 3,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            114412,
+            114405
+          ],
+          "second": [
+            117240,
+            117248
+          ],
+          "both": [
+            117334,
+            117329
+          ]
+        }
+      },
+      {
+        "seed": 37,
+        "request": 4,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            453384,
+            453410
+          ],
+          "second": [
+            459562,
+            459511
+          ],
+          "both": [
+            460033,
+            460059
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 0,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            112591,
+            112591
+          ],
+          "second": [
+            116828,
+            116845
+          ],
+          "both": [
+            116935,
+            116953
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 1,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            110280,
+            110281
+          ],
+          "second": [
+            116288,
+            116316
+          ],
+          "both": [
+            116375,
+            116409
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 2,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            113983,
+            113972
+          ],
+          "second": [
+            117180,
+            117173
+          ],
+          "both": [
+            117297,
+            117288
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 3,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            113059,
+            113056
+          ],
+          "second": [
+            117092,
+            117104
+          ],
+          "both": [
+            117203,
+            117209
+          ]
+        }
+      },
+      {
+        "seed": 71,
+        "request": 4,
+        "changed_parameters": {
+          "repair": [
+            0,
+            0
+          ],
+          "first": [
+            447542,
+            447521
+          ],
+          "second": [
+            462661,
+            462673
+          ],
+          "both": [
+            463140,
+            463155
+          ]
+        }
+      }
+    ]
+  }
+}

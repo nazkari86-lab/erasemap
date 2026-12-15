@@ -1,0 +1,290 @@
+{
+  "deterministic": {
+    "image": "qdrant/qdrant@sha256:6ac4807063bbecddca0250bfbcff52acf18c22263b904d12919349e6d0a408f1",
+    "source": "UCI Clickstream",
+    "data_sha256": "049d0fcbf7ac2aeb20cb42acdeb1d1d845ba0158a880d891ceaeddef7109c635",
+    "owner": 161,
+    "size": 4096,
+    "changed": 193,
+    "retained_unchanged": 3903,
+    "k": 5,
+    "batch": 32,
+    "rounds": 16,
+    "clean_inventories_after_rounds": 16,
+    "readers": 4,
+    "contexts": 136,
+    "signed_queries": 32,
+    "zero_query": true,
+    "witness_context": 3712,
+    "queries_sha256": "27adcfc85a156b8928e18da90222bdd2e3d95345cc0db74a3472e4cf62f985c1",
+    "barrier_reads_per_method": 1352,
+    "barriers": [
+      {
+        "written": 0,
+        "catalogue_sha256": "6db94f5f7f8eb510b7f616bf81dceb1b430d183dc9cf0b246257ee0c62ef43fe",
+        "raw_ordered_id_errors": 63,
+        "raw_membership_errors": 26,
+        "served_errors": 0,
+        "extra_filtered_requests": 11,
+        "witness": {
+          "raw": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "served": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "clean": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ]
+        }
+      },
+      {
+        "written": 32,
+        "catalogue_sha256": "cdfa25f2b0e59e98506dcd148391ebbeec96dd892c81ef4e58658f4f013f8bb9",
+        "raw_ordered_id_errors": 62,
+        "raw_membership_errors": 26,
+        "served_errors": 0,
+        "extra_filtered_requests": 11,
+        "witness": {
+          "raw": [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ],
+          "served": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "clean": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ]
+        }
+      },
+      {
+        "written": 64,
+        "catalogue_sha256": "0ee5c57ca7e1bd7d94e181374dd3f21159e72ef9c50b82afdb65dff35811c01d",
+        "raw_ordered_id_errors": 57,
+        "raw_membership_errors": 25,
+        "served_errors": 0,
+        "extra_filtered_requests": 11,
+        "witness": {
+          "raw": [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ],
+          "served": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "clean": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ]
+        }
+      },
+      {
+        "written": 96,
+        "catalogue_sha256": "b9f53e7c86f30cf5cb94055bb36f5b9ec9546fdb9588f05da7e3388fabdcdab0",
+        "raw_ordered_id_errors": 45,
+        "raw_membership_errors": 21,
+        "served_errors": 0,
+        "extra_filtered_requests": 11,
+        "witness": {
+          "raw": [
+            927,
+            1214,
+            2107,
+            2102,
+            2375
+          ],
+          "served": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "clean": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ]
+        }
+      },
+      {
+        "written": 128,
+        "catalogue_sha256": "cf974f85710a174e02269bc1bc1b703eacc654858add3704bf45e8757951c4e3",
+        "raw_ordered_id_errors": 27,
+        "raw_membership_errors": 15,
+        "served_errors": 0,
+        "extra_filtered_requests": 11,
+        "witness": {
+          "raw": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "served": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "clean": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ]
+        }
+      },
+      {
+        "written": 160,
+        "catalogue_sha256": "b8f86925e5dac84b5741739ff588e98780398e9bd16d00eb4c57fc61cc8b0a75",
+        "raw_ordered_id_errors": 8,
+        "raw_membership_errors": 3,
+        "served_errors": 0,
+        "extra_filtered_requests": 11,
+        "witness": {
+          "raw": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "served": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "clean": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ]
+        }
+      },
+      {
+        "written": 192,
+        "catalogue_sha256": "a90880bd5506c92593aa9df7020e512b53a9c020af8255bed3319d03e0f81194",
+        "raw_ordered_id_errors": 0,
+        "raw_membership_errors": 0,
+        "served_errors": 0,
+        "extra_filtered_requests": 11,
+        "witness": {
+          "raw": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "served": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "clean": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ]
+        }
+      },
+      {
+        "written": 193,
+        "catalogue_sha256": "9a58ba0d65e6a5ba9e2fdbf4158b50a85eeb8fa1ce0f3ee618b65166fa02eed0",
+        "raw_ordered_id_errors": 0,
+        "raw_membership_errors": 0,
+        "served_errors": 0,
+        "extra_filtered_requests": 11,
+        "witness": {
+          "raw": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "served": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ],
+          "clean": [
+            927,
+            1214,
+            2107,
+            2102,
+            446
+          ]
+        }
+      }
+    ],
+    "final_catalogue_sha256": "9a58ba0d65e6a5ba9e2fdbf4158b50a85eeb8fa1ce0f3ee618b65166fa02eed0",
+    "container_removed": true
+  },
+  "parallel": {
+    "raw": {
+      "reads": 442,
+      "overlapping_reads": 442,
+      "fresh_overlaps": 123,
+      "overlapping_rounds": 16,
+      "ordered_id_errors": 88
+    },
+    "served": {
+      "reads": 389,
+      "overlapping_reads": 389,
+      "fresh_overlaps": 108,
+      "overlapping_rounds": 16,
+      "ordered_id_errors": 0
+    }
+  }
+}

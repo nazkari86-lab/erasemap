@@ -20,6 +20,10 @@
 <p class="cap">02 &nbsp; / &nbsp; Поиск · UCI Clickstream</p>
 <h1>Что увидят во время обновления?</h1><p>После исключения сеанса меняются векторы каталога. Сравните обычную запись по номерам и порядок, рассчитанный EraSeMap.</p>
 <form id="search"><label>Сеанс <select name="owner"><option value="161">161 · один запрос</option><option value="1">1 · конфликт запросов</option></select></label><button>Проверить выдачу</button></form>
+<details id="probe"><summary>Что увидит новый запрос?</summary>
+<p>Введите восемь координат вектора через пробел. Для выбранного сеанса сравним ответы во время записи с готовым каталогом. Можно изменить любую координату.</p>
+<form data-op="unseen"><label>Вектор запроса<textarea name="vector" required maxlength="96" rows="2">208 802 -1023 -1023 1023 379 229 -1023</textarea></label><button>Сравнить ответы</button></form>
+</details>
 </section>
 <section id="live" hidden>
 <p class="cap">03 &nbsp; / &nbsp; Подключения</p>

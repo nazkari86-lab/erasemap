@@ -1,0 +1,11 @@
+Internal paired audit on both UCI catalogues. The earlier negative result of 17 is known.
+The first 32 contexts per removal train a fixed publication order. Only after freezing
+the patch set, compute all later distinct contexts. Same 32 removals and quantized tables
+as publication.json. All boundaries including the initial and final states. For each
+held-out context compare plain prefix scheduling and the overlay with the same full
+clean oracle. Evaluate ordered answers and membership separately; keep changed endpoints.
+Maximum requested prefix k+|D| capped at n. Reuse an answer between boundaries only when
+the best k stable keys and clean changes are invariant by construction. Count hypothetical
+prefix depths at every boundary via the rank of the kth clean key in the physical index.
+Independently run the actual adaptive reader on one mixed state for every held-out pair.
+Count all failures. No network, latency, or physical erasure claim.

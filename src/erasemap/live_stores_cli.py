@@ -28,7 +28,7 @@ from erasemap.live_stores import (
 from erasemap.overview import overview
 from erasemap.sqlite_copy_audit import compare_sqlite_copy
 from erasemap.training_audit import joint
-from erasemap.transition import example
+from erasemap.transition import example, new_query
 from erasemap.workspace_dashboard import _STATIC_ROUTES, serve_dashboard
 
 
@@ -146,6 +146,7 @@ def build_server(
             "/api/summary": ("subject", "revision"),
             "/api/training": ("start",),
             "/api/index": ("owner",),
+            "/api/unseen": ("owner", "vector"),
             "/api/audit-qdrant": ("subject",),
             "/api/audit-model": ("subject",),
             "/api/audit-restore-model": ("subject", "checkpoint"),
@@ -167,15 +168,20 @@ def build_server(
             with external.lock:
                 reset()
                 return {"reset": True}
-        if target in ("/api/index", "/api/training", "/api/connected"):
+        if target in ("/api/index", "/api/unseen", "/api/training", "/api/connected"):
             if not study_lock.acquire(False):
                 raise StoreError("Дождитесь окончания расчёта.")
             try:
                 if target == "/api/connected":
                     return connected()
-                if target == "/api/index":
+                if target in ("/api/index", "/api/unseen"):
                     if args["owner"] not in ("161", "1"):
                         raise StoreError("Выберите сеанс 161 или 1.")
+                    if target == "/api/unseen":
+                        try:
+                            return new_query(int(args["owner"]), args["vector"])
+                        except ValueError as exc:
+                            raise StoreError("Нужны 8 целых чисел от -32767 до 32767.") from exc
                     return example(int(args["owner"]))
                 if args["start"] not in {str(person) for person in TRAIN}:
                     raise StoreError("Выберите участника.")

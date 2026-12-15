@@ -2,8 +2,8 @@
 Keep the same owner selection, quantisation, clean context and tie rule as publication.txt.
 For each history use only the first 32 distinct contexts as potential anchors.
 Check radius 1, 4 and 16 in integer query coordinates (Euclidean distance).
-A strict certificate must protect the same set, not internal order, at both endpoints
-and every group boundary for all queries in a closed ball. Constant tied vector pairs
+An exact certificate must protect the same set, not internal order, at both endpoints
+and every group boundary for all queries in a closed ball. Boundary and constant ties
 are allowed only if the persistent ID tie rule always keeps the incumbent above.
 Return the unresolved anchors. Outside the union of certified balls abstain.
 Measure how many held-out distinct contexts in the same history fall within a certified

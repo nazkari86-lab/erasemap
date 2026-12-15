@@ -71,7 +71,9 @@ def command(args):
     import json
     import sys
 
+    from erasemap.frontier import plan_frontier
     from erasemap.live_stores import _load_unique
+    from erasemap.star import plan_stars
 
     doc = json.load(sys.stdin, object_pairs_hook=_load_unique)
     if not isinstance(doc, dict) or not {"old", "clean"} <= doc.keys() <= {
@@ -81,9 +83,7 @@ def command(args):
         "costs",
     }:
         raise ValueError("Expected old, clean, optional k and costs")
-    from erasemap.star import plan_stars
-
-    solver = plan_stars if args.stars else plan
+    solver = plan_frontier if args.frontier else plan_stars if args.stars else plan
     result = solver(**doc, capacity=args.capacity, limit=args.budget)
     print(json.dumps(result))
     return 0 if result["status"] == "OPTIMAL" else 3

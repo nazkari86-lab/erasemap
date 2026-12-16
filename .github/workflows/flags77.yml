@@ -1,0 +1,55 @@
+name: Confirm BANKING77 seed 71 with identical CPU flags
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  matched:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SEED: '71'
+      CPU: '9V74'
+      PYTHONPATH: src:.
+      HF_HUB_OFFLINE: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - name: Classify runner before training
+        id: probe
+        run: |
+          lscpu | head -18
+          fingerprint=$(lscpu | awk '/^Flags:/ {for(i=2;i<=NF;i++) print $i}' | LC_ALL=C sort | sha256sum | cut -d ' ' -f1)
+          echo "$fingerprint"
+          if lscpu | grep -F 'Model name:' | grep -Fq -- "$CPU" && test "$fingerprint" = 'fd5511ede02ad4887313f98fa56b7e319c76c794d91be45204f0f43c3c26468d'; then
+            echo 'ok=yes' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v6
+        if: steps.probe.outputs.ok == 'yes'
+      - uses: actions/setup-python@v6
+        if: steps.probe.outputs.ok == 'yes'
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+        if: steps.probe.outputs.ok == 'yes'
+      - run: python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0
+        if: steps.probe.outputs.ok == 'yes'
+      - name: Retrieve only pinned inputs
+        if: steps.probe.outputs.ok == 'yes'
+        run: |
+          for i in 1 2 3; do
+            python -m scripts.large_inputs --parts bank bert --download && break
+            sleep 10
+          done
+          python -m scripts.large_inputs --parts bank bert
+      - name: Fit the specified branch without cross-job state
+        if: steps.probe.outputs.ok == 'yes'
+        run: |
+          lscpu | head -18
+          python -u -m experiments.bank77 --seed 71 --arm refit --output result.json --download
+          jq -e '.common.train==10003 and .common.test==3080 and (.common.names|length)==77 and .coverage.changed>100000000 and .coverage.layers==12' result.json
+      - uses: actions/upload-artifact@v4
+        if: steps.probe.outputs.ok == 'yes'
+        with:
+          name: bank-refit-71
+          path: result.json
+          if-no-files-found: error

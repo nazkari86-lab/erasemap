@@ -1,0 +1,9 @@
+Conditional stress test designed after a constructed counterexample with
+prices [3,2,2,5]. The same single-prefix heuristic tied the exact algorithm
+on all 300 preceding cases. Do not combine rates. Use one fixed shape and
+240 permutations of its columns (with replacement), with four independent
+integer costs from 1 through 17 for each trial using CPython 3.11 and drand
+round 6731617. No tuning, filtering or replacement. Primary count = trials
+where keeping just one least-cost history per set loses vs full enumeration
+of 24 orders. Also report sum of costs, maximum absolute excess and whether
+Z3 and enumeration verify every exact plan. No prevalence claim.

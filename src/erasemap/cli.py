@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 
+from erasemap.cpu_profile import differences, host
 from erasemap.divert import command as divert
 from erasemap.live_stores import _load_unique
 from erasemap.live_stores_cli import add_live_stores_command
@@ -37,10 +38,31 @@ def regions(args):
     return 3 if mode == "ABSTAIN" else 0
 
 
+def cpu_check(args):
+    if not args.paths:
+        print(json.dumps(host()))
+        return 0
+    if len(args.paths) != 2:
+        raise ValueError("Supply either zero paths or two CPU profiles")
+
+    def read(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f, object_pairs_hook=_load_unique)
+
+    result = differences(*(read(p) for p in args.paths))
+    print(json.dumps(result))
+    return 0 if result["status"] == "PROFILE_MATCH" else 3
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="erasemap")
     commands = parser.add_subparsers(required=True)
     add_live_stores_command(commands)
+    cpu = commands.add_parser(
+        "cpu-profile", help="Show CPU model and flags or compare two saved profiles"
+    )
+    cpu.add_argument("paths", nargs="*")
+    cpu.set_defaults(handler=cpu_check)
     replay = commands.add_parser("compare-replay", help="Compare saved repair and refit reports")
     replay.add_argument("repair")
     replay.add_argument("refit")

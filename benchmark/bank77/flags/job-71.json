@@ -1,0 +1,24 @@
+{
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "run": 49686817192,
+  "job": 153050147749,
+  "flags": "fd5511ede02ad4887313f98fa56b7e319c76c794d91be45204f0f43c3c26468d",
+  "id": 16949303649,
+  "zip": "sha256:70aea31d5f54a9dbfc184f658f02b52597e639360ed858f46bfc7b88413df181",
+  "file": "40a43eb070634f8d8dc9449f6e146bb19ec60123a260fb4fe9b1712a08cc6085",
+  "result": {
+    "status": "MATCH",
+    "scope": "saved_reports_only",
+    "seed": 71,
+    "differences": {
+      "checkpoint": [],
+      "now": [],
+      "next": []
+    },
+    "test": 3080,
+    "changed_predictions": {
+      "now": 0,
+      "next": 0
+    }
+  }
+}

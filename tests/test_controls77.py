@@ -84,3 +84,19 @@ def test_second_machine_transition():
     assert totals["reads"] == 4620 and totals["served"] == 0 and totals["raw"] == 139
     assert totals["unseen"] == 4533 and totals["eligible"] == 9061
     assert totals["restricted_known"] == 0 and totals["restricted_unseen"] == 18
+
+
+def test_extra_trial_has_matching_cpu_and_unmodified_verdict(monkeypatch):
+    from scripts import verify77
+
+    assert verify77.followup()["seed"] == 71
+    job = load("flags/job-71.json")
+    monkeypatch.setattr(
+        verify77, "load", lambda name: job if name == "flags/job-71.json" else load(name)
+    )
+    job["result"]["status"] = "INVALID"
+    with pytest.raises(ValueError, match="Incorrect follow-up"):
+        verify77.followup()
+    job["flags"] = "a" * 64
+    with pytest.raises(ValueError, match="CPU flags"):
+        verify77.followup()

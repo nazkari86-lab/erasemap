@@ -96,6 +96,10 @@ jobs:
       - run: python -S -m experiments.run_divert --check
       - run: python -m experiments.route_catalog --check
       - run: python -S -m scripts.check_large
+      - run: python -S -m scripts.verify77
+      - run: python -S -m scripts.topics77
+      - run: python -S -m scripts.check_transition77
+      - run: python -c "from scripts.verify77 import load; from scripts.verify_pulse import authenticate; authenticate(load('transition-pulse.json'), 6731677)"
   tournament:
     runs-on: ubuntu-latest
     timeout-minutes: 8

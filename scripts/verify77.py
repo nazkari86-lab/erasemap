@@ -4,6 +4,7 @@ import argparse
 import json
 from statistics import mean
 
+from erasemap.cpu_profile import differences
 from erasemap.replay_audit import compare
 from scripts.audit_bank77 import REPORTS, ROOT, SEEDS, main, metrics, pair, require, sha, unique
 
@@ -12,8 +13,8 @@ def load(name):
     return json.loads((REPORTS / name).read_bytes(), object_pairs_hook=unique)
 
 
-def fixed_report(device, labels):
-    data = load(f"fixed-{device}.json")
+def fixed_report(device, labels, *, reference=None):
+    data = load(f"fixed-{device}.json") if reference is None else reference
     for field, path in [
         ("code", "experiments/fixed77.py"),
         ("solver", "experiments/run_large_ridge.py"),
@@ -33,7 +34,7 @@ def fixed_report(device, labels):
             {k: v["sha256"] for k, v in records.items() if k.startswith(("bank/", "bge/", "tofu/"))}
         )
     require(pins == info["pins"], "Wrong files")
-    if device == "linux":
+    if device == "linux" and reference is None:
         require(
             sha((REPORTS / "fixed-linux.json").read_bytes()) == load("fixed-job.json")["file"],
             "Linux report",
@@ -81,7 +82,20 @@ def checked():
     result = dict(
         bert=[], mac=fixed_report("mac", src["labels"]), linux=fixed_report("linux", src["labels"])
     )
+    profiles = load("cpu.json")
     for seed in SEEDS:
+        for name in ("repair", "matched", "refit"):
+            expected_job = (
+                load(f"matched/job-{seed}.json")
+                if name == "matched"
+                else load("jobs.json")[f"replay ({seed}, {name})"]
+            )
+            cpu = profiles[f"{name}-{seed}"]
+            require(
+                cpu["id"] == expected_job["job"] and cpu["model"] == expected_job["cpu"],
+                "CPU job mismatch",
+            )
+            differences(cpu, profiles[f"repair-{seed}"])
         repair = load(f"repair-{seed}.json")
         control = load(f"matched/refit-{seed}.json")
         job = load(f"matched/job-{seed}.json")
@@ -118,9 +132,7 @@ def report(result):
         for row in result["bert"]:
             r = row[group]
             n = r["changed_predictions"]
-            print(
-                f"  {r['seed']}  {states[r['status']]}, различия — {n['now']} и {n['next']}"
-            )
+            print(f"  {r['seed']}  {states[r['status']]}, различия — {n['now']} и {n['next']}")
     for platform in ["mac", "linux"]:
         print("BGE", platform, "· фиксированный кодировщик · совпали статистики и линейные веса")
         for method in ("centroid", "ridge"):

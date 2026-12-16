@@ -1,0 +1,16 @@
+Exploratory connection between the two modules. The BANKING77 test set and
+BGE centroid predictions have already been inspected. On all test queries
+the preliminary top-5 graph had 26,26,19 vulnerable queries and no cycles
+in the 3 seeds (using scores rounded to 1e-6). Do not claim fresh test data.
+Before drand 6731677 fix a new random assignment. Use each of the same three
+deletions of 77 points and the existing BGE features. Quantize unit class
+prototypes to multiples of 2^-20 and use exact integer dot products. For each
+class assign 20 out of 40 test texts to planning, the other 20 to evaluation.
+Use the same split across the three trials. Smaller ID wins ties. k=5.
+Compare ID order, reverse ID, planning on all, and planning only on known rows.
+Measure per-query transient set changes at any of the 76 intermediate cuts,
+restricted to identical endpoint top-5 sets. Also measure agreement with
+the complete final ordered list for ALL held-out queries under the restricted
+plan, one intermediate cut per held-out query, raw vs clean replacements.
+Each cut is used 20 or 21 times per trial. No privacy or timing claim. All
+77 prototypes change, so keeping replacements is effectively a full copy.

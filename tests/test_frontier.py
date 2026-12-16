@@ -79,3 +79,19 @@ def test_all_bounded_rank_pairs():
         assert rectangle == (not cuts)
         patterns.add(rectangle)
     assert patterns == {True, False}
+
+
+def test_dropping_history_can_lose():
+    from experiments.forget_history import collapsed
+    from experiments.history_draw import NEW, OLD, brute
+
+    c = dict(old=OLD, clean=NEW, costs=[3, 2, 2, 5], k=2, capacity=1)
+    assert plan_frontier(**c)["cost"] == brute(c) == 3
+    assert collapsed(c) == 4
+
+
+def test_residuals():
+    from experiments.memory_witness import signatures
+
+    for width in range(1, 7):
+        assert len(set(signatures(width))) == 2**width

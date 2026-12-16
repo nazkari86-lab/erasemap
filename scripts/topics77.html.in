@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EraSeMap · Результаты по 77 темам</title>
+<style>
+:root{--ink:#222c36;--blue:#1b5076;--green:#08604c;--rust:#973b27;--rule:#cdc9bd;--paper:#f8f5ee;color:var(--ink);background:var(--paper);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{max-width:1150px;margin:auto;padding:38px 5vw 60px}header{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:15px;border-bottom:2px solid var(--ink);color:var(--blue)}header b{font-size:24px}header span{letter-spacing:.12em;font-size:14px}h1{font:600 clamp(37px,5.25vw,64px)/1.06 Georgia,serif;letter-spacing:-.035em;max-width:850px;margin:44px 0 22px}p{max-width:760px;margin:10px 0 22px}small,.muted{color:#515960}small{display:block;overflow-wrap:anywhere}.line{border-top:1px solid var(--rule);padding:19px 0}.bar,.toolbar,.stats{display:flex;align-items:center;flex-wrap:wrap;gap:14px 26px}.toolbar{align-items:end;margin:32px 0 26px;gap:16px}.toolbar label{flex:1 1 146px;color:var(--blue);font-size:15px;font-weight:600;min-width:0}.toolbar label:nth-child(2){flex:.4 1 100px}select,input{display:block;width:100%;font:400 16px system-ui;color:var(--ink);background:#fffcf7;border:1px solid #99988f;border-radius:5px;padding:11px 9px;margin-top:6px;min-height:46px}button{cursor:pointer;background:none;color:var(--blue);font:inherit;text-align:left;border:0}button:hover{text-decoration:underline}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2779ad;outline-offset:3px}.stats{justify-content:space-between;border-block:1px solid var(--rule);gap:22px}.stats b{display:block;font-size:clamp(28px,4vw,42px);font-weight:600;letter-spacing:-.04em;color:var(--blue)}.stats div{flex:1;min-width:126px}.stats div:nth-child(2) b{color:var(--green)}.stats div:last-child b{color:var(--rust)}
+#count{margin:0 auto 0 0;font-weight:600}.bar{margin:32px 0 12px;font-size:15px}.dot{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2px;background:var(--blue)}.post{background:var(--green)}
+.item{border-top:1px solid var(--rule)}.row{width:100%;display:grid;grid-template-columns:minmax(210px,1.1fr) 1fr 98px 20px;gap:18px;align-items:center;padding:16px 0}.row b{font-size:18px;font-weight:600;color:var(--ink)}.row small{font-size:13px;margin-top:4px}.strips{display:grid;gap:5px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),#d5d2ca calc(25% - 1px),#d5d2ca 25%)}.strips i{display:block;height:10px;background:var(--blue)}.strips i+i{background:var(--green)}.row em{font-style:normal;text-align:right;color:var(--ink);white-space:nowrap}.row strong{color:var(--green)}.row span:last-child{font-size:23px;text-align:center}.detail{padding:0 0 20px;max-width:790px}.detail p{font-size:16px;margin:4px 0 8px}.detail ol{margin:8px 0;padding-left:22px;font-size:15px}.detail li{padding:2px 0}footer{border-top:2px solid var(--ink);padding-top:20px;margin-top:20px;font-size:15px}footer p{margin-bottom:10px}a{color:var(--blue)}
+@media(max-width:720px){body{padding:18px 5vw 48px}h1{margin:28px 0 16px}.row{grid-template-columns:1fr 90px 16px;gap:10px}.row>span:first-child{grid-column:1/3}.row>span:last-child{grid-row:1;grid-column:3}.strips{grid-row:2;grid-column:1}.row em{grid-column:2/4;font-size:16px}.stats,.bar{gap:14px}.stats div{flex-basis:38%;min-width:110px}.bar p{width:100%}header span{font-size:12px}.toolbar{gap:12px;margin:22px 0}.toolbar label:nth-child(1){flex-basis:58%}.toolbar label:nth-child(3){flex-basis:100%}.toolbar label:last-child{flex-basis:100%}}
+</style>
+<header><b>EraSeMap</b><span>BANKING77</span></header>
+<main>
+<h1>Какие темы модель узнаёт после удаления?</h1>
+<p>По 40 тестовых обращений на каждую тему. Из 10 003 обучающих текстов исключили по одному на тему. Нажмите на строку, чтобы узнать, с чем модель путает запросы.</p>
+<div class="toolbar">
+<label>Модель<select id="method"><option>BERT-Base</option><option>BGE · центры тем</option><option>BGE · регрессия</option></select></label>
+<label>Запуск<select id="seed"><option>13</option><option>37</option><option>71</option></select></label>
+<label>Порядок<select id="order"><option>Больше ошибок</option><option>Больше изменений</option><option>По названию</option></select></label>
+<label>Найти тему<input id="search" type="search" placeholder="Например, карта"></label></div>
+<section class="line stats" aria-label="Общий итог по 3 080 тестовым текстам"><div>До удаления<b id="before"></b></div><div>После удаления<b id="after"></b></div><div>Ответ изменился<b id="change"></b></div><div>Тем без попаданий<b id="zero"></b></div></section>
+<p class="muted" id="description"></p>
+<div class="bar"><p id="count" role="status"></p><span><i class="dot"></i>До</span><span><i class="dot post"></i>После</span><span>Верно из 40</span></div>
+<section id="rows" aria-label="Темы и ошибки"></section>
+</main>
+<footer><b>Как читать результаты</b><p>Верхние числа всегда относятся ко всем 3 080 текстам. Во всех трёх запусках тест один и тот же. Удаляемые примеры и порядок обучения различаются. Если правильных ответов поровну, конкретные предсказания всё равно могли измениться.</p>
+<p>Изменения точности не доказывают удаление. В отдельном опыте проверяется совпадение состояния с повторным обучением без 77 примеров. Исходные пары BERT на разных процессорах разошлись ещё до появления исключённых примеров.</p>
+<p>Русские названия поясняют исходные английские категории PolyAI. Расчёты выполнены по сохранённым предсказаниям на Linux. Тексты обращений в отчёт не включены.</p></footer>
+<script>
+const data=__RESULTS__;
+const by=id=>document.getElementById(id);
+const print=(key,value)=>by(key).textContent=value;
+const total=(arr,f)=>arr.reduce((a,v)=>a+f(v),0);
+const percent=n=>(n/30.8).toFixed(2).replace('.',',')+'%';
+function show(){
+ let m=by('method').selectedIndex,i=by('seed').selectedIndex*3+m,s=by('order').selectedIndex;
+ let q=by('search').value.toLowerCase().trim();
+ let all=data.map((d,id)=>({...d,id,v:d.scores[i]}));
+ const different=d=>d.v[2]+d.v[3]+d.v[4];
+ print('before',percent(total(all,d=>d.v[0])));print('after',percent(total(all,d=>d.v[1])));
+ print('change',total(all,different));print('zero',all.filter(d=>!d.v[1]).length);
+ print('description',m===0?'Дообучены все 12 слоёв BERT. После удаления повторены 124 шага из 628.':m===1?'Векторы BGE фиксированы. Для каждой темы пересчитано среднее направление векторов.':'Векторы BGE фиксированы. Пересчитаны коэффициенты линейной модели.');
+ let rows=all.filter(d=>(d.key+' '+d.title).toLowerCase().includes(q));
+ rows.sort((a,b)=>(s===0?a.v[1]-b.v[1]:s===1?different(b)-different(a):0)||a.title.localeCompare(b.title,'ru'));
+ print('count',rows.length?'Показано тем — '+rows.length+' из 77':'Темы не найдены. Измените запрос.');
+ by('rows').replaceChildren();
+ for(const d of rows){
+ let [a,b,g,l,o,e]=d.v,k='item'+d.id;
+ const item=document.createElement('article');item.className='item';
+ const btn=document.createElement('button');btn.className='row';btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls',k);
+ btn.innerHTML='<span><b>'+d.title+'</b><small>'+d.key+'</small></span><span class="strips" aria-hidden="true"><i style="width:'+a*2.5+'%"></i><i style="width:'+b*2.5+'%"></i></span><em>'+a+' → <strong>'+b+'</strong></em><span aria-hidden="true">+</span>';
+ btn.setAttribute('aria-label',d.title+'. До удаления '+a+' из 40. После '+b+' из 40. Разбор ошибок.');
+ const section=document.createElement('div');section.id=k;section.className='detail';section.hidden=true;
+ section.innerHTML='<p>Обучающих текстов до удаления — '+d.n+', осталось '+(d.n-1)+'.</p><p>Исправлено ошибок — '+g+'. Новых ошибок — '+l+'. Замена одной ошибки другой — '+o+'.</p>';
+ if(e.length){
+ let ol=document.createElement('ol');for(const [j,n] of e.sort((a,b)=>b[1]-a[1])){let li=document.createElement('li');li.textContent=data[j].title+' — '+n;ol.append(li)}
+ section.insertAdjacentHTML('beforeend','<b>Вместо этой темы модель выбрала</b>');section.append(ol)
+ }else{section.insertAdjacentHTML('beforeend','<b>Все 40 ответов верны.</b>')}
+ btn.onclick=()=>{section.hidden=!section.hidden;btn.setAttribute('aria-expanded',String(!section.hidden));btn.lastElementChild.textContent=section.hidden?'+':'−'};
+ item.append(btn,section);by('rows').append(item)
+ }}
+for(let k of ['method','seed','order','search'])by(k).addEventListener('input',show);show()
+</script>
+</html>

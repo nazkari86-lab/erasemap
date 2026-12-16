@@ -25,6 +25,14 @@ def check(folder, vocab):
     overlap = [i for i, v in enumerate(ids[10003:]) if tuple(v) in train]
     common = json.loads((REPORTS / "refit-13.json").read_bytes())["common"]
     require(common["tokens"] == canonical(ids) and common["overlap_ids"] == overlap, "Tokens")
+    removed = set()
+    for seed in (13, 37, 71):
+        record = json.loads((REPORTS / f"repair-{seed}.json").read_bytes())
+        excluded = set(record["common"]["excluded"])
+        retained = {tuple(ids[i]) for i in range(10003) if i not in excluded}
+        require(not any(tuple(ids[i]) in retained for i in excluded), "Identical retained sequence")
+        removed.update(excluded)
+    require(len(removed) == 231, "Repeated exclusion")
     print("WordPiece", len(ids), "texts,", len(overlap), "test matches")
 
 

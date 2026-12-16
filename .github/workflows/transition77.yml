@@ -1,0 +1,43 @@
+name: Unseen queries during 77-class publication
+on:
+  workflow_dispatch:
+  push:
+    paths: ['benchmark/bank77/transition-pulse.json', '.github/workflows/transition77.yml']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: src:.
+      HF_HUB_OFFLINE: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+      - run: python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0 numpy==2.4.6
+      - name: Fetch and verify frozen encoder, BANKING77 and TOFU
+        run: |
+          for i in 1 2 3; do
+            python -m scripts.large_inputs --parts bank bge tofu --download && break
+            sleep 10
+          done
+          python -m scripts.large_inputs --parts bank bge tofu
+      - run: python -m experiments.large_features --device cpu --output features.npz --subset bank
+      - run: python -m pip install py-ecc==8.0.0
+      - run: |
+          if test -f benchmark/bank77/transition-linux.json; then
+            python -m experiments.topic_transition features.npz --platform linux
+          else
+            python -m experiments.topic_transition features.npz --platform linux --write
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transition-bank
+          path: benchmark/bank77/transition-linux.json
+          if-no-files-found: error

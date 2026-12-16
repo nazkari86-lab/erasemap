@@ -1,0 +1,14 @@
+Exploratory follow-up after finding weak classes in the full BERT test.
+Preserve the same train and test IDs, deletion IDs, continuation IDs and
+label mapping as the full 77-class test. Reuse the established BGE-base
+4096-quantized CLS / 96-token / ridge lambda=1 pipeline without changes.
+Train only the last linear classifier. Compare immediate and continued
+sufficient statistics, classifier weights and predictions to direct full
+refitting on retained rows. As a continuation, add a second copy of the same
+32 retained examples for both arms. As a control, restore stale statistics
+and compare. Also compute one class-balanced baseline without fitting any
+hyperparameters: cosine of normalized class means on the same embeddings.
+Report all 77 test supports and all test predictions, including failures.
+Compare new and old solutions within each device. Recompute features in a
+separate Linux job. Do not require GPU, CPU or BLAS results to be bitwise
+identical across platforms. No conclusions about modifying the encoder.

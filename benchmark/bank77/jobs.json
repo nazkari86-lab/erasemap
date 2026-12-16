@@ -1,0 +1,26 @@
+{
+  "replay (37, refit)": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "job": 153013194764
+  },
+  "replay (13, refit)": {
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "job": 153013195039
+  },
+  "replay (37, repair)": {
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "job": 153013195133
+  },
+  "replay (71, refit)": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "job": 153013195241
+  },
+  "replay (71, repair)": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "job": 153013195274
+  },
+  "replay (13, repair)": {
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "job": 153013195345
+  }
+}

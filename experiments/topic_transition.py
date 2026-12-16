@@ -16,7 +16,7 @@ from scripts.verify_pulse import authenticate
 ROUND = 6731677
 
 
-def trial(features, platform, seed):
+def trial(features, platform, seed, *, reference=None):
     src = load("source.json")
     labels = src["labels"]
     order = sorted(range(len(labels)), key=lambda i: sha(f"{seed}/{i}".encode()))
@@ -26,7 +26,7 @@ def trial(features, platform, seed):
     require(len(hidden) == len(known) == 1540, "Bad split")
     with np.load(features, allow_pickle=False) as f:
         bank = f["bank"]
-    data = load(f"fixed-{platform}.json")
+    data = load(f"fixed-{platform}.json") if reference is None else reference
     require(digest(bank) == data["info"]["bank"]["sha256"], "Unexpected feature cache")
     train = bank[:10003].astype(np.int64)
     query = bank[10003:].astype(np.int64)

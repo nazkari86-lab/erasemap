@@ -30,14 +30,9 @@ jobs:
           python -m scripts.large_inputs --parts bank bge tofu
       - run: python -m experiments.large_features --device cpu --output features.npz --subset bank
       - run: python -m pip install py-ecc==8.0.0
-      - run: |
-          if test -f benchmark/bank77/transition-linux.json; then
-            python -m experiments.topic_transition features.npz --platform linux
-          else
-            python -m experiments.topic_transition features.npz --platform linux --write
-          fi
+      - run: python -m experiments.fresh_transition features.npz transition-linux.json
       - uses: actions/upload-artifact@v4
         with:
           name: transition-bank
-          path: benchmark/bank77/transition-linux.json
+          path: transition-linux.json
           if-no-files-found: error

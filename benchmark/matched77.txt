@@ -1,0 +1,9 @@
+Follow-up to 49676219332, specified after observing seed 13 baseline drift.
+Keep all original outcomes, including mismatches. Use the exact same training
+program and inputs. For each seed, compare to one full refit on the CPU model
+of the original repair. No result-based filtering. Reuse original reference
+if already matched. If CPU type differs, schedule a fresh job. Check type with
+lscpu before installing anything. Skip mismatched hardware without running
+training. Accept exactly the first completed reference for the requested type,
+even if the model differs. Publish the job IDs and all computed results.
+A hardware-matched pair is not the same as a pair on one physical computer.

@@ -90,6 +90,10 @@ jobs:
       - run: python -m experiments.prospective77 check
       - run: python -m experiments.history_draw check
       - run: python -S -m experiments.history_grid
+      - run: python -S -m experiments.history_bound --enumerate --z3
+      - run: python -S scripts/prove_prices.py
+      - run: python -m pip install cvc5==1.5.0
+      - run: python scripts/prove_prices.py --cvc5
       - run: python -m experiments.forget_history
       - run: python -m scripts.verify_pulse
       - run: python -m experiments.route_draw check

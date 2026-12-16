@@ -1,0 +1,4332 @@
+{
+  "status": "ALL_PLANS_OPTIMAL",
+  "inputs": "0ad9e37a26375f021fe3f7d96c66de0bf7d5f74ecaa71da4e88aa05acd3f6555",
+  "forecasts": "3e86d9c258b7319e9dbf92f571df3cc8baf6055d17c4312f8ecf1cbb8d8cb9a7",
+  "count": 540,
+  "unique": 540,
+  "orders": 217498,
+  "choices": 382,
+  "extra_required": 356,
+  "records": [
+    {
+      "id": "001",
+      "orders": 12,
+      "cost": 15,
+      "mandatory": 15,
+      "variable": 0,
+      "worst": 15
+    },
+    {
+      "id": "002",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "003",
+      "orders": 120,
+      "cost": 13,
+      "mandatory": 13,
+      "variable": 0,
+      "worst": 13
+    },
+    {
+      "id": "004",
+      "orders": 13,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "005",
+      "orders": 66,
+      "cost": 83,
+      "mandatory": 83,
+      "variable": 0,
+      "worst": 83
+    },
+    {
+      "id": "006",
+      "orders": 1,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "007",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "008",
+      "orders": 4550,
+      "cost": 39,
+      "mandatory": 39,
+      "variable": 0,
+      "worst": 39
+    },
+    {
+      "id": "009",
+      "orders": 530,
+      "cost": 25,
+      "mandatory": 25,
+      "variable": 0,
+      "worst": 25
+    },
+    {
+      "id": "010",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "011",
+      "orders": 3,
+      "cost": 23,
+      "mandatory": 23,
+      "variable": 0,
+      "worst": 23
+    },
+    {
+      "id": "012",
+      "orders": 540,
+      "cost": 14,
+      "mandatory": 14,
+      "variable": 0,
+      "worst": 14
+    },
+    {
+      "id": "013",
+      "orders": 13,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 19
+    },
+    {
+      "id": "014",
+      "orders": 1,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "015",
+      "orders": 74,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "016",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "017",
+      "orders": 6,
+      "cost": 1,
+      "mandatory": 1,
+      "variable": 0,
+      "worst": 1
+    },
+    {
+      "id": "018",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "019",
+      "orders": 13,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "020",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "021",
+      "orders": 4682,
+      "cost": 66,
+      "mandatory": 66,
+      "variable": 0,
+      "worst": 66
+    },
+    {
+      "id": "022",
+      "orders": 75,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "023",
+      "orders": 3,
+      "cost": 12,
+      "mandatory": 12,
+      "variable": 0,
+      "worst": 12
+    },
+    {
+      "id": "024",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "025",
+      "orders": 4670,
+      "cost": 34,
+      "mandatory": 34,
+      "variable": 0,
+      "worst": 34
+    },
+    {
+      "id": "026",
+      "orders": 540,
+      "cost": 34,
+      "mandatory": 34,
+      "variable": 0,
+      "worst": 34
+    },
+    {
+      "id": "027",
+      "orders": 13,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "028",
+      "orders": 24,
+      "cost": 17,
+      "mandatory": 17,
+      "variable": 0,
+      "worst": 17
+    },
+    {
+      "id": "029",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "030",
+      "orders": 6,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 19
+    },
+    {
+      "id": "031",
+      "orders": 540,
+      "cost": 29,
+      "mandatory": 29,
+      "variable": 0,
+      "worst": 29
+    },
+    {
+      "id": "032",
+      "orders": 24,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "033",
+      "orders": 4550,
+      "cost": 46,
+      "mandatory": 46,
+      "variable": 0,
+      "worst": 46
+    },
+    {
+      "id": "034",
+      "orders": 2,
+      "cost": 7,
+      "mandatory": 7,
+      "variable": 0,
+      "worst": 7
+    },
+    {
+      "id": "035",
+      "orders": 450,
+      "cost": 30,
+      "mandatory": 30,
+      "variable": 0,
+      "worst": 30
+    },
+    {
+      "id": "036",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "037",
+      "orders": 74,
+      "cost": 52,
+      "mandatory": 52,
+      "variable": 0,
+      "worst": 55
+    },
+    {
+      "id": "038",
+      "orders": 1,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "039",
+      "orders": 450,
+      "cost": 57,
+      "mandatory": 57,
+      "variable": 0,
+      "worst": 57
+    },
+    {
+      "id": "040",
+      "orders": 450,
+      "cost": 17,
+      "mandatory": 17,
+      "variable": 0,
+      "worst": 17
+    },
+    {
+      "id": "041",
+      "orders": 1,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "042",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "043",
+      "orders": 66,
+      "cost": 58,
+      "mandatory": 58,
+      "variable": 0,
+      "worst": 58
+    },
+    {
+      "id": "044",
+      "orders": 24,
+      "cost": 26,
+      "mandatory": 26,
+      "variable": 0,
+      "worst": 26
+    },
+    {
+      "id": "045",
+      "orders": 74,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "046",
+      "orders": 540,
+      "cost": 19,
+      "mandatory": 19,
+      "variable": 0,
+      "worst": 19
+    },
+    {
+      "id": "047",
+      "orders": 1,
+      "cost": 8,
+      "mandatory": 8,
+      "variable": 0,
+      "worst": 8
+    },
+    {
+      "id": "048",
+      "orders": 12,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "049",
+      "orders": 12,
+      "cost": 46,
+      "mandatory": 46,
+      "variable": 0,
+      "worst": 46
+    },
+    {
+      "id": "050",
+      "orders": 13,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "051",
+      "orders": 4682,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "052",
+      "orders": 6,
+      "cost": 74,
+      "mandatory": 74,
+      "variable": 0,
+      "worst": 74
+    },
+    {
+      "id": "053",
+      "orders": 2,
+      "cost": 24,
+      "mandatory": 24,
+      "variable": 0,
+      "worst": 24
+    },
+    {
+      "id": "054",
+      "orders": 120,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "055",
+      "orders": 720,
+      "cost": 19,
+      "mandatory": 19,
+      "variable": 0,
+      "worst": 19
+    },
+    {
+      "id": "056",
+      "orders": 13,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "057",
+      "orders": 540,
+      "cost": 28,
+      "mandatory": 28,
+      "variable": 0,
+      "worst": 28
+    },
+    {
+      "id": "058",
+      "orders": 24,
+      "cost": 62,
+      "mandatory": 62,
+      "variable": 0,
+      "worst": 62
+    },
+    {
+      "id": "059",
+      "orders": 2,
+      "cost": 53,
+      "mandatory": 53,
+      "variable": 0,
+      "worst": 53
+    },
+    {
+      "id": "060",
+      "orders": 13,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "061",
+      "orders": 120,
+      "cost": 28,
+      "mandatory": 28,
+      "variable": 0,
+      "worst": 42
+    },
+    {
+      "id": "062",
+      "orders": 6,
+      "cost": 5,
+      "mandatory": 5,
+      "variable": 0,
+      "worst": 5
+    },
+    {
+      "id": "063",
+      "orders": 120,
+      "cost": 72,
+      "mandatory": 72,
+      "variable": 0,
+      "worst": 72
+    },
+    {
+      "id": "064",
+      "orders": 74,
+      "cost": 54,
+      "mandatory": 54,
+      "variable": 0,
+      "worst": 54
+    },
+    {
+      "id": "065",
+      "orders": 3,
+      "cost": 17,
+      "mandatory": 17,
+      "variable": 0,
+      "worst": 17
+    },
+    {
+      "id": "066",
+      "orders": 450,
+      "cost": 24,
+      "mandatory": 24,
+      "variable": 0,
+      "worst": 24
+    },
+    {
+      "id": "067",
+      "orders": 2,
+      "cost": 37,
+      "mandatory": 37,
+      "variable": 0,
+      "worst": 42
+    },
+    {
+      "id": "068",
+      "orders": 2,
+      "cost": 9,
+      "mandatory": 9,
+      "variable": 0,
+      "worst": 9
+    },
+    {
+      "id": "069",
+      "orders": 24,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "070",
+      "orders": 75,
+      "cost": 26,
+      "mandatory": 26,
+      "variable": 0,
+      "worst": 26
+    },
+    {
+      "id": "071",
+      "orders": 74,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "072",
+      "orders": 66,
+      "cost": 3,
+      "mandatory": 3,
+      "variable": 0,
+      "worst": 3
+    },
+    {
+      "id": "073",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "074",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "075",
+      "orders": 12,
+      "cost": 56,
+      "mandatory": 56,
+      "variable": 0,
+      "worst": 56
+    },
+    {
+      "id": "076",
+      "orders": 4683,
+      "cost": 42,
+      "mandatory": 42,
+      "variable": 0,
+      "worst": 42
+    },
+    {
+      "id": "077",
+      "orders": 6,
+      "cost": 9,
+      "mandatory": 9,
+      "variable": 0,
+      "worst": 9
+    },
+    {
+      "id": "078",
+      "orders": 120,
+      "cost": 30,
+      "mandatory": 30,
+      "variable": 0,
+      "worst": 30
+    },
+    {
+      "id": "079",
+      "orders": 530,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "080",
+      "orders": 75,
+      "cost": 12,
+      "mandatory": 12,
+      "variable": 0,
+      "worst": 12
+    },
+    {
+      "id": "081",
+      "orders": 12,
+      "cost": 63,
+      "mandatory": 63,
+      "variable": 0,
+      "worst": 63
+    },
+    {
+      "id": "082",
+      "orders": 2,
+      "cost": 53,
+      "mandatory": 53,
+      "variable": 0,
+      "worst": 53
+    },
+    {
+      "id": "083",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "084",
+      "orders": 6,
+      "cost": 8,
+      "mandatory": 8,
+      "variable": 0,
+      "worst": 8
+    },
+    {
+      "id": "085",
+      "orders": 75,
+      "cost": 28,
+      "mandatory": 28,
+      "variable": 0,
+      "worst": 43
+    },
+    {
+      "id": "086",
+      "orders": 3,
+      "cost": 23,
+      "mandatory": 23,
+      "variable": 0,
+      "worst": 35
+    },
+    {
+      "id": "087",
+      "orders": 4683,
+      "cost": 22,
+      "mandatory": 22,
+      "variable": 0,
+      "worst": 22
+    },
+    {
+      "id": "088",
+      "orders": 3,
+      "cost": 9,
+      "mandatory": 9,
+      "variable": 0,
+      "worst": 9
+    },
+    {
+      "id": "089",
+      "orders": 75,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "090",
+      "orders": 74,
+      "cost": 8,
+      "mandatory": 8,
+      "variable": 0,
+      "worst": 18
+    },
+    {
+      "id": "091",
+      "orders": 13,
+      "cost": 19,
+      "mandatory": 19,
+      "variable": 0,
+      "worst": 19
+    },
+    {
+      "id": "092",
+      "orders": 2,
+      "cost": 7,
+      "mandatory": 7,
+      "variable": 0,
+      "worst": 20
+    },
+    {
+      "id": "093",
+      "orders": 4682,
+      "cost": 24,
+      "mandatory": 24,
+      "variable": 0,
+      "worst": 24
+    },
+    {
+      "id": "094",
+      "orders": 4682,
+      "cost": 21,
+      "mandatory": 21,
+      "variable": 0,
+      "worst": 21
+    },
+    {
+      "id": "095",
+      "orders": 540,
+      "cost": 22,
+      "mandatory": 22,
+      "variable": 0,
+      "worst": 22
+    },
+    {
+      "id": "096",
+      "orders": 540,
+      "cost": 15,
+      "mandatory": 15,
+      "variable": 0,
+      "worst": 35
+    },
+    {
+      "id": "097",
+      "orders": 450,
+      "cost": 15,
+      "mandatory": 15,
+      "variable": 0,
+      "worst": 15
+    },
+    {
+      "id": "098",
+      "orders": 6,
+      "cost": 35,
+      "mandatory": 35,
+      "variable": 0,
+      "worst": 37
+    },
+    {
+      "id": "099",
+      "orders": 12,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "100",
+      "orders": 2,
+      "cost": 20,
+      "mandatory": 20,
+      "variable": 0,
+      "worst": 20
+    },
+    {
+      "id": "101",
+      "orders": 530,
+      "cost": 61,
+      "mandatory": 61,
+      "variable": 0,
+      "worst": 61
+    },
+    {
+      "id": "102",
+      "orders": 541,
+      "cost": 28,
+      "mandatory": 28,
+      "variable": 0,
+      "worst": 28
+    },
+    {
+      "id": "103",
+      "orders": 2,
+      "cost": 8,
+      "mandatory": 8,
+      "variable": 0,
+      "worst": 10
+    },
+    {
+      "id": "104",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "105",
+      "orders": 4550,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "106",
+      "orders": 540,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "107",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "108",
+      "orders": 6,
+      "cost": 24,
+      "mandatory": 24,
+      "variable": 0,
+      "worst": 24
+    },
+    {
+      "id": "109",
+      "orders": 450,
+      "cost": 32,
+      "mandatory": 32,
+      "variable": 0,
+      "worst": 32
+    },
+    {
+      "id": "110",
+      "orders": 66,
+      "cost": 30,
+      "mandatory": 30,
+      "variable": 0,
+      "worst": 42
+    },
+    {
+      "id": "111",
+      "orders": 4670,
+      "cost": 39,
+      "mandatory": 39,
+      "variable": 0,
+      "worst": 50
+    },
+    {
+      "id": "112",
+      "orders": 75,
+      "cost": 35,
+      "mandatory": 35,
+      "variable": 0,
+      "worst": 35
+    },
+    {
+      "id": "113",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "114",
+      "orders": 4550,
+      "cost": 18,
+      "mandatory": 18,
+      "variable": 0,
+      "worst": 18
+    },
+    {
+      "id": "115",
+      "orders": 3690,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "116",
+      "orders": 120,
+      "cost": 50,
+      "mandatory": 50,
+      "variable": 0,
+      "worst": 50
+    },
+    {
+      "id": "117",
+      "orders": 6,
+      "cost": 46,
+      "mandatory": 46,
+      "variable": 0,
+      "worst": 46
+    },
+    {
+      "id": "118",
+      "orders": 12,
+      "cost": 19,
+      "mandatory": 19,
+      "variable": 0,
+      "worst": 19
+    },
+    {
+      "id": "119",
+      "orders": 3,
+      "cost": 26,
+      "mandatory": 26,
+      "variable": 0,
+      "worst": 26
+    },
+    {
+      "id": "120",
+      "orders": 6,
+      "cost": 16,
+      "mandatory": 16,
+      "variable": 0,
+      "worst": 16
+    },
+    {
+      "id": "121",
+      "orders": 13,
+      "cost": 28,
+      "mandatory": 28,
+      "variable": 0,
+      "worst": 28
+    },
+    {
+      "id": "122",
+      "orders": 1,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "123",
+      "orders": 4683,
+      "cost": 73,
+      "mandatory": 73,
+      "variable": 0,
+      "worst": 73
+    },
+    {
+      "id": "124",
+      "orders": 120,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "125",
+      "orders": 450,
+      "cost": 13,
+      "mandatory": 13,
+      "variable": 0,
+      "worst": 13
+    },
+    {
+      "id": "126",
+      "orders": 6,
+      "cost": 6,
+      "mandatory": 6,
+      "variable": 0,
+      "worst": 6
+    },
+    {
+      "id": "127",
+      "orders": 6,
+      "cost": 35,
+      "mandatory": 35,
+      "variable": 0,
+      "worst": 35
+    },
+    {
+      "id": "128",
+      "orders": 450,
+      "cost": 39,
+      "mandatory": 39,
+      "variable": 0,
+      "worst": 39
+    },
+    {
+      "id": "129",
+      "orders": 13,
+      "cost": 43,
+      "mandatory": 43,
+      "variable": 0,
+      "worst": 58
+    },
+    {
+      "id": "130",
+      "orders": 540,
+      "cost": 4,
+      "mandatory": 4,
+      "variable": 0,
+      "worst": 4
+    },
+    {
+      "id": "131",
+      "orders": 12,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "132",
+      "orders": 540,
+      "cost": 1,
+      "mandatory": 1,
+      "variable": 0,
+      "worst": 1
+    },
+    {
+      "id": "133",
+      "orders": 120,
+      "cost": 53,
+      "mandatory": 53,
+      "variable": 0,
+      "worst": 53
+    },
+    {
+      "id": "134",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "135",
+      "orders": 13,
+      "cost": 28,
+      "mandatory": 28,
+      "variable": 0,
+      "worst": 28
+    },
+    {
+      "id": "136",
+      "orders": 4682,
+      "cost": 37,
+      "mandatory": 37,
+      "variable": 0,
+      "worst": 37
+    },
+    {
+      "id": "137",
+      "orders": 74,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 11
+    },
+    {
+      "id": "138",
+      "orders": 720,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "139",
+      "orders": 1,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "140",
+      "orders": 540,
+      "cost": 49,
+      "mandatory": 49,
+      "variable": 0,
+      "worst": 49
+    },
+    {
+      "id": "141",
+      "orders": 720,
+      "cost": 21,
+      "mandatory": 21,
+      "variable": 0,
+      "worst": 21
+    },
+    {
+      "id": "142",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "143",
+      "orders": 24,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "144",
+      "orders": 3,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "145",
+      "orders": 120,
+      "cost": 24,
+      "mandatory": 24,
+      "variable": 0,
+      "worst": 24
+    },
+    {
+      "id": "146",
+      "orders": 74,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "147",
+      "orders": 3690,
+      "cost": 21,
+      "mandatory": 21,
+      "variable": 0,
+      "worst": 21
+    },
+    {
+      "id": "148",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "149",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 18
+    },
+    {
+      "id": "150",
+      "orders": 4670,
+      "cost": 82,
+      "mandatory": 82,
+      "variable": 0,
+      "worst": 82
+    },
+    {
+      "id": "151",
+      "orders": 530,
+      "cost": 2,
+      "mandatory": 2,
+      "variable": 0,
+      "worst": 2
+    },
+    {
+      "id": "152",
+      "orders": 12,
+      "cost": 22,
+      "mandatory": 22,
+      "variable": 0,
+      "worst": 22
+    },
+    {
+      "id": "153",
+      "orders": 6,
+      "cost": 41,
+      "mandatory": 41,
+      "variable": 0,
+      "worst": 41
+    },
+    {
+      "id": "154",
+      "orders": 75,
+      "cost": 16,
+      "mandatory": 16,
+      "variable": 0,
+      "worst": 16
+    },
+    {
+      "id": "155",
+      "orders": 2,
+      "cost": 26,
+      "mandatory": 26,
+      "variable": 0,
+      "worst": 26
+    },
+    {
+      "id": "156",
+      "orders": 540,
+      "cost": 3,
+      "mandatory": 3,
+      "variable": 0,
+      "worst": 19
+    },
+    {
+      "id": "157",
+      "orders": 13,
+      "cost": 15,
+      "mandatory": 15,
+      "variable": 0,
+      "worst": 15
+    },
+    {
+      "id": "158",
+      "orders": 4682,
+      "cost": 40,
+      "mandatory": 40,
+      "variable": 0,
+      "worst": 40
+    },
+    {
+      "id": "159",
+      "orders": 541,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "160",
+      "orders": 450,
+      "cost": 24,
+      "mandatory": 24,
+      "variable": 0,
+      "worst": 24
+    },
+    {
+      "id": "161",
+      "orders": 3,
+      "cost": 5,
+      "mandatory": 5,
+      "variable": 0,
+      "worst": 12
+    },
+    {
+      "id": "162",
+      "orders": 530,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "163",
+      "orders": 2,
+      "cost": 7,
+      "mandatory": 7,
+      "variable": 0,
+      "worst": 41
+    },
+    {
+      "id": "164",
+      "orders": 541,
+      "cost": 56,
+      "mandatory": 56,
+      "variable": 0,
+      "worst": 56
+    },
+    {
+      "id": "165",
+      "orders": 120,
+      "cost": 35,
+      "mandatory": 35,
+      "variable": 0,
+      "worst": 35
+    },
+    {
+      "id": "166",
+      "orders": 541,
+      "cost": 47,
+      "mandatory": 47,
+      "variable": 0,
+      "worst": 47
+    },
+    {
+      "id": "167",
+      "orders": 13,
+      "cost": 13,
+      "mandatory": 13,
+      "variable": 0,
+      "worst": 17
+    },
+    {
+      "id": "168",
+      "orders": 541,
+      "cost": 52,
+      "mandatory": 52,
+      "variable": 0,
+      "worst": 52
+    },
+    {
+      "id": "169",
+      "orders": 2,
+      "cost": 5,
+      "mandatory": 5,
+      "variable": 0,
+      "worst": 6
+    },
+    {
+      "id": "170",
+      "orders": 4682,
+      "cost": 77,
+      "mandatory": 77,
+      "variable": 0,
+      "worst": 77
+    },
+    {
+      "id": "171",
+      "orders": 720,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "172",
+      "orders": 6,
+      "cost": 61,
+      "mandatory": 61,
+      "variable": 0,
+      "worst": 61
+    },
+    {
+      "id": "173",
+      "orders": 2,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "174",
+      "orders": 13,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "175",
+      "orders": 75,
+      "cost": 40,
+      "mandatory": 40,
+      "variable": 0,
+      "worst": 40
+    },
+    {
+      "id": "176",
+      "orders": 720,
+      "cost": 47,
+      "mandatory": 47,
+      "variable": 0,
+      "worst": 47
+    },
+    {
+      "id": "177",
+      "orders": 541,
+      "cost": 58,
+      "mandatory": 58,
+      "variable": 0,
+      "worst": 58
+    },
+    {
+      "id": "178",
+      "orders": 540,
+      "cost": 8,
+      "mandatory": 8,
+      "variable": 0,
+      "worst": 8
+    },
+    {
+      "id": "179",
+      "orders": 12,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "180",
+      "orders": 66,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 0
+    },
+    {
+      "id": "181",
+      "orders": 24,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 19
+    },
+    {
+      "id": "182",
+      "orders": 450,
+      "cost": 19,
+      "mandatory": 0,
+      "variable": 19,
+      "worst": 53
+    },
+    {
+      "id": "183",
+      "orders": 720,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 68
+    },
+    {
+      "id": "184",
+      "orders": 66,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 82
+    },
+    {
+      "id": "185",
+      "orders": 120,
+      "cost": 34,
+      "mandatory": 0,
+      "variable": 34,
+      "worst": 80
+    },
+    {
+      "id": "186",
+      "orders": 3690,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 31
+    },
+    {
+      "id": "187",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 17
+    },
+    {
+      "id": "188",
+      "orders": 450,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 70
+    },
+    {
+      "id": "189",
+      "orders": 720,
+      "cost": 27,
+      "mandatory": 0,
+      "variable": 27,
+      "worst": 59
+    },
+    {
+      "id": "190",
+      "orders": 66,
+      "cost": 17,
+      "mandatory": 0,
+      "variable": 17,
+      "worst": 72
+    },
+    {
+      "id": "191",
+      "orders": 120,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 38
+    },
+    {
+      "id": "192",
+      "orders": 3690,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 52
+    },
+    {
+      "id": "193",
+      "orders": 24,
+      "cost": 31,
+      "mandatory": 0,
+      "variable": 31,
+      "worst": 59
+    },
+    {
+      "id": "194",
+      "orders": 450,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 45
+    },
+    {
+      "id": "195",
+      "orders": 720,
+      "cost": 27,
+      "mandatory": 0,
+      "variable": 27,
+      "worst": 70
+    },
+    {
+      "id": "196",
+      "orders": 66,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 30
+    },
+    {
+      "id": "197",
+      "orders": 120,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 47
+    },
+    {
+      "id": "198",
+      "orders": 3690,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 49
+    },
+    {
+      "id": "199",
+      "orders": 24,
+      "cost": 39,
+      "mandatory": 0,
+      "variable": 39,
+      "worst": 60
+    },
+    {
+      "id": "200",
+      "orders": 450,
+      "cost": 22,
+      "mandatory": 0,
+      "variable": 22,
+      "worst": 57
+    },
+    {
+      "id": "201",
+      "orders": 720,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 56
+    },
+    {
+      "id": "202",
+      "orders": 66,
+      "cost": 22,
+      "mandatory": 0,
+      "variable": 22,
+      "worst": 58
+    },
+    {
+      "id": "203",
+      "orders": 120,
+      "cost": 20,
+      "mandatory": 0,
+      "variable": 20,
+      "worst": 39
+    },
+    {
+      "id": "204",
+      "orders": 3690,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 39
+    },
+    {
+      "id": "205",
+      "orders": 24,
+      "cost": 46,
+      "mandatory": 0,
+      "variable": 46,
+      "worst": 80
+    },
+    {
+      "id": "206",
+      "orders": 450,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 30
+    },
+    {
+      "id": "207",
+      "orders": 720,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 54
+    },
+    {
+      "id": "208",
+      "orders": 66,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 51
+    },
+    {
+      "id": "209",
+      "orders": 120,
+      "cost": 27,
+      "mandatory": 0,
+      "variable": 27,
+      "worst": 78
+    },
+    {
+      "id": "210",
+      "orders": 3690,
+      "cost": 23,
+      "mandatory": 0,
+      "variable": 23,
+      "worst": 80
+    },
+    {
+      "id": "211",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 27
+    },
+    {
+      "id": "212",
+      "orders": 450,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 27
+    },
+    {
+      "id": "213",
+      "orders": 720,
+      "cost": 17,
+      "mandatory": 0,
+      "variable": 17,
+      "worst": 57
+    },
+    {
+      "id": "214",
+      "orders": 66,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 38
+    },
+    {
+      "id": "215",
+      "orders": 120,
+      "cost": 33,
+      "mandatory": 0,
+      "variable": 33,
+      "worst": 85
+    },
+    {
+      "id": "216",
+      "orders": 3690,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 42
+    },
+    {
+      "id": "217",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 39
+    },
+    {
+      "id": "218",
+      "orders": 450,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 48
+    },
+    {
+      "id": "219",
+      "orders": 720,
+      "cost": 42,
+      "mandatory": 0,
+      "variable": 42,
+      "worst": 92
+    },
+    {
+      "id": "220",
+      "orders": 66,
+      "cost": 42,
+      "mandatory": 0,
+      "variable": 42,
+      "worst": 89
+    },
+    {
+      "id": "221",
+      "orders": 120,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 34
+    },
+    {
+      "id": "222",
+      "orders": 3690,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 46
+    },
+    {
+      "id": "223",
+      "orders": 24,
+      "cost": 16,
+      "mandatory": 0,
+      "variable": 16,
+      "worst": 43
+    },
+    {
+      "id": "224",
+      "orders": 450,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 64
+    },
+    {
+      "id": "225",
+      "orders": 720,
+      "cost": 43,
+      "mandatory": 0,
+      "variable": 43,
+      "worst": 99
+    },
+    {
+      "id": "226",
+      "orders": 66,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 39
+    },
+    {
+      "id": "227",
+      "orders": 120,
+      "cost": 27,
+      "mandatory": 0,
+      "variable": 27,
+      "worst": 53
+    },
+    {
+      "id": "228",
+      "orders": 3690,
+      "cost": 17,
+      "mandatory": 0,
+      "variable": 17,
+      "worst": 68
+    },
+    {
+      "id": "229",
+      "orders": 24,
+      "cost": 27,
+      "mandatory": 0,
+      "variable": 27,
+      "worst": 59
+    },
+    {
+      "id": "230",
+      "orders": 450,
+      "cost": 19,
+      "mandatory": 0,
+      "variable": 19,
+      "worst": 73
+    },
+    {
+      "id": "231",
+      "orders": 720,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 35
+    },
+    {
+      "id": "232",
+      "orders": 66,
+      "cost": 23,
+      "mandatory": 0,
+      "variable": 23,
+      "worst": 60
+    },
+    {
+      "id": "233",
+      "orders": 120,
+      "cost": 22,
+      "mandatory": 0,
+      "variable": 22,
+      "worst": 47
+    },
+    {
+      "id": "234",
+      "orders": 3690,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 53
+    },
+    {
+      "id": "235",
+      "orders": 24,
+      "cost": 30,
+      "mandatory": 0,
+      "variable": 30,
+      "worst": 70
+    },
+    {
+      "id": "236",
+      "orders": 450,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 29
+    },
+    {
+      "id": "237",
+      "orders": 720,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 51
+    },
+    {
+      "id": "238",
+      "orders": 66,
+      "cost": 16,
+      "mandatory": 0,
+      "variable": 16,
+      "worst": 40
+    },
+    {
+      "id": "239",
+      "orders": 120,
+      "cost": 30,
+      "mandatory": 0,
+      "variable": 30,
+      "worst": 70
+    },
+    {
+      "id": "240",
+      "orders": 3690,
+      "cost": 25,
+      "mandatory": 0,
+      "variable": 25,
+      "worst": 74
+    },
+    {
+      "id": "241",
+      "orders": 24,
+      "cost": 25,
+      "mandatory": 0,
+      "variable": 25,
+      "worst": 54
+    },
+    {
+      "id": "242",
+      "orders": 450,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 42
+    },
+    {
+      "id": "243",
+      "orders": 720,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 37
+    },
+    {
+      "id": "244",
+      "orders": 66,
+      "cost": 23,
+      "mandatory": 0,
+      "variable": 23,
+      "worst": 55
+    },
+    {
+      "id": "245",
+      "orders": 120,
+      "cost": 30,
+      "mandatory": 0,
+      "variable": 30,
+      "worst": 70
+    },
+    {
+      "id": "246",
+      "orders": 3690,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 42
+    },
+    {
+      "id": "247",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 35
+    },
+    {
+      "id": "248",
+      "orders": 450,
+      "cost": 18,
+      "mandatory": 0,
+      "variable": 18,
+      "worst": 64
+    },
+    {
+      "id": "249",
+      "orders": 720,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 56
+    },
+    {
+      "id": "250",
+      "orders": 66,
+      "cost": 23,
+      "mandatory": 0,
+      "variable": 23,
+      "worst": 84
+    },
+    {
+      "id": "251",
+      "orders": 120,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 41
+    },
+    {
+      "id": "252",
+      "orders": 3690,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 56
+    },
+    {
+      "id": "253",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 72
+    },
+    {
+      "id": "254",
+      "orders": 450,
+      "cost": 26,
+      "mandatory": 0,
+      "variable": 26,
+      "worst": 83
+    },
+    {
+      "id": "255",
+      "orders": 720,
+      "cost": 35,
+      "mandatory": 0,
+      "variable": 35,
+      "worst": 76
+    },
+    {
+      "id": "256",
+      "orders": 66,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 46
+    },
+    {
+      "id": "257",
+      "orders": 120,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 37
+    },
+    {
+      "id": "258",
+      "orders": 3690,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 61
+    },
+    {
+      "id": "259",
+      "orders": 24,
+      "cost": 30,
+      "mandatory": 0,
+      "variable": 30,
+      "worst": 57
+    },
+    {
+      "id": "260",
+      "orders": 450,
+      "cost": 35,
+      "mandatory": 0,
+      "variable": 35,
+      "worst": 92
+    },
+    {
+      "id": "261",
+      "orders": 720,
+      "cost": 16,
+      "mandatory": 0,
+      "variable": 16,
+      "worst": 46
+    },
+    {
+      "id": "262",
+      "orders": 66,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 40
+    },
+    {
+      "id": "263",
+      "orders": 120,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 39
+    },
+    {
+      "id": "264",
+      "orders": 3690,
+      "cost": 18,
+      "mandatory": 0,
+      "variable": 18,
+      "worst": 61
+    },
+    {
+      "id": "265",
+      "orders": 24,
+      "cost": 42,
+      "mandatory": 0,
+      "variable": 42,
+      "worst": 66
+    },
+    {
+      "id": "266",
+      "orders": 450,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 30
+    },
+    {
+      "id": "267",
+      "orders": 720,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 53
+    },
+    {
+      "id": "268",
+      "orders": 66,
+      "cost": 25,
+      "mandatory": 0,
+      "variable": 25,
+      "worst": 54
+    },
+    {
+      "id": "269",
+      "orders": 120,
+      "cost": 24,
+      "mandatory": 0,
+      "variable": 24,
+      "worst": 52
+    },
+    {
+      "id": "270",
+      "orders": 3690,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 77
+    },
+    {
+      "id": "271",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 41
+    },
+    {
+      "id": "272",
+      "orders": 450,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 21
+    },
+    {
+      "id": "273",
+      "orders": 720,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 49
+    },
+    {
+      "id": "274",
+      "orders": 66,
+      "cost": 18,
+      "mandatory": 0,
+      "variable": 18,
+      "worst": 52
+    },
+    {
+      "id": "275",
+      "orders": 120,
+      "cost": 18,
+      "mandatory": 0,
+      "variable": 18,
+      "worst": 59
+    },
+    {
+      "id": "276",
+      "orders": 3690,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 35
+    },
+    {
+      "id": "277",
+      "orders": 24,
+      "cost": 21,
+      "mandatory": 0,
+      "variable": 21,
+      "worst": 37
+    },
+    {
+      "id": "278",
+      "orders": 450,
+      "cost": 16,
+      "mandatory": 0,
+      "variable": 16,
+      "worst": 69
+    },
+    {
+      "id": "279",
+      "orders": 720,
+      "cost": 37,
+      "mandatory": 0,
+      "variable": 37,
+      "worst": 91
+    },
+    {
+      "id": "280",
+      "orders": 66,
+      "cost": 27,
+      "mandatory": 0,
+      "variable": 27,
+      "worst": 73
+    },
+    {
+      "id": "281",
+      "orders": 120,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 29
+    },
+    {
+      "id": "282",
+      "orders": 3690,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 46
+    },
+    {
+      "id": "283",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 39
+    },
+    {
+      "id": "284",
+      "orders": 450,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 59
+    },
+    {
+      "id": "285",
+      "orders": 720,
+      "cost": 30,
+      "mandatory": 0,
+      "variable": 30,
+      "worst": 69
+    },
+    {
+      "id": "286",
+      "orders": 66,
+      "cost": 0,
+      "mandatory": 0,
+      "variable": 0,
+      "worst": 30
+    },
+    {
+      "id": "287",
+      "orders": 120,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 42
+    },
+    {
+      "id": "288",
+      "orders": 3690,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 66
+    },
+    {
+      "id": "289",
+      "orders": 24,
+      "cost": 51,
+      "mandatory": 0,
+      "variable": 51,
+      "worst": 85
+    },
+    {
+      "id": "290",
+      "orders": 450,
+      "cost": 23,
+      "mandatory": 0,
+      "variable": 23,
+      "worst": 73
+    },
+    {
+      "id": "291",
+      "orders": 720,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 30
+    },
+    {
+      "id": "292",
+      "orders": 66,
+      "cost": 18,
+      "mandatory": 0,
+      "variable": 18,
+      "worst": 45
+    },
+    {
+      "id": "293",
+      "orders": 120,
+      "cost": 23,
+      "mandatory": 0,
+      "variable": 23,
+      "worst": 56
+    },
+    {
+      "id": "294",
+      "orders": 3690,
+      "cost": 22,
+      "mandatory": 0,
+      "variable": 22,
+      "worst": 82
+    },
+    {
+      "id": "295",
+      "orders": 24,
+      "cost": 39,
+      "mandatory": 0,
+      "variable": 39,
+      "worst": 64
+    },
+    {
+      "id": "296",
+      "orders": 450,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 40
+    },
+    {
+      "id": "297",
+      "orders": 720,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 57
+    },
+    {
+      "id": "298",
+      "orders": 66,
+      "cost": 21,
+      "mandatory": 0,
+      "variable": 21,
+      "worst": 68
+    },
+    {
+      "id": "299",
+      "orders": 120,
+      "cost": 20,
+      "mandatory": 0,
+      "variable": 20,
+      "worst": 44
+    },
+    {
+      "id": "300",
+      "orders": 3690,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 68
+    },
+    {
+      "id": "301",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 37
+    },
+    {
+      "id": "302",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 26
+    },
+    {
+      "id": "303",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 43
+    },
+    {
+      "id": "304",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 38
+    },
+    {
+      "id": "305",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 53
+    },
+    {
+      "id": "306",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 33
+    },
+    {
+      "id": "307",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 24
+    },
+    {
+      "id": "308",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 34
+    },
+    {
+      "id": "309",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 28
+    },
+    {
+      "id": "310",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 44
+    },
+    {
+      "id": "311",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 22
+    },
+    {
+      "id": "312",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 33
+    },
+    {
+      "id": "313",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 37
+    },
+    {
+      "id": "314",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 26
+    },
+    {
+      "id": "315",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 33
+    },
+    {
+      "id": "316",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 47
+    },
+    {
+      "id": "317",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 30
+    },
+    {
+      "id": "318",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 43
+    },
+    {
+      "id": "319",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 20
+    },
+    {
+      "id": "320",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 33
+    },
+    {
+      "id": "321",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 33
+    },
+    {
+      "id": "322",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 43
+    },
+    {
+      "id": "323",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 37
+    },
+    {
+      "id": "324",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 41
+    },
+    {
+      "id": "325",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 38
+    },
+    {
+      "id": "326",
+      "orders": 24,
+      "cost": 16,
+      "mandatory": 0,
+      "variable": 16,
+      "worst": 45
+    },
+    {
+      "id": "327",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 27
+    },
+    {
+      "id": "328",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 43
+    },
+    {
+      "id": "329",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 21
+    },
+    {
+      "id": "330",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 34
+    },
+    {
+      "id": "331",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 48
+    },
+    {
+      "id": "332",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 46
+    },
+    {
+      "id": "333",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 30
+    },
+    {
+      "id": "334",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 37
+    },
+    {
+      "id": "335",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 29
+    },
+    {
+      "id": "336",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 31
+    },
+    {
+      "id": "337",
+      "orders": 24,
+      "cost": 16,
+      "mandatory": 0,
+      "variable": 16,
+      "worst": 41
+    },
+    {
+      "id": "338",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 35
+    },
+    {
+      "id": "339",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 37
+    },
+    {
+      "id": "340",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 24
+    },
+    {
+      "id": "341",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 31
+    },
+    {
+      "id": "342",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 55
+    },
+    {
+      "id": "343",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 29
+    },
+    {
+      "id": "344",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 20
+    },
+    {
+      "id": "345",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 31
+    },
+    {
+      "id": "346",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 38
+    },
+    {
+      "id": "347",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 34
+    },
+    {
+      "id": "348",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 27
+    },
+    {
+      "id": "349",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 37
+    },
+    {
+      "id": "350",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 52
+    },
+    {
+      "id": "351",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 45
+    },
+    {
+      "id": "352",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 20
+    },
+    {
+      "id": "353",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 34
+    },
+    {
+      "id": "354",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 36
+    },
+    {
+      "id": "355",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 22
+    },
+    {
+      "id": "356",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 22
+    },
+    {
+      "id": "357",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 45
+    },
+    {
+      "id": "358",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 15
+    },
+    {
+      "id": "359",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 49
+    },
+    {
+      "id": "360",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 37
+    },
+    {
+      "id": "361",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 37
+    },
+    {
+      "id": "362",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 39
+    },
+    {
+      "id": "363",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 45
+    },
+    {
+      "id": "364",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 37
+    },
+    {
+      "id": "365",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 44
+    },
+    {
+      "id": "366",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 34
+    },
+    {
+      "id": "367",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 21
+    },
+    {
+      "id": "368",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 44
+    },
+    {
+      "id": "369",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 42
+    },
+    {
+      "id": "370",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 30
+    },
+    {
+      "id": "371",
+      "orders": 24,
+      "cost": 17,
+      "mandatory": 0,
+      "variable": 17,
+      "worst": 43
+    },
+    {
+      "id": "372",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 49
+    },
+    {
+      "id": "373",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 39
+    },
+    {
+      "id": "374",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 31
+    },
+    {
+      "id": "375",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 27
+    },
+    {
+      "id": "376",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 39
+    },
+    {
+      "id": "377",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 43
+    },
+    {
+      "id": "378",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 31
+    },
+    {
+      "id": "379",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 35
+    },
+    {
+      "id": "380",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 35
+    },
+    {
+      "id": "381",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 37
+    },
+    {
+      "id": "382",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 29
+    },
+    {
+      "id": "383",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 41
+    },
+    {
+      "id": "384",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 25
+    },
+    {
+      "id": "385",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 36
+    },
+    {
+      "id": "386",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 22
+    },
+    {
+      "id": "387",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 32
+    },
+    {
+      "id": "388",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 42
+    },
+    {
+      "id": "389",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 20
+    },
+    {
+      "id": "390",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 46
+    },
+    {
+      "id": "391",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 48
+    },
+    {
+      "id": "392",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 45
+    },
+    {
+      "id": "393",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 59
+    },
+    {
+      "id": "394",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 48
+    },
+    {
+      "id": "395",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 36
+    },
+    {
+      "id": "396",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 36
+    },
+    {
+      "id": "397",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 39
+    },
+    {
+      "id": "398",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 35
+    },
+    {
+      "id": "399",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 16
+    },
+    {
+      "id": "400",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 18
+    },
+    {
+      "id": "401",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 29
+    },
+    {
+      "id": "402",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 30
+    },
+    {
+      "id": "403",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 39
+    },
+    {
+      "id": "404",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 22
+    },
+    {
+      "id": "405",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 37
+    },
+    {
+      "id": "406",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 40
+    },
+    {
+      "id": "407",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 28
+    },
+    {
+      "id": "408",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 31
+    },
+    {
+      "id": "409",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 35
+    },
+    {
+      "id": "410",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 44
+    },
+    {
+      "id": "411",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 30
+    },
+    {
+      "id": "412",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 40
+    },
+    {
+      "id": "413",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 42
+    },
+    {
+      "id": "414",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 41
+    },
+    {
+      "id": "415",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 33
+    },
+    {
+      "id": "416",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 35
+    },
+    {
+      "id": "417",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 25
+    },
+    {
+      "id": "418",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 26
+    },
+    {
+      "id": "419",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 20
+    },
+    {
+      "id": "420",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 33
+    },
+    {
+      "id": "421",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 36
+    },
+    {
+      "id": "422",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 30
+    },
+    {
+      "id": "423",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 31
+    },
+    {
+      "id": "424",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 33
+    },
+    {
+      "id": "425",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 38
+    },
+    {
+      "id": "426",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 51
+    },
+    {
+      "id": "427",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 24
+    },
+    {
+      "id": "428",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 48
+    },
+    {
+      "id": "429",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 38
+    },
+    {
+      "id": "430",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 30
+    },
+    {
+      "id": "431",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 33
+    },
+    {
+      "id": "432",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 40
+    },
+    {
+      "id": "433",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 31
+    },
+    {
+      "id": "434",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 41
+    },
+    {
+      "id": "435",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 37
+    },
+    {
+      "id": "436",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 41
+    },
+    {
+      "id": "437",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 29
+    },
+    {
+      "id": "438",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 37
+    },
+    {
+      "id": "439",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 26
+    },
+    {
+      "id": "440",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 44
+    },
+    {
+      "id": "441",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 28
+    },
+    {
+      "id": "442",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 27
+    },
+    {
+      "id": "443",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 34
+    },
+    {
+      "id": "444",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 27
+    },
+    {
+      "id": "445",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 36
+    },
+    {
+      "id": "446",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 20
+    },
+    {
+      "id": "447",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 36
+    },
+    {
+      "id": "448",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 64
+    },
+    {
+      "id": "449",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 27
+    },
+    {
+      "id": "450",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 47
+    },
+    {
+      "id": "451",
+      "orders": 24,
+      "cost": 17,
+      "mandatory": 0,
+      "variable": 17,
+      "worst": 52
+    },
+    {
+      "id": "452",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 16
+    },
+    {
+      "id": "453",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 21
+    },
+    {
+      "id": "454",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 47
+    },
+    {
+      "id": "455",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 36
+    },
+    {
+      "id": "456",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 51
+    },
+    {
+      "id": "457",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 30
+    },
+    {
+      "id": "458",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 28
+    },
+    {
+      "id": "459",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 48
+    },
+    {
+      "id": "460",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 58
+    },
+    {
+      "id": "461",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 31
+    },
+    {
+      "id": "462",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 34
+    },
+    {
+      "id": "463",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 55
+    },
+    {
+      "id": "464",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 25
+    },
+    {
+      "id": "465",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 36
+    },
+    {
+      "id": "466",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 43
+    },
+    {
+      "id": "467",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 48
+    },
+    {
+      "id": "468",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 20
+    },
+    {
+      "id": "469",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 37
+    },
+    {
+      "id": "470",
+      "orders": 24,
+      "cost": 17,
+      "mandatory": 0,
+      "variable": 17,
+      "worst": 50
+    },
+    {
+      "id": "471",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 32
+    },
+    {
+      "id": "472",
+      "orders": 24,
+      "cost": 17,
+      "mandatory": 0,
+      "variable": 17,
+      "worst": 59
+    },
+    {
+      "id": "473",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 26
+    },
+    {
+      "id": "474",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 36
+    },
+    {
+      "id": "475",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 24
+    },
+    {
+      "id": "476",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 33
+    },
+    {
+      "id": "477",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 44
+    },
+    {
+      "id": "478",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 27
+    },
+    {
+      "id": "479",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 14
+    },
+    {
+      "id": "480",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 37
+    },
+    {
+      "id": "481",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 19
+    },
+    {
+      "id": "482",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 22
+    },
+    {
+      "id": "483",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 29
+    },
+    {
+      "id": "484",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 33
+    },
+    {
+      "id": "485",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 43
+    },
+    {
+      "id": "486",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 59
+    },
+    {
+      "id": "487",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 27
+    },
+    {
+      "id": "488",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 30
+    },
+    {
+      "id": "489",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 24
+    },
+    {
+      "id": "490",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 25
+    },
+    {
+      "id": "491",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 47
+    },
+    {
+      "id": "492",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 43
+    },
+    {
+      "id": "493",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 35
+    },
+    {
+      "id": "494",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 22
+    },
+    {
+      "id": "495",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 37
+    },
+    {
+      "id": "496",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 33
+    },
+    {
+      "id": "497",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 27
+    },
+    {
+      "id": "498",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 32
+    },
+    {
+      "id": "499",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 42
+    },
+    {
+      "id": "500",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 37
+    },
+    {
+      "id": "501",
+      "orders": 24,
+      "cost": 15,
+      "mandatory": 0,
+      "variable": 15,
+      "worst": 53
+    },
+    {
+      "id": "502",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 24
+    },
+    {
+      "id": "503",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 28
+    },
+    {
+      "id": "504",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 45
+    },
+    {
+      "id": "505",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 34
+    },
+    {
+      "id": "506",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 30
+    },
+    {
+      "id": "507",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 39
+    },
+    {
+      "id": "508",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 35
+    },
+    {
+      "id": "509",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 30
+    },
+    {
+      "id": "510",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 50
+    },
+    {
+      "id": "511",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 30
+    },
+    {
+      "id": "512",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 21
+    },
+    {
+      "id": "513",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 41
+    },
+    {
+      "id": "514",
+      "orders": 24,
+      "cost": 14,
+      "mandatory": 0,
+      "variable": 14,
+      "worst": 46
+    },
+    {
+      "id": "515",
+      "orders": 24,
+      "cost": 11,
+      "mandatory": 0,
+      "variable": 11,
+      "worst": 32
+    },
+    {
+      "id": "516",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 35
+    },
+    {
+      "id": "517",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 27
+    },
+    {
+      "id": "518",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 36
+    },
+    {
+      "id": "519",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 40
+    },
+    {
+      "id": "520",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 37
+    },
+    {
+      "id": "521",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 21
+    },
+    {
+      "id": "522",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 49
+    },
+    {
+      "id": "523",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 27
+    },
+    {
+      "id": "524",
+      "orders": 24,
+      "cost": 10,
+      "mandatory": 0,
+      "variable": 10,
+      "worst": 30
+    },
+    {
+      "id": "525",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 28
+    },
+    {
+      "id": "526",
+      "orders": 24,
+      "cost": 17,
+      "mandatory": 0,
+      "variable": 17,
+      "worst": 40
+    },
+    {
+      "id": "527",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 48
+    },
+    {
+      "id": "528",
+      "orders": 24,
+      "cost": 9,
+      "mandatory": 0,
+      "variable": 9,
+      "worst": 28
+    },
+    {
+      "id": "529",
+      "orders": 24,
+      "cost": 12,
+      "mandatory": 0,
+      "variable": 12,
+      "worst": 39
+    },
+    {
+      "id": "530",
+      "orders": 24,
+      "cost": 6,
+      "mandatory": 0,
+      "variable": 6,
+      "worst": 18
+    },
+    {
+      "id": "531",
+      "orders": 24,
+      "cost": 7,
+      "mandatory": 0,
+      "variable": 7,
+      "worst": 42
+    },
+    {
+      "id": "532",
+      "orders": 24,
+      "cost": 1,
+      "mandatory": 0,
+      "variable": 1,
+      "worst": 23
+    },
+    {
+      "id": "533",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 41
+    },
+    {
+      "id": "534",
+      "orders": 24,
+      "cost": 3,
+      "mandatory": 0,
+      "variable": 3,
+      "worst": 37
+    },
+    {
+      "id": "535",
+      "orders": 24,
+      "cost": 17,
+      "mandatory": 0,
+      "variable": 17,
+      "worst": 51
+    },
+    {
+      "id": "536",
+      "orders": 24,
+      "cost": 4,
+      "mandatory": 0,
+      "variable": 4,
+      "worst": 30
+    },
+    {
+      "id": "537",
+      "orders": 24,
+      "cost": 5,
+      "mandatory": 0,
+      "variable": 5,
+      "worst": 35
+    },
+    {
+      "id": "538",
+      "orders": 24,
+      "cost": 13,
+      "mandatory": 0,
+      "variable": 13,
+      "worst": 38
+    },
+    {
+      "id": "539",
+      "orders": 24,
+      "cost": 2,
+      "mandatory": 0,
+      "variable": 2,
+      "worst": 21
+    },
+    {
+      "id": "540",
+      "orders": 24,
+      "cost": 8,
+      "mandatory": 0,
+      "variable": 8,
+      "worst": 50
+    }
+  ]
+}

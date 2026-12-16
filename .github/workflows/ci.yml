@@ -89,6 +89,12 @@ jobs:
       - run: python -m pytest -q tests/test_heldout_z3.py tests/test_divert.py tests/test_large.py tests/test_blind77.py tests/test_frontier.py
       - run: python -m experiments.prospective77 check
       - run: python -m experiments.history_draw check
+      - run: python -m scripts.link_review77
+      - name: Recalculate prices in isolation
+        run: |
+          cd benchmark/review77
+          python -IS ../../scripts/review77.py score cases.json plans.json --commit 0ad9e37a26375f021fe3f7d96c66de0bf7d5f74ecaa71da4e88aa05acd3f6555 --frozen 3e86d9c258b7319e9dbf92f571df3cc8baf6055d17c4312f8ecf1cbb8d8cb9a7 > actual.json
+          cmp actual.json report.json
       - run: python -S -m experiments.history_grid
       - run: python -S -m experiments.history_bound --enumerate --z3
       - run: python -S scripts/prove_prices.py

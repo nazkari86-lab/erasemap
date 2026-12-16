@@ -1,0 +1,6 @@
+Follow-up on the seed-71 BASELINE_DRIFT even with nominally identical EPYC 9V74.
+Require model 9V74 and the original sorted exposed flags (one per line, LF).
+SHA-256 fd5511ede02ad4887313f98fa56b7e319c76c794d91be45204f0f43c3c26468d
+Use the first allocated matching host, before training. Refit seed 71 once.
+No output-based reruns. Retain the original and all CPU-name comparisons.
+No claim that flags alone cause all differences.

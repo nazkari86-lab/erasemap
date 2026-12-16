@@ -123,3 +123,21 @@ theorem witness (h : live E s) :
 #print axioms characterize
 #print axioms noSeparable
 end EraSeMap
+
+namespace EraSeMap
+/-- At one common cut each available continuation can challenge just one label.
+    No additive shift from the prefix can merge two distinct paid masks. -/
+def delta {Q : Type} (mask : Q → Bool) : Option Q → Int
+  | none => 0
+  | some j => if mask j then 0 else 1
+
+theorem distinguish {Q : Type} (x y : Q → Bool) (a b : Int)
+    (same : ∀ t, a + delta x t = b + delta y t) : x = y := by
+  have h : a = b := by simpa [delta] using same none
+  subst b
+  funext j
+  have hj := same (some j)
+  cases hx : x j <;> cases hy : y j <;> simp [delta, hx, hy] at hj ⊢ <;> omega
+
+#print axioms distinguish
+end EraSeMap

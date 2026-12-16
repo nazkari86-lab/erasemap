@@ -43,6 +43,8 @@ def records():
         key = f"refit-{i}"
         item = load(f"matched/job-{i}.json")
         yield item["run"], "bank-" + key, item, "matched/" + key + ".json", "result.json"
+    item = load("flags/job-71.json")
+    yield item["run"], "bank-refit-71", item, "flags/refit-71.json", "result.json"
     item = load("fixed-job.json")
     yield item["run"], "fixed-bank", item, "fixed-linux.json", "fixed-linux.json"
     if not (REPORTS / "transition-job.json").exists():

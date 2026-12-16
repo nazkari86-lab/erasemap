@@ -116,6 +116,24 @@ def checked():
     return result
 
 
+def followup():
+    """An additional hardware-controlled refit, kept outside the original comparison."""
+    profile = load("cpu.json")["repair-71"]
+    differences(profile, profile)
+    job = load("flags/job-71.json")
+    require(job["cpu"] == profile["model"] and job["flags"] == profile["sha256"], "CPU flags")
+    require(job["file"] == sha((REPORTS / "flags/refit-71.json").read_bytes()), "Refit digest")
+    repaired, refit = load("repair-71.json"), load("flags/refit-71.json")
+    stats = pair(repaired, refit, load("source.json"), 71)
+    observed = compare(repaired, refit)
+    require(observed == job["result"], "Incorrect follow-up")
+    require(
+        (observed["status"] == "MATCH") == all(stats[k] for k in ("checkpoint", "now", "after")),
+        "Follow-up state",
+    )
+    return observed
+
+
 def report(result):
     print("BERT-Base  ·  77 тем  ·  10 003 обучающих текстов  ·  3 080 тестовых")
     states = {
@@ -133,6 +151,10 @@ def report(result):
             r = row[group]
             n = r["changed_predictions"]
             print(f"  {r['seed']}  {states[r['status']]}, различия — {n['now']} и {n['next']}")
+    extra = followup()
+    n = extra["changed_predictions"]
+    print("Дополнительный запуск 71 · одинаковые профили CPU")
+    print(f"  {states[extra['status']]}, различия — {n['now']} и {n['next']}")
     for platform in ["mac", "linux"]:
         print("BGE", platform, "· фиксированный кодировщик · совпали статистики и линейные веса")
         for method in ("centroid", "ridge"):

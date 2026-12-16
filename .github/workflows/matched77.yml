@@ -8,7 +8,7 @@ on:
         required: true
       cpu:
         type: choice
-        options: ['9V45', '6975P-C']
+        options: ['9V45', '6975P-C', '9V74']
         required: true
 permissions:
   contents: read

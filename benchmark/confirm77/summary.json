@@ -1,0 +1,24 @@
+[
+  {
+    "cases": 180,
+    "total": 6727,
+    "cost": 3536,
+    "positive": 117,
+    "optional": 0,
+    "history": 0,
+    "states": 0,
+    "transitions": 0,
+    "rejected": 323
+  },
+  {
+    "cases": 120,
+    "total": 6577,
+    "cost": 2053,
+    "positive": 116,
+    "optional": 116,
+    "history": 116,
+    "states": 5952,
+    "transitions": 24836,
+    "rejected": 280
+  }
+]

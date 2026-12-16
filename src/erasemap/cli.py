@@ -9,6 +9,7 @@ from erasemap.live_stores import _load_unique
 from erasemap.live_stores_cli import add_live_stores_command
 from erasemap.overlay import resolve
 from erasemap.publication import recommend, schedule
+from erasemap.replay_audit import command as replay_audit
 from erasemap.robust import balls, protected
 
 
@@ -40,6 +41,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="erasemap")
     commands = parser.add_subparsers(required=True)
     add_live_stores_command(commands)
+    replay = commands.add_parser("compare-replay", help="Compare saved repair and refit reports")
+    replay.add_argument("repair")
+    replay.add_argument("refit")
+    replay.set_defaults(handler=replay_audit)
     route = commands.add_parser(
         "divert", help="Minimum-cost registered queries to serve from target"
     )

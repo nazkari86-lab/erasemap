@@ -1,0 +1,37 @@
+name: BGE and linear models on 77 topics
+on:
+  workflow_dispatch:
+  push:
+    paths: ['experiments/fixed77.py', 'benchmark/bank77/fixed.txt', '.github/workflows/fixed77.yml']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: src:.
+      HF_HUB_OFFLINE: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+      - run: python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0 numpy==2.4.6
+      - name: Fetch and verify frozen encoder, BANKING77 and TOFU
+        run: |
+          for i in 1 2 3; do
+            python -m scripts.large_inputs --parts bank bge tofu --download && break
+            sleep 10
+          done
+          python -m scripts.large_inputs --parts bank bge tofu
+      - run: python -m experiments.large_features --device cpu --output features.npz --subset bank
+      - run: python -m experiments.fixed77 features.npz fixed-linux.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixed-bank
+          path: fixed-linux.json
+          if-no-files-found: error

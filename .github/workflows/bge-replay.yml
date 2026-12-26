@@ -20,8 +20,8 @@ jobs:
       TOKENIZERS_PARALLELISM: 'false'
       OPENBLAS_NUM_THREADS: '2'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
@@ -40,7 +40,7 @@ jobs:
       - run: |
           jq -e '(.bank.trials|length)==12 and (.tofu.trials|length)==3 and all(.bank.trials[]; .exact_stats and .exact_weights and .exact_future) and all(.tofu.trials[]; .exact_stats and .exact_weights)' ridge.json
           jq -e '(.trials|length)==3 and all(.trials[]; .inventory==[.target_ids,0,.target_ids,0] and .top1_exact_id[1]>0 and .top1_exact_id[2]==0 and .top1_exact_id[1]==.top1_exact_id[3] and .top1_exact_id[4]==0)' recovery.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: bge-cpu

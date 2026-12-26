@@ -37,7 +37,7 @@ jobs:
           echo "pin=$pin" >> "$GITHUB_OUTPUT"
           echo "frozen=$frozen" >> "$GITHUB_OUTPUT"
           echo "$pin $frozen"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: frozen-plans
           path: trial/
@@ -47,7 +47,7 @@ jobs:
           python -S -m scripts.blind score trial/cases.json trial/predictions.json --commit "${{ steps.lock.outputs.pin }}" --frozen "${{ steps.lock.outputs.frozen }}" > trial/report.json
           jq 'del(.records)' trial/report.json
           jq -e '.cases==160 and .controls>0 and .vulnerable>0 and .excluded>0 and .verdict=="PASS"' trial/report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: internal-replication
           path: trial/
@@ -154,7 +154,7 @@ jobs:
           python -m pip install 'psycopg[binary]>=3.2,<4' 'redis>=5,<9'
       - run: python -m experiments.service_recovery | tee recovery.json
         shell: bash
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: service-recovery
           path: recovery.json

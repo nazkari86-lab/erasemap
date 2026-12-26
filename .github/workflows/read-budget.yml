@@ -34,7 +34,7 @@ jobs:
       - run: python -c "from scripts.verify_pulse import authenticate; from experiments.read_budget import read_json; authenticate(read_json('pulse.json'), 6761683)"
       - run: python -m experiments.read_budget features.npz linux reads-linux.json
       - run: python scripts/check_minimal_reads.py features.npz reads-linux.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: reads-linux
           path: reads-linux.json

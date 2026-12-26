@@ -10,33 +10,32 @@
 </div></header>
 <main class="wrap">
 <section id="training">
-<p class="cap">01 &nbsp; / &nbsp; Датчики движения · UCI HAR</p>
-<h1>Что вернётся после удаления?</h1>
-<p>Удалите измерения участника из копии базы. Проверьте старый архив и сравните модель с обучением без этого человека.</p>
-<form id="learn"><label>Участник <select name="start"></select></label><button>Повторить проверку</button></form>
-<div id="lab"></div>
+<h1>Вернутся ли удалённые данные?</h1>
+<p>Датчики смартфона записывали движения человека. EraSeMap удалит его измерения из копии базы, восстановит архив и проверит модель, которая училась на этих данных.</p>
+<form id="learn"><label>Участник <select name="start"></select></label><button>Проверить удаление</button></form>
+<small>Первый пример запускается автоматически на данных UCI HAR. Ваши базы не меняются.</small><div id="lab"></div>
 </section>
 <section id="index" hidden>
-<p class="cap">02 &nbsp; / &nbsp; Поиск · UCI Clickstream</p>
-<h1>Что увидят во время обновления?</h1><p>После исключения сеанса меняются векторы каталога. Сравните обычную запись по номерам и порядок, рассчитанный EraSeMap.</p>
-<form id="search"><label>Сеанс <select name="owner"><option value="161">161 · один запрос</option><option value="1">1 · конфликт запросов</option></select></label><button>Проверить выдачу</button></form>
+<h1>Что увидит человек в поиске?</h1>
+<p>Из истории просмотров удалили один сеанс. Теперь нужно обновить рекомендации. Проверим, появится ли в пятёрке лишняя рекомендация, пока идёт замена.</p>
+<form id="search"><label>Сеанс <select name="owner"><option value="161">161 · один запрос</option><option value="1">1 · конфликт запросов</option></select></label><button>Сравнить порядок замен</button></form>
 <details id="probe"><summary>Что увидит новый запрос?</summary>
-<p>Сравните ответы и число чтений во время обновления. Для первого запуска оставьте пример. Для своего запроса введите восемь целых чисел через пробел.</p>
+<p>Здесь важен и порядок рекомендаций. Сравним каждый промежуточный ответ с результатом после всех замен. Запрос задан вектором из восьми чисел. Для первого запуска оставьте пример.</p>
 <form data-op="unseen"><label>Вектор запроса<textarea name="vector" required maxlength="96" rows="2">208 802 -1023 -1023 1023 379 229 -1023</textarea></label><button>Сравнить ответы</button></form>
 </details>
 </section>
 <section id="live" hidden>
-<p class="cap">03 &nbsp; / &nbsp; Подключения</p>
+
 <h1>Проверка своих данных</h1>
-<p>Используйте разрешённые источники. Запросы уходят выбранным сервисам. Общий отчёт проверит один ID во всех подключениях.</p>
-<label>1. Выберите ID <input id="id" placeholder="Например, A12" autocomplete="off" maxlength="128"></label>
+<p>Здесь запросы уходят в ваши сервисы. Укажите один и тот же идентификатор (ID) для всех источников. Сравнение с копией не меняет рабочую базу. Удаление строк и ключей требует отдельного подтверждения.</p>
+<label>1. Введите ID <input id="id" placeholder="Например, A12" autocomplete="off" maxlength="128"></label>
 <h2>2. Подключите источники и проверьте данные</h2>
 <div id="sources"></div>
 <div id="summary"></div>
 <div class="privacy"><button class="lite" data-act="forget">Очистить сеанс</button><small>Через 15 минут без запросов панель сбросит ключи API и тесты. Файлы настроек, выгрузки и созданные в сервисах копии останутся.</small></div>
 </section>
 <p id="status" role="status" aria-live="polite"></p>
-<article id="out" hidden></article>
+<div id="announcement" class="sr" role="status"></div><article id="out" hidden aria-label="Результат проверки"></article>
 <div id="export" hidden><button id="download" class="lite">Скачать JSON</button><button id="print" class="lite">Печать / PDF</button><button id="reset" class="lite">Сбросить отчёт</button></div>
 </main>
 </body></html>

@@ -2,6 +2,7 @@ name: neural replay
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]
     paths:
       - '.github/workflows/replay.yml'
       - 'experiments/run_transformers.py'

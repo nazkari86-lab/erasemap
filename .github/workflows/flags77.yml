@@ -45,7 +45,8 @@ jobs:
         if: steps.probe.outputs.ok == 'yes'
         run: |
           lscpu | head -18
-          python -u -m experiments.bank77 --seed 71 --arm refit --output result.json --download
+          python -m scripts.fetch_bank77
+          python -u -m experiments.bank77 --seed 71 --arm refit --output result.json
           jq -e '.common.train==10003 and .common.test==3080 and (.common.names|length)==77 and .coverage.changed>100000000 and .coverage.layers==12' result.json
       - uses: actions/upload-artifact@v7.0.2
         if: steps.probe.outputs.ok == 'yes'

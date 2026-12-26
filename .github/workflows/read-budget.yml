@@ -2,6 +2,7 @@ name: Exact bounded reads on BANKING77
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]
     paths: ['benchmark/reads/pulse.json']
 permissions:
   contents: read

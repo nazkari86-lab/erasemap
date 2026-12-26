@@ -2,6 +2,7 @@ name: Unseen queries during 77-class publication
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]
     paths: ['benchmark/bank77/transition-pulse.json', '.github/workflows/transition77.yml']
 permissions:
   contents: read

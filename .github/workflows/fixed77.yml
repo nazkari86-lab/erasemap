@@ -2,6 +2,7 @@ name: BGE and linear models on 77 topics
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]
     paths: ['experiments/fixed77.py', 'benchmark/bank77/fixed.txt', '.github/workflows/fixed77.yml']
 permissions:
   contents: read

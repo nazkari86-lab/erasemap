@@ -2,6 +2,7 @@ name: BGE and Qdrant replay
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]
     paths:
       - '.github/workflows/bge-replay.yml'
       - 'experiments/large_features.py'

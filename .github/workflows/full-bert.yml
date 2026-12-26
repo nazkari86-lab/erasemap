@@ -2,6 +2,7 @@ name: full BERT replay
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]
     paths:
       - '.github/workflows/full-bert.yml'
       - 'experiments/run_bert_base.py'

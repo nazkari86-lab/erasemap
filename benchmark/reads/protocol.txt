@@ -1,0 +1,17 @@
+Prospective deletion selection; previously examined BANKING77, not a blind external test.
+Fix the reader, primary measures and future public randomness before drand 6761683
+(default chained network). Same encoder and integer rounding as topic_transition.
+For trials t=0,1,2 and each label choose train row i with lexically smallest
+SHA256 hex of UTF8 "<randomness>/<t>/drop/<i>" (decimal integers).
+Order 77 updates and 3080 test rows by the same formula with "write" and "query".
+Test row at zero-based rank r sees 1+(r mod 76) completed replacements.
+No test vector is used to compute a bound or schedule. Use every class and test row.
+Primary: errors versus full ordered top 5 INCLUDING scores (require zero);
+target-vector fetches compared with fetching every pending vector. Count all
+queries, no caching across reads. Also measure unchanged direct reads, full
+77-vector overlay and a Cauchy-Schwarz radius per replacement. Report ties,
+median, 95th percentile and maximum number of projected reads. Do not infer
+a speedup, less publisher storage, privacy, independent review or model quality.
+A complete physical score scan is charged separately. Use Mac and Linux.
+Separately replay restricted-plan samples on Mac from v0.11.0 (4620 queries).
+Keep failed attempts visible. Never discard difficult inputs or change the draw.

@@ -112,12 +112,15 @@ function reportForm(o){
  const attached=[...o.stores.map(s=>s.label||s.name),...(o.qdrant.length?['Qdrant']:[]),...(o.model?['API модели']:[])];
  $('#summary').innerHTML='<h2>3. Получите единый отчёт</h2><p>'+esc(attached.length?'Для проверки выбраны '+attached.join(', '):'Подключений пока нет.')+'</p>'+(attached.length?'<p>Повторно запросим рабочие данные и подключённые копии. Ответы модели и ID в общий JSON не попадут.</p>'+form('summary',sql.length?choice('store','Таблица для копии',sql)+input('file','Копия SQLite, если есть','','file'):'','Собрать отчёт'):'');
 }
+function limitation(reason){
+ return ({working_changed:'Рабочая версия изменилась во время проверки.',working_unverified:'Проверьте подключение и версию рабочего источника.',copy_unverified:'Проверьте подключение к копии и её версию.',control_failed:'Контрольный пример не прошёл проверку.',same_model_version:'Обе модели сообщили одинаковую версию.',working_inventory_partial:'Список рабочих точек неполный.',copy_inventory_partial:'Список точек копии неполный.',content_fields_missing:'Для сравнения не хватает полей.'})[reason]||'';
+}
 function summary(d){
  const issues={LIVE_SIGNAL:'В рабочей версии есть совпадения',COPY_SIGNAL:'В копии есть новые совпадения',CHANGED:'Содержимое версий различается',INCOMPLETE:'Часть проверок не завершена',NO_SIGNAL_IN_SCOPE:'В проверенных источниках совпадений нет'};
  const word=x=>({true:'Да',false:'Нет',PRESENT:'Есть сигнал',NOT_DETECTED:'Нет сигнала',UNVERIFIED:'Нет данных'})[x]??x;
  const more=d.issues.slice(1).map(x=>'<p class="bad">'+esc(issues[x])+'</p>').join('');
  show(d,heading(!d.issues.length,issues[d.status])+more+
- d.observations.map(r=>'<section class="result"><h3>'+esc(r.kind==='model'?'Модель · ответы на примеры':r.name)+'</h3><dl>'+[['Сейчас',word(r.live)],['Копия',word(r.copy)],['Только в копии',word(r.returned)],['Сравнение',r.complete?'Готово':'Неполное']].map(pair=>'<div><dt>'+pair[0]+'</dt><dd>'+esc(pair[1])+'</dd></div>').join('')+'</dl></section>').join('')+
+ d.observations.map(r=>'<section class="result"><h3>'+esc(r.kind==='model'?'Модель · ответы на примеры':r.name)+'</h3><dl>'+[['Сейчас',word(r.live)],['Копия',word(r.copy)],['Только в копии',word(r.returned)],...(r.changed!=null?[[r.kind==='model'?'Изменилось ответов':'Изменилось записей',r.changed]]:[]),['Сравнение',r.complete?'Готово':'Неполное']].map(pair=>'<div><dt>'+pair[0]+'</dt><dd>'+esc(pair[1])+'</dd></div>').join('')+'</dl>'+(r.reason?'<p>'+esc(limitation(r.reason))+'</p>':'')+'</section>').join('')+
  '<p>Проверки выполнялись по очереди. Прочерк означает, что данных для сравнения нет. Для API модели проверены только ответы на заданные примеры.</p><small>'+esc(new Date(d.finished_utc).toLocaleString('ru-RU'))+'</small>');
 }
 function connected(d){
@@ -143,8 +146,10 @@ function storage(d){
 }
 function comparison(d){
  const label=x=>({PRESENT:'Обнаружено',NOT_DETECTED:'Не обнаружено',UNVERIFIED:'Нет данных'})[x.status]||x.status;
- const bad=('live_stable' in d && d.live_stable!==true)||d.comparison_complete===false||d.comparison_issue||[d.live,d.restored].some(x=>x.status==='UNVERIFIED');
- return heading(!bad&&!d.returned&&d.live.status==='NOT_DETECTED',d.kind==='model'?'Ответы модели на заданные примеры':'Точки Qdrant')+'<p>'+esc(d.subject)+' · '+(bad?'Сравнение ограничено. Проверьте доступность, версии и контрольные тесты.':d.returned?'В копии найдено то, чего нет в рабочей версии.':'Сравнение завершено.')+'</p>'+
+ const changed=d.model_output_changes?.changed_count||0;
+ const bad=!!d.assessment?.reason||('live_stable' in d && d.live_stable!==true)||d.comparison_complete===false||d.comparison_issue||[d.live,d.restored].some(x=>x.status==='UNVERIFIED');
+ return heading(!bad&&!changed&&!d.returned&&d.live.status==='NOT_DETECTED',d.kind==='model'?'Ответы модели на заданные примеры':'Точки Qdrant')+'<p>'+esc(d.subject)+' · '+(bad?'Сравнение ограничено. '+esc(limitation(d.assessment?.reason)||'Проверьте доступность источников.'):d.returned?'В копии найдено то, чего нет в рабочей версии.' :d.assessment?.status==='CONTENT_CHANGED'?'Изменилось содержимое точек.':'Сравнение завершено.')+'</p>'+
+ (changed?'<p>Изменилось ответов на целевые примеры — '+esc(changed)+'. Одно расхождение само по себе не доказывает возврата данных.</p>':'')+
  table(['Версия','Результат',d.kind==='model'?'Версия модели':'Точек','Причина'],[d.live,d.restored].map((x,i)=>[i?'Копия':'Рабочая',label(x),x.count??x.version,x.reason]))+(d.kind==='model'&&d.live.probes?table(['Проверка','Рабочая модель','Копия'],d.live.probes.map((row,i)=>[row.name,row.prediction,d.restored.probes?.[i]?.prediction])):'')+(d.kind==='qdrant'?'<p>Точек только в копии — '+esc(d.returned_count)+'.</p>':'')+'<p>Проверены только указанные ID или ответы. Это не доказывает полного удаления.</p>';
 }
 async function action(k,data){
@@ -192,7 +197,14 @@ async function action(k,data){
  if(data.store)headers['X-EraSeMap-Store']=data.store;
  if(data.checkpoint){headers['X-EraSeMap-Checkpoint']=data.checkpoint;headers['X-EraSeMap-Revision']=options.revision}
  clear();
- const d=await request(k,data,file,file?headers:{});
+ let d;
+ try{d=await request(k,data,file,file?headers:{})}
+ catch(error){
+  if(k.startsWith('audit-restore-')){
+   try{options=await request('options');reportForm(options)}catch{}
+  }
+  throw error
+ }
  if(k.startsWith('audit-restore-')||k.includes('connect-')||k.startsWith('audit-probe'))options=await request('options');
  if(k.includes('connect-')||k.startsWith('audit-probe')){
  reportForm(options);

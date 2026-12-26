@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import sys
+from email.message import Message
 from hashlib import sha256
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -41,7 +42,7 @@ def test_snapshot_recovery_validates_length_checksum_and_target(monkeypatch):
         elif "/points/count" in url:
             result = {"count": int(collection in created)}
         elif "/points/scroll" in url:
-            result = {"points": [{"id": 14}] if collection in created else []}
+            result = {"points": [{"id": 14, "payload": {"owner": 1}}] if collection in created else []}
         else:
             result = {"payload_schema": {"owner": {"data_type": "integer"}}}
         return {"status": "ok", "result": result}
@@ -192,7 +193,12 @@ def test_reject_invalid_service_endpoint(url):
 
 def test_incomplete_and_oversized_responses(monkeypatch):
     for raw in [b"[]", b"bad", b'{"x":NaN}', b'{"x":1,"x":2}', b"x" * (audit._MAX_BYTES + 1)]:
-        monkeypatch.setattr(audit._OPENER, "open", lambda *args, raw=raw, **kwargs: io.BytesIO(raw))
+        def response(*args, raw=raw, **kwargs):
+            body = io.BytesIO(raw)
+            body.status = 200
+            body.headers = Message()
+            return body
+        monkeypatch.setattr(audit._OPENER, "open", response)
         with pytest.raises(StoreError):
             audit._service_json("http://127.0.0.1:6000", "Authorization", "temporary", {})
     for kind, rule, value, row in [

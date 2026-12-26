@@ -103,6 +103,7 @@ def build_server(
         external.audit = ExternalAudit({}, "", "", {}, None)
         external.restore_target = None
         external.restored_version = ""
+        external.working_version = ""
         external.revision = token_hex(16)
 
     def touch():

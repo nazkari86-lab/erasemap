@@ -3,8 +3,9 @@
 import argparse
 import json
 import sys
+from pathlib import Path
 
-from erasemap import bounded
+from erasemap import bounded, inventory
 from erasemap.cpu_profile import differences, host
 from erasemap.divert import command as divert
 from erasemap.live_stores import _load_unique
@@ -60,6 +61,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="erasemap")
     commands = parser.add_subparsers(required=True)
     add_live_stores_command(commands)
+    files = commands.add_parser(
+        "inventory", help="Compare a folder of offline SQLite copies with configured tables"
+    )
+    files.add_argument("folder", type=Path)
+    files.add_argument("--config", type=Path, required=True)
+    files.set_defaults(handler=inventory.command)
     cpu = commands.add_parser(
         "cpu-profile", help="Show CPU model and flags or compare two saved profiles"
     )

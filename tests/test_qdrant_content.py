@@ -31,14 +31,17 @@ def _service(
         if "/count" in operation:
             return {"count": len(points)}
         assert body["with_vector"] is vectors
-        assert body["with_payload"] == (fields.split(",") if fields else False)
+        assert body["with_payload"] == [*(fields.split(",") if fields else []), "owner"]
         size = body["limit"]
         if size > 2:
             raise audit._LargeResponse("test page cap")
         start = body.get("offset", 0)
         end = start + size
         return {
-            "points": points[start:end],
+            "points": [
+                {**p, "payload": {"owner": "user", **p.get("payload", {})}}
+                for p in points[start:end]
+            ],
             "next_page_offset": end if end < len(points) else None,
         }
 

@@ -59,6 +59,10 @@ def overview(stores, panel, subject, revision, archive=None):
             rows.append(row)
             continue
         row["assessment"] = obs["assessment"]["status"]
+        if reason := obs["assessment"].get("reason"):
+            row["reason"] = reason
+        if kind == "model" and "model_output_changes" in obs:
+            row["changed"] = obs["model_output_changes"]["changed_count"]
         row["complete"] = row["assessment"] in (
             "RETURN_DETECTED",
             "RETURN_NOT_DETECTED",

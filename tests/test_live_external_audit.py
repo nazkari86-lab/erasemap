@@ -254,7 +254,7 @@ def test_qdrant_reads_pages_and_finds_missing_id_after_preview(
                 start = values.index(data["offset"]) if "offset" in data else 0
                 end = start + data["limit"]
                 result = {
-                    "points": [{"id": n} for n in values[start:end]],
+                    "points": [{"id": n, "payload": {"owner": "subject"}} for n in values[start:end]],
                     "next_page_offset": values[end] if end < len(values) else None,
                 }
         return {"status": "ok", "result": result}

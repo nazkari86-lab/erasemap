@@ -9,6 +9,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from hashlib import sha256
+from http.client import HTTPException
 from math import isfinite
 from pathlib import Path
 from typing import Any
@@ -108,7 +109,17 @@ def _service_request(
         headers[header] = f"Bearer {key}" if header == "Authorization" else key
     try:
         with _OPENER.open(Request(url, data=data, headers=headers), timeout=timeout) as response:
+            if response.status not in (200, 201) or "Content-Range" in response.headers:
+                raise ValueError
+            lengths = response.headers.get_all("Content-Length", [])
+            if lengths and (
+                len(lengths) != 1 or "Transfer-Encoding" in response.headers
+                or not re.fullmatch(r"[0-9]+", lengths[0])
+            ):
+                raise ValueError
             raw = response.read(_MAX_BYTES + 1)
+            if lengths and len(raw) != int(lengths[0]) and len(raw) <= _MAX_BYTES:
+                raise ValueError
         if len(raw) > _MAX_BYTES:
             raise _LargeResponse("Сервис вернул слишком большой ответ.")
         result = json.loads(raw, object_pairs_hook=_load_unique, parse_constant=_bad_constant)
@@ -122,7 +133,7 @@ def _service_request(
         raise StoreError(f"Сервис вернул HTTP {error.code}. Проверьте адрес и доступ.") from None
     except (ValueError, RecursionError):
         raise StoreError("Сервис вернул некорректный или слишком большой ответ.") from None
-    except (OSError, URLError):
+    except (OSError, URLError, HTTPException):
         raise StoreError("Сервис недоступен или не ответил вовремя.") from None
 
 
@@ -216,9 +227,10 @@ class ExternalAudit:
         kind: str,
         *,
         expected_version: str = "",
+        expected_live: str = "",
     ) -> dict[str, object]:
         run = self.for_model_run(subject) if kind == "model" else self
-        live = run.observe(subject, kind, "live")
+        live = run.observe(subject, kind, "live", expected_live)
         restored = run.observe(subject, kind, "restored", expected_version)
         return self._report(subject, kind, live, restored, self.content)
 
@@ -386,6 +398,26 @@ class ExternalAudit:
         }
 
 
+def _owner_matches(payload, key: str, expected: str | int) -> bool:
+    """Resolve a simple payload path or an array path, without coercing IDs."""
+    values = [payload]
+    for component in key.split("."):
+        part = re.fullmatch(r"([A-Za-z0-9_-]+)(?:\[([0-9]*)\])?", component)
+        if not part:
+            return False
+        name, index = part.groups()
+        values = [o[name] for o in values if isinstance(o, dict) and name in o]
+        if index is not None:
+            values = [
+                v for items in values if isinstance(items, list)
+                for i, v in enumerate(items) if not index or i == int(index)
+            ]
+    return any(
+        type(item) is type(expected) and item == expected
+        for value in values for item in (value if isinstance(value, list) else [value])
+    )
+
+
 def _qdrant_point_ids(
     target: QdrantTarget,
     filter_value: dict[str, Any],
@@ -393,9 +425,13 @@ def _qdrant_point_ids(
     content: ContentSelection | None = None,
     fingerprints: dict[str, PointDigest] | None = None,
 ) -> list[str]:
+    owner = filter_value["must"][0] if filter_value else None
+    fields = list(content.fields) if content else []
+    if owner and owner["key"] not in fields:
+        fields.append(owner["key"])
     query: dict[str, Any] = {
         "filter": filter_value,
-        "with_payload": list(content.fields) if content and content.fields else False,
+        "with_payload": fields or False,
         "with_vector": bool(content and content.vectors),
     }
     page_limit = min(_QDRANT_PAGE_SIZE, 16) if content else _QDRANT_PAGE_SIZE
@@ -422,6 +458,11 @@ def _qdrant_point_ids(
             for point in points
         ):
             break
+        if owner and any(
+            not _owner_matches(point.get("payload"), owner["key"], owner["match"]["value"])
+            for point in points
+        ):
+            raise StoreError("Qdrant не подтвердил владельца каждой точки.")
         new_ids = [str(point["id"]) for point in points]
         if len(set(new_ids)) != len(new_ids) or seen.intersection(new_ids):
             break

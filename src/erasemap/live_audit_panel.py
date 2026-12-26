@@ -59,6 +59,7 @@ class AuditPanel:
         self.revision = token_hex(16)
         self.restore_target: ModelTarget | None = None
         self.restored_version = ""
+        self.working_version = ""
 
     def options(self) -> dict[str, object]:
         return {
@@ -133,6 +134,7 @@ class AuditPanel:
         self.audit = replace(self.audit, model=model, panel_probes={})
         self.restore_target = restore
         self.restored_version = ""
+        self.working_version = ""
         self.revision = token_hex(16)
         return self.options()
 
@@ -217,7 +219,19 @@ class AuditPanel:
 
     def compare(self, subject: str, kind: str) -> dict[str, object]:
         version = self.restored_version if kind == "model" else ""
-        return self.audit.compare(subject, kind, expected_version=version)
+        return self.audit.compare(
+            subject, kind, expected_version=version,
+            expected_live=self.working_version if kind == "model" else "",
+        )
+
+    def _begin_restore(self, kind: str) -> None:
+        # A failed attempt must never reuse a previous deployment in a new report.
+        targets = dict(getattr(self.audit, kind))
+        targets.pop("restored", None)
+        self.audit = replace(self.audit, **{kind: targets})
+        if kind == "model":
+            self.restored_version = self.working_version = ""
+        self.revision = token_hex(16)
 
     def _verify_recovery(
         self,
@@ -270,6 +284,7 @@ class AuditPanel:
     def restore_qdrant(self, subject: str, file: BinaryIO, length: int) -> dict[str, object]:
         if "live" not in self.audit.qdrant:
             raise StoreError("Сначала подключите рабочую коллекцию Qdrant.")
+        self._begin_restore("qdrant")
         working = self.audit.qdrant["live"]
         live = self.audit.observe(subject, "qdrant", "live")
         if live["status"] == "UNVERIFIED":
@@ -366,6 +381,7 @@ class AuditPanel:
             raise StoreError("Сначала укажите API восстановления модели.")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,119}", checkpoint):
             raise StoreError("Укажите ID сохранённой версии модели.")
+        self._begin_restore("model")
         run = self.audit.for_model_run(subject)
         live = run.observe(subject, "model", "live")
         if live["status"] == "UNVERIFIED" or live.get("controls_passed") != live.get(
@@ -403,6 +419,7 @@ class AuditPanel:
         )
         self.revision = token_hex(16)
         self.restored_version = checkpoint
+        self.working_version = live["version"]
         return {
             **self._verify_recovery(
                 subject, "model", live, version=checkpoint, run=replace(run, model=self.audit.model)

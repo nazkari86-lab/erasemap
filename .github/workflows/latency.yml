@@ -26,9 +26,13 @@ jobs:
           done
           python -m scripts.large_inputs --parts bank bge tofu
       - run: python -m experiments.large_features --device cpu --output features.npz --subset bank
-      - run: python -m experiments.read_latency features.npz linux latency.json
+      - run: python -m experiments.read_budget features.npz linux local-reference.json
+      - run: python scripts/check_minimal_reads.py features.npz local-reference.json
+      - run: python -m experiments.read_latency features.npz linux latency.json --reference local-reference.json
       - uses: actions/upload-artifact@v4
         with:
           name: timing
-          path: latency.json
+          path: |
+            latency.json
+            local-reference.json
           if-no-files-found: error

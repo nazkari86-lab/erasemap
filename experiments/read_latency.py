@@ -22,11 +22,12 @@ from scripts.verify77 import load
 MODES = ("batch", "radius", "project", "resident")
 
 
-def run(features, host):
+def run(features, host, reference=None):
     with np.load(features, allow_pickle=False) as values:
         data = values["bank"]
     digest = sha256(data.tobytes()).hexdigest()
-    ref = read_json(host + ".json")
+    ref = read_json(host + ".json") if reference is None else json.loads(reference.read_bytes())
+    require(ref["platform"] == host and len(ref["trials"]) == 3, "Wrong series")
     require(
         data.shape == (13083, 768) and data.dtype == np.int16 and digest == ref["features"],
         "Wrong features",
@@ -47,6 +48,9 @@ def run(features, host):
     with TemporaryDirectory() as folder:
         for t in range(3):
             dropped, writes, requests = design(t)
+
+            trial = ref["trials"][t]
+            require(trial["removed"] == dropped and trial["writes"] == writes, "Unexpected draw")
 
             def aggregate(excluded, dropped=dropped):
                 keep = np.ones(len(labels), dtype=bool)
@@ -153,8 +157,9 @@ if __name__ == "__main__":
     parser.add_argument("features", type=Path)
     parser.add_argument("host", choices=["mac", "linux"])
     parser.add_argument("output", type=Path)
+    parser.add_argument("--reference", type=Path)
     args = parser.parse_args()
-    result = run(args.features, args.host)
+    result = run(args.features, args.host, args.reference)
     with args.output.open("x") as f:
         json.dump(result, f, separators=(",", ":"))
         f.write("\n")

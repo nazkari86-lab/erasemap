@@ -35,6 +35,12 @@ def test_inventory(tmp_path, capsys):
     args = ["inventory", str(folder), "--config", str(config)]
     assert main(args) == 0
     assert json.loads(capsys.readouterr().out)["tables_checked"] == 1
+    original = config.read_text()
+    options = json.loads(original)
+    options["stores"][0]["preview_columns"] = ["missing"]
+    config.write_text(json.dumps(options))
+    assert check(folder, config)["issues"][0]["reason"] == "MISSING_COLUMN"
+    config.write_text(original)
     data = path.read_bytes()
     copy = folder / "nested" / "archive.123"
     copy.parent.mkdir()

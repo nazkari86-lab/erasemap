@@ -85,6 +85,12 @@ def test_changed_content_is_distinct_from_new_points_and_never_exported(
     assert report["assessment"] == {"status": "RETURN_DETECTED"}
     assert report["content_comparison"] == info
     assert report["reappeared_sample_ids"] == ["6"]
+    from erasemap.overview import overview
+
+    result = overview((), panel, "user", panel.revision)
+    assert result["issues"] == ["LIVE_SIGNAL", "COPY_SIGNAL", "CHANGED"]
+    assert result["observations"][0]["changed"] == 2
+    assert "private-" not in json.dumps(result)
 
 
 def test_live_edits_during_restore_invalidate_comparison(monkeypatch: pytest.MonkeyPatch) -> None:

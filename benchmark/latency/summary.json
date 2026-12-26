@@ -1,0 +1,285 @@
+{
+  "digests": {
+    "mac.json": "ada4113e9b44a15827b698c67c5285f722385ebb60cbafc3cf720ea2995daad4",
+    "linux.json": "daa07b3d805fffeb154082b754303a3b42a4bdbea29bb8ce71220356603958c4",
+    "linux-reference.json": "38411a807b48eeb812c3fdc8c155416bc7e7a0b2b99e87ae9921b8a94aa61dc5",
+    "linux-job.json": "0f2b3a9a8dd07e3bb8787dc7707e077aa357c834260b8e1eb060491b9e3e5326",
+    "protocol.txt": "3d75e5ba061f8318824e9af4e9331177111a4fd4b418e77de79c34f96931717a"
+  },
+  "mac": {
+    "trials": [
+      {
+        "build_ns": 15120375,
+        "db_bytes": 389120,
+        "queries": 3080,
+        "bind_ns": 150707338,
+        "batch": {
+          "median_ns": 3989271.0,
+          "p95_ns": 5906833,
+          "total_ns": 12218813855,
+          "reads": 119300,
+          "payload_bytes": 575017943
+        },
+        "radius": {
+          "median_ns": 1951333.0,
+          "p95_ns": 2268166,
+          "total_ns": 5988466220,
+          "reads": 8077,
+          "payload_bytes": 38923831
+        },
+        "project": {
+          "median_ns": 1952937.5,
+          "p95_ns": 2265375,
+          "total_ns": 6011381306,
+          "reads": 7867,
+          "payload_bytes": 37912100
+        },
+        "resident": {
+          "median_ns": 1616875.0,
+          "p95_ns": 1677375,
+          "total_ns": 4999729434,
+          "reads": 0,
+          "payload_bytes": 0
+        }
+      },
+      {
+        "build_ns": 14294833,
+        "db_bytes": 389120,
+        "queries": 3080,
+        "bind_ns": 153597454,
+        "batch": {
+          "median_ns": 4005563.0,
+          "p95_ns": 6072417,
+          "total_ns": 12317601102,
+          "reads": 119300,
+          "payload_bytes": 575164663
+        },
+        "radius": {
+          "median_ns": 1983395.5,
+          "p95_ns": 2333084,
+          "total_ns": 6105490628,
+          "reads": 8416,
+          "payload_bytes": 40572414
+        },
+        "project": {
+          "median_ns": 1994375.0,
+          "p95_ns": 2319083,
+          "total_ns": 6110502574,
+          "reads": 8181,
+          "payload_bytes": 39439857
+        },
+        "resident": {
+          "median_ns": 1625271.0,
+          "p95_ns": 1686125,
+          "total_ns": 5028118772,
+          "reads": 0,
+          "payload_bytes": 0
+        }
+      },
+      {
+        "build_ns": 14654291,
+        "db_bytes": 389120,
+        "queries": 3080,
+        "bind_ns": 153025456,
+        "batch": {
+          "median_ns": 4006229.5,
+          "p95_ns": 6033875,
+          "total_ns": 12301427142,
+          "reads": 119300,
+          "payload_bytes": 575144298
+        },
+        "radius": {
+          "median_ns": 1983354.5,
+          "p95_ns": 2333333,
+          "total_ns": 6093417607,
+          "reads": 8389,
+          "payload_bytes": 40436769
+        },
+        "project": {
+          "median_ns": 1992000.0,
+          "p95_ns": 2327375,
+          "total_ns": 6111417808,
+          "reads": 8145,
+          "payload_bytes": 39260619
+        },
+        "resident": {
+          "median_ns": 1632083.0,
+          "p95_ns": 1687667,
+          "total_ns": 5046603553,
+          "reads": 0,
+          "payload_bytes": 0
+        }
+      }
+    ],
+    "pooled": {
+      "queries": 9240,
+      "bind_ns": 457330248,
+      "batch": {
+        "median_ns": 3999270.5,
+        "p95_ns": 6005167,
+        "total_ns": 36837842099,
+        "reads": 357900,
+        "payload_bytes": 1725326904
+      },
+      "radius": {
+        "median_ns": 1971521.0,
+        "p95_ns": 2315959,
+        "total_ns": 18187374455,
+        "reads": 24882,
+        "payload_bytes": 119933014
+      },
+      "project": {
+        "median_ns": 1981354.5,
+        "p95_ns": 2306542,
+        "total_ns": 18233301688,
+        "reads": 24193,
+        "payload_bytes": 116612576
+      },
+      "resident": {
+        "median_ns": 1625458.5,
+        "p95_ns": 1683792,
+        "total_ns": 15074451759,
+        "reads": 0,
+        "payload_bytes": 0
+      }
+    }
+  },
+  "linux": {
+    "trials": [
+      {
+        "build_ns": 42640338,
+        "db_bytes": 389120,
+        "queries": 3080,
+        "bind_ns": 537040717,
+        "batch": {
+          "median_ns": 10289234.0,
+          "p95_ns": 15373849,
+          "total_ns": 31540731436,
+          "reads": 119300,
+          "payload_bytes": 575017943
+        },
+        "radius": {
+          "median_ns": 5075313.5,
+          "p95_ns": 6053451,
+          "total_ns": 15701435993,
+          "reads": 8077,
+          "payload_bytes": 38923831
+        },
+        "project": {
+          "median_ns": 5139438.0,
+          "p95_ns": 6091785,
+          "total_ns": 15895882442,
+          "reads": 7867,
+          "payload_bytes": 37912100
+        },
+        "resident": {
+          "median_ns": 4179045.0,
+          "p95_ns": 4308257,
+          "total_ns": 12909216719,
+          "reads": 0,
+          "payload_bytes": 0
+        }
+      },
+      {
+        "build_ns": 39855611,
+        "db_bytes": 389120,
+        "queries": 3080,
+        "bind_ns": 546675545,
+        "batch": {
+          "median_ns": 10405675.5,
+          "p95_ns": 15501079,
+          "total_ns": 31675723416,
+          "reads": 119300,
+          "payload_bytes": 575164663
+        },
+        "radius": {
+          "median_ns": 5249151.0,
+          "p95_ns": 6507217,
+          "total_ns": 16277615419,
+          "reads": 8416,
+          "payload_bytes": 40572414
+        },
+        "project": {
+          "median_ns": 5303176.0,
+          "p95_ns": 6355124,
+          "total_ns": 16298104152,
+          "reads": 8181,
+          "payload_bytes": 39439857
+        },
+        "resident": {
+          "median_ns": 4198201.5,
+          "p95_ns": 4337802,
+          "total_ns": 12963981335,
+          "reads": 0,
+          "payload_bytes": 0
+        }
+      },
+      {
+        "build_ns": 39795178,
+        "db_bytes": 389120,
+        "queries": 3080,
+        "bind_ns": 545868690,
+        "batch": {
+          "median_ns": 10327765.5,
+          "p95_ns": 15412234,
+          "total_ns": 31606149421,
+          "reads": 119300,
+          "payload_bytes": 575144298
+        },
+        "radius": {
+          "median_ns": 5213965.5,
+          "p95_ns": 6451242,
+          "total_ns": 16159458252,
+          "reads": 8389,
+          "payload_bytes": 40436769
+        },
+        "project": {
+          "median_ns": 5246230.5,
+          "p95_ns": 6277799,
+          "total_ns": 16159466769,
+          "reads": 8145,
+          "payload_bytes": 39260619
+        },
+        "resident": {
+          "median_ns": 4268261.0,
+          "p95_ns": 4452103,
+          "total_ns": 13200876255,
+          "reads": 0,
+          "payload_bytes": 0
+        }
+      }
+    ],
+    "pooled": {
+      "queries": 9240,
+      "bind_ns": 1629584952,
+      "batch": {
+        "median_ns": 10340998.0,
+        "p95_ns": 15443181,
+        "total_ns": 94822604273,
+        "reads": 357900,
+        "payload_bytes": 1725326904
+      },
+      "radius": {
+        "median_ns": 5181218.5,
+        "p95_ns": 6366415,
+        "total_ns": 48138509664,
+        "reads": 24882,
+        "payload_bytes": 119933014
+      },
+      "project": {
+        "median_ns": 5229314.0,
+        "p95_ns": 6256952,
+        "total_ns": 48353453363,
+        "reads": 24193,
+        "payload_bytes": 116612576
+      },
+      "resident": {
+        "median_ns": 4211325.5,
+        "p95_ns": 4393334,
+        "total_ns": 39074074309,
+        "reads": 0,
+        "payload_bytes": 0
+      }
+    }
+  }
+}

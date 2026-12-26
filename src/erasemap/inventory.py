@@ -23,7 +23,9 @@ def check(root: Path, config: Path):
             file = Path(s.location)
             if not file.is_relative_to(root):
                 raise ValueError("All configured SQLite files must be inside the selected folder")
-            expected.setdefault(file, {}).setdefault(s.table, set()).add(s.column)
+            expected.setdefault(file, {}).setdefault(s.table, set()).update(
+                (s.column, *s.preview_columns)
+            )
     if not expected:
         raise ValueError("Configure at least one SQLite table")
     issues = []

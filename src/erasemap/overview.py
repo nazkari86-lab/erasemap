@@ -63,6 +63,8 @@ def overview(stores, panel, subject, revision, archive=None):
             row["reason"] = reason
         if kind == "model" and "model_output_changes" in obs:
             row["changed"] = obs["model_output_changes"]["changed_count"]
+        if kind == "qdrant" and "content_comparison" in obs:
+            row["changed"] = obs["content_comparison"]["changed_count"]
         row["complete"] = row["assessment"] in (
             "RETURN_DETECTED",
             "RETURN_NOT_DETECTED",

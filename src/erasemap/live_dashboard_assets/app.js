@@ -147,9 +147,11 @@ function storage(d){
 function comparison(d){
  const label=x=>({PRESENT:'Обнаружено',NOT_DETECTED:'Не обнаружено',UNVERIFIED:'Нет данных'})[x.status]||x.status;
  const changed=d.model_output_changes?.changed_count||0;
+ const points=d.content_comparison;
  const bad=!!d.assessment?.reason||('live_stable' in d && d.live_stable!==true)||d.comparison_complete===false||d.comparison_issue||[d.live,d.restored].some(x=>x.status==='UNVERIFIED');
  return heading(!bad&&!changed&&!d.returned&&d.live.status==='NOT_DETECTED',d.kind==='model'?'Ответы модели на заданные примеры':'Точки Qdrant')+'<p>'+esc(d.subject)+' · '+(bad?'Сравнение ограничено. '+esc(limitation(d.assessment?.reason)||'Проверьте доступность источников.'):d.returned?'В копии найдено то, чего нет в рабочей версии.' :d.assessment?.status==='CONTENT_CHANGED'?'Изменилось содержимое точек.':'Сравнение завершено.')+'</p>'+
- (changed?'<p>Изменилось ответов на целевые примеры — '+esc(changed)+'. Одно расхождение само по себе не доказывает возврата данных.</p>':'')+
+ (points?'<p>Сравнили общих точек — '+esc(points.checked_count)+'. Из них изменились — '+esc(points.changed_count)+'.</p>':'')+
+ (changed?'<p>Изменилось ответов на целевые примеры — '+esc(changed)+'. Различие ответов само по себе не доказывает возврата данных.</p>':'')+
  table(['Версия','Результат',d.kind==='model'?'Версия модели':'Точек','Причина'],[d.live,d.restored].map((x,i)=>[i?'Копия':'Рабочая',label(x),x.count??x.version,x.reason]))+(d.kind==='model'&&d.live.probes?table(['Проверка','Рабочая модель','Копия'],d.live.probes.map((row,i)=>[row.name,row.prediction,d.restored.probes?.[i]?.prediction])):'')+(d.kind==='qdrant'?'<p>Точек только в копии — '+esc(d.returned_count)+'.</p>':'')+'<p>Проверены только указанные ID или ответы. Это не доказывает полного удаления.</p>';
 }
 async function action(k,data){

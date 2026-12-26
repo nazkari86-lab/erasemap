@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 
+from erasemap import bounded
 from erasemap.cpu_profile import differences, host
 from erasemap.divert import command as divert
 from erasemap.live_stores import _load_unique
@@ -15,7 +16,8 @@ from erasemap.robust import balls, protected
 
 
 def serve(args):
-    print(json.dumps(resolve(json.load(sys.stdin, object_pairs_hook=_load_unique))))
+    resolver = bounded.resolve if args.bounded else resolve
+    print(json.dumps(resolver(json.load(sys.stdin, object_pairs_hook=_load_unique))))
     return 0
 
 
@@ -78,9 +80,13 @@ def main(argv=None):
     )
     variant.add_argument("--stars", action="store_true", help="Exact pivot DP, all k=1 problems")
     route.set_defaults(handler=divert)
-    commands.add_parser(
+    reader = commands.add_parser(
         "serve", help="Serve new queries against a mixed catalogue using clean replacements"
-    ).set_defaults(handler=serve)
+    )
+    reader.add_argument(
+        "--bounded", action="store_true", help="Read only competitive clean vectors"
+    )
+    reader.set_defaults(handler=serve)
     cover = commands.add_parser(
         "regions", help="Plan for balls of exact dot-product queries (JSON)"
     )

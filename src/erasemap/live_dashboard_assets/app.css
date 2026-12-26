@@ -74,3 +74,20 @@ small{color:var(--muted)}.row{justify-content:space-between}article details{marg
  #out .comparison td:before{content:attr(data-label);display:block;font-size:13px;font-weight:600;color:#44625f}
  #out .comparison td:first-child:before,#out .comparison td:last-child:before{display:inline;margin-right:10px}
 }
+
+.readStats{display:grid;grid-template-columns:repeat(3,1fr);margin:22px 0;gap:1.1rem;border-block:1px solid var(--line);padding:18px 0}
+.readStats dt{font-weight:600;font-size:15px}
+.readStats dd{margin:6px 0 0;color:var(--teal);font-weight:650;font-size:36px;font-variant-numeric:tabular-nums;line-height:1.2}
+.readStats dd span{font-size:17px;font-weight:500;color:var(--muted)}
+.readStats div:first-child dd{color:var(--ink)}
+@media screen and (max-width:900px){
+ .readStats{display:block;padding:8px 0}
+ .readStats div{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:6px 0}
+ .readStats dd{margin:0;font-size:24px}
+ .readStats dd span{font-size:15px}
+ #out .comparison .scroll tr td:first-child{position:static;max-width:none;background:none}
+}
+@media screen and (max-width:480px){
+ .readStats div{display:block}
+ .readStats dd{margin-top:1px}
+}

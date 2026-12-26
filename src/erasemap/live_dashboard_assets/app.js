@@ -137,11 +137,14 @@ async function action(k,data){
  if(k==='unseen'){
  clear();data.owner=$('#search select').value;
  const d=await request(k,data),n=d.stages.length;
- show(d,heading(!d.errors,d.errors?'Есть расхождения':'Порядок совпал на всех этапах записи')+
- '<p>Сеанс '+d.owner+' · '+d.changes+' замен. Готовая пятёрка по порядку <b>'+d.target.join(' · ')+'</b>.</p>'+
- '<p>Отличия от готовой выдачи при прямом чтении — '+d.raw_errors+' из '+n+', с подстановкой новых векторов — '+d.errors+' из '+n+'.</p>'+
- '<div class="comparison">'+table(['Записано','Напрямую','С подстановкой','Совпадает с целью'],d.stages.map(s=>[s.at,s.raw.join(' · '),s.served.join(' · '),s.served.join()===d.target.join()?'Да':'Нет']))+'</div>'+
- '<small>Точная проверка в памяти. Заменяемые позиции берутся из новой версии сразу. В остальных ищем по скалярному произведению. При равенстве первым идёт меньший номер.</small>');
+ const metric=(name,value,total)=>'<div><dt>'+name+'</dt><dd>'+value+' <span>из '+total+'</span></dd></div>';
+ const rows=d.stages.map(s=>[s.at,s.raw.join(' · '),s.served.join(' · '),s.fetched.length+' из '+s.pending]);
+ show(d,heading(!d.errors,d.errors?'Есть расхождения':'Пятёрка совпала с итоговой на каждом шаге')+
+ '<p>Сеанс '+d.owner+' · '+d.changes+' замен. Сравниваем первые пять позиций и их порядок с полностью обновлённым каталогом.</p>'+
+ '<dl class="readStats">'+metric('Ошибок при прямом чтении',d.raw_errors,n)+metric('Ошибок с EraSeMap',d.errors,n)+metric('Новых векторов прочитано',d.fetched,d.pending)+'</dl>'+
+ '<p>Сначала считаем оценки всех '+d.catalog_size+' позиций в текущем каталоге. Новый вектор читаем только тогда, когда он ещё может повлиять на ответ.</p>'+
+ '<div class="comparison">'+table(['Записано','Напрямую','Через EraSeMap','Чтений из оставшихся'],rows)+'</div>'+
+ '<small>В последнем столбце показано, сколько новых векторов понадобилось на каждом шаге. Повторные чтения считаются отдельно. Время работы здесь не измеряется.</small>');
  const labels=[...out.querySelectorAll('.comparison th')];
  out.querySelectorAll('.comparison tbody tr').forEach((tr,i)=>{
  [...tr.cells].forEach((td,j)=>td.dataset.label=labels[j].textContent);

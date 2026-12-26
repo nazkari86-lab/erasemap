@@ -1,0 +1,53 @@
+{
+  "mac": {
+    "trials": {
+      "queries": 9240,
+      "raw": 317,
+      "ties": 0,
+      "full": 711480,
+      "pending": 357900,
+      "radius": 24882,
+      "selected": 24193,
+      "median": 3.0,
+      "p95": 5,
+      "maximum": 9,
+      "none": 1448
+    },
+    "legacy": {
+      "queries": 4620,
+      "raw": 140,
+      "ties": 0,
+      "full": 355740,
+      "pending": 179550,
+      "radius": 12646,
+      "selected": 12322,
+      "median": 3.0,
+      "p95": 5,
+      "maximum": 7,
+      "none": 810
+    }
+  },
+  "linux": {
+    "trials": {
+      "queries": 9240,
+      "raw": 317,
+      "ties": 0,
+      "full": 711480,
+      "pending": 357900,
+      "radius": 24882,
+      "selected": 24193,
+      "median": 3.0,
+      "p95": 5,
+      "maximum": 9,
+      "none": 1448
+    }
+  },
+  "digests": {
+    "linux-job.json": "3fa3f5ebcbf2f56889f080aadcb0f2fa85018e746e08fba7689adde18878f9de",
+    "linux.json": "81668db3c8ad4346686b3c8f149a6384d2ff6b0ab0a865b5c780724e868c4661",
+    "mac.json": "507db560708489d53026b98d78946125694bdeb671460ecf5ab26508d44f8304",
+    "protocol.txt": "d22c6c0f6b7ba4e02bc12bd508312cad947ad4f69a42428ba45e6f6b8cd16788",
+    "pulse.json": "902f7cf5cc97fa62e643b6cac4b93661cb2e6ca93aaac7b297e01fc28b0377db",
+    "sqlite.json": "bf91a6975b2de04fc6af21f0fa94e52b7529196d1b71b88e66df601592fc4e49"
+  }
+}

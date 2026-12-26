@@ -3,6 +3,7 @@
 import re
 
 from erasemap.basket import bank, init, load, train
+from erasemap.bounded import Manifest
 from erasemap.catalog import catalogue, quant, scores, top
 from erasemap.overlay import Overlay
 from erasemap.publication import schedule
@@ -76,14 +77,28 @@ def new_query(owner, vector):
     q = tuple(map(int, coords))
     if max(map(abs, q)) > 32767:
         raise ValueError("Coordinate out of range")
-    target = top(scores(clean, q))
+    manifest = Manifest.freeze(old, clean)
+    goal = scores(clean, q)
+    target = top(goal)
+    truth = [(-goal[j], j) for j in target]
     state = list(old)
     stages = []
     done = 0
     while True:
         ranked, width = view.bind(state).query(q)
+        snapshot = manifest.bind(state)
+        selected, reads = snapshot.query(q, clean.__getitem__)
+        if selected != truth or ranked != truth:
+            raise ValueError("Unexpected retrieval mismatch")
         stages.append(
-            dict(at=done, raw=top(scores(state, q)), served=[j for _, j in ranked], prefix=width)
+            dict(
+                at=done,
+                raw=top(scores(state, q)),
+                served=[j for _, j in selected],
+                prefix=width,
+                pending=len(snapshot.pending),
+                fetched=reads,
+            )
         )
         batch = view.patches[done : done + 32]
         if not batch:
@@ -95,6 +110,9 @@ def new_query(owner, vector):
         owner=owner,
         query=q,
         changes=done,
+        catalog_size=len(old),
+        pending=sum(s["pending"] for s in stages),
+        fetched=sum(len(s["fetched"]) for s in stages),
         target=target,
         stages=stages,
         raw_errors=sum(s["raw"] != target for s in stages),

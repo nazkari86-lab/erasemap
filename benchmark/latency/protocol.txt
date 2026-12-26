@@ -1,0 +1,10 @@
+Replay the published 3 x 3080 BANKING77 cases on one Mac and one Linux runner.
+This is a follow-up measurement on already studied samples. No external validation.
+Primary: median per-query wall time including exact scoring, reading and verifying
+target vectors. Report p95, full total, all three runs, and serialized vector bytes.
+Use warm SQLite in a read transaction. One warmup per mode and prefix. Rotate
+mode order per request. Keep all measured requests, including slow ones.
+One batched SELECT for pending vectors, versus point queries with radius or projection,
+and a locally resident clean catalogue. Every method must reproduce exact ordered
+top five and scores. Count binding and creation separately. No network or model
+inference included. Resident memory and SQLite page bytes are not measured.

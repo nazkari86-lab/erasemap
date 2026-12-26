@@ -70,6 +70,7 @@ class _Change:
     clean: bytes
     distance: int
     target_norm: int
+    old_norm: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +91,9 @@ class Manifest:
             if u == v:
                 fixed.append((j, _pin(u)))
             else:
-                changes.append(_Change(j, _pin(u), _pin(v), _distance2(u, v), _dot(v, v)))
+                changes.append(
+                    _Change(j, _pin(u), _pin(v), _distance2(u, v), _dot(v, v), _dot(u, u))
+                )
         return cls(len(a[0]), tuple(changes), tuple(fixed))
 
     def bind(self, current):
@@ -130,9 +133,7 @@ class Snapshot:
             j = patch.index
             s = scores[j]
             if project:
-                limits[j] = interval(
-                    _dot(self.rows[j], self.rows[j]), patch.target_norm, patch.distance, s, q2
-                )
+                limits[j] = interval(patch.old_norm, patch.target_norm, patch.distance, s, q2)
             else:
                 radius = isqrt(patch.distance * q2)
                 limits[j] = (s - radius, s + radius)

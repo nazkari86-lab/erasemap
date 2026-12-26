@@ -133,3 +133,28 @@ jobs:
             sleep 5
           done
           exit 1
+  services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: src:.
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Set up disposable PostgreSQL and Redis
+        run: |
+          if ! command -v redis-server || ! test -x "$(pg_config --bindir)/initdb"; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends postgresql redis-server
+          fi
+          echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
+          python -m pip install 'psycopg[binary]>=3.2,<4' 'redis>=5,<9'
+      - run: python -m experiments.service_recovery | tee recovery.json
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: service-recovery
+          path: recovery.json
+          if-no-files-found: error

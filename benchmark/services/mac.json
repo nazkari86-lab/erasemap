@@ -1,0 +1,43 @@
+{
+  "postgres_version": 150018,
+  "redis_version": "8.8.0",
+  "psycopg": "3.3.11",
+  "redis_py": "8.2.1",
+  "stages": [
+    "before",
+    "deleted",
+    "isolated_restore",
+    "deleted_again",
+    "live_recheck"
+  ],
+  "columns": [
+    "postgres_rows",
+    "redis_keys"
+  ],
+  "counts": [
+    [
+      347,
+      1
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      347,
+      1
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "preserved_rows": 6622,
+  "preserved_redis_list_items": 341,
+  "stale_plan_rejected": true,
+  "temporary_directory_removed": true
+}

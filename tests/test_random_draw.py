@@ -34,3 +34,12 @@ def test_rollback_is_before_first_exposure():
     assert rollback(batches, {627}) == (627, 600)
     with pytest.raises(ValueError):
         rollback(batches, {0, 800})
+
+
+def test_conditional_draw_requires_full_first_block():
+    labels = [i % 77 for i in range(10003)]
+    with pytest.raises(ValueError):
+        choose(labels, "09" * 32, 13, "early")
+    first = range(1970, 10003)
+    drawn = choose(labels, "09" * 32, 13, "early", prefix=first)
+    assert len(drawn) == 1 and drawn[0] in first

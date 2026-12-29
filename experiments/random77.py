@@ -28,7 +28,7 @@ from experiments.bank77 import (
     sha,
     signature,
 )
-from experiments.random_draw import MODES, ROUND, SEEDS, choose, rollback
+from experiments.random_draw import EARLY_ROUND, MODES, ROUND, SEEDS, choose, rollback
 from experiments.run_bert_base import digest, hash_state, model_hash
 from scripts.large_inputs import ROOT, load_model, verify
 from scripts.verify_pulse import authenticate
@@ -37,7 +37,12 @@ D = ROOT / "benchmark/random77"
 
 
 def run(seed, mode, arm, folder):
-    randomness = authenticate(json.loads((D / "pulse.json").read_bytes()), ROUND)
+    draw, pulse, protocol = (
+        (EARLY_ROUND, "early.json", "early.md")
+        if mode == "early"
+        else (ROUND, "pulse.json", "protocol.md")
+    )
+    randomness = authenticate(json.loads((D / pulse).read_bytes()), draw)
     pins = verify({"bank", "bert"})
     names, train, test = get_original(folder, False) if arm == "refit" else from_parquet()
     check(len(train) == 10003 and len(test) == 3080 and len(names) == N, "Data size")
@@ -65,7 +70,7 @@ def run(seed, mode, arm, folder):
     norm = overlap([" ".join(t.casefold().split()) for t, _ in rows])
     token = overlap(list(map(tuple, ids)))
     a, b, _ = layout(train, seed)
-    forget = choose([y for _, y in train], randomness, seed, mode)
+    forget = choose([y for _, y in train], randomness, seed, mode, prefix=a)
     drop = set(forget)
 
     prefix = batches(a, lengths, seed)
@@ -99,7 +104,7 @@ def run(seed, mode, arm, folder):
         ),
         common=dict(
             pins=pins,
-            round=ROUND,
+            round=draw,
             randomness=randomness,
             first=first,
             cut=cut,
@@ -109,7 +114,7 @@ def run(seed, mode, arm, folder):
             draw_code=sha((ROOT / "experiments/random_draw.py").read_bytes()),
             original_trainer=sha((ROOT / "experiments/bank77.py").read_bytes()),
             code=sha(Path(__file__).read_bytes()),
-            protocol=sha((D / "protocol.md").read_bytes()),
+            protocol=sha((D / protocol).read_bytes()),
             original=PINS,
             corpus=signature(rows),
             names=names,

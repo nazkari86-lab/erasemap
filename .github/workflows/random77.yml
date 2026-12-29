@@ -1,6 +1,12 @@
 name: BANKING77 random deletions and fresh refits
 on:
   workflow_dispatch:
+    inputs:
+      series:
+        type: choice
+        options: [main, early]
+        default: main
+        required: true
 permissions:
   contents: read
 jobs:
@@ -11,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         seed: [13, 37, 71]
-        mode: [topics, single]
+        mode: ${{ fromJSON(inputs.series == 'early' && '["early"]' || '["topics","single"]') }}
     env:
       PYTHONPATH: src:.
       HF_HUB_OFFLINE: '1'

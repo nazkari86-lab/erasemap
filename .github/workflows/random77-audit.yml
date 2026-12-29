@@ -2,7 +2,7 @@ name: Verify archived BANKING77 jobs
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["BANKING77 random deletions and fresh refits"]
+    workflows: ["BANKING77 controlled technical repeats"]
     types: [completed]
     branches: [main]
 permissions:
@@ -10,7 +10,7 @@ permissions:
   actions: read
 jobs:
   verify:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.id == 52566633464 || github.event.workflow_run.id == 52567471781
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.id == 52594288235
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -19,39 +19,31 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Check that both pinned jobs have finished
-        id: ready
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for run in 52566633464 52567471781; do
-            state=$(gh api repos/nazkari86-lab/erasemap/actions/runs/$run --jq .status)
-            if [[ "$state" != completed ]]; then
-              echo "Waiting for $run. Its completion will trigger a new audit."
-              exit 0
-            fi
-          done
-          echo 'both=yes' >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v6
-        if: steps.ready.outputs.both == 'yes'
         with:
           python-version: '3.12'
-      - name: Fetch, verify and unpack the two original runs
-        if: steps.ready.outputs.both == 'yes'
+      - name: Check the original files including four mismatches
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python -IS scripts/collect_random77.py retrieved
-      - name: Reconstruct both draws, planned batches, timings and changes
-        if: steps.ready.outputs.both == 'yes'
         run: |
           python -m pip install py-ecc==8.0.0
-          python -m scripts.audit_random77 --signatures --folder retrieved --write
-          if test -f benchmark/random77/summary.json; then
-            cmp benchmark/random77/summary.json retrieved/summary.json
+          python -IS scripts/collect_random77.py retrieved
+          python -m scripts.audit_random77 --signatures --verify-archive --folder retrieved --write
+          cmp benchmark/random77/summary.json retrieved/summary.json
+      - name: Re-evaluate the same deletions in the separate one-thread experiment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -IS scripts/collect_random77.py --repeat technical
+          python -m scripts.audit_random77 --signatures --repeat --folder technical --write
+          if test -f benchmark/random77/repeat.json; then
+            cmp benchmark/random77/repeat.json technical/repeat.json
           fi
       - uses: actions/upload-artifact@v7.0.2
-        if: always() && steps.ready.outputs.both == 'yes'
+        if: always()
         with:
           name: checked-bert-reports
-          path: retrieved/
+          path: |
+            retrieved/
+            technical/
           if-no-files-found: error

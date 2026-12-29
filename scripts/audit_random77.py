@@ -9,6 +9,7 @@ from pathlib import Path
 from erasemap.replay_audit import compare
 from experiments.rollback_budget import schedule
 from scripts.audit_bank77 import REPORTS, ROOT, canonical, metrics, require, sha, unique
+from scripts.collect_random77 import HEAD, REPEAT
 
 D = ROOT / "benchmark/random77"
 MAIN = (
@@ -122,13 +123,15 @@ def diff(a, b):
     return sum(x != y for x, y in zip(a["pred"], b["pred"], strict=True))
 
 
-def provenance(folder, mode):
+def provenance(folder, mode, repeat=False):
     src = read(folder / "source.json")
     run, head = (
         (52567471781, "45fb24eaaa803d1c091b556895fd33446da931d2")
         if mode == "early"
         else (52566633464, "6edf522681d9b9241e5a7e1c5a134fc6b79eecd7")
     )
+    if repeat:
+        run, head = REPEAT, HEAD
     require((src["run"], src["sha"]) == (run, head), "Wrong run or revision")
     require(
         type(src["id"]) is int and src["id"] > 0 and re.fullmatch("[0-9a-f]{64}", src["digest"]),
@@ -139,12 +142,29 @@ def provenance(folder, mode):
     return src
 
 
-def score(folder, seed, mode):
-    src = provenance(folder, mode)
+def score(folder, seed, mode, repeat=False):
+    src = provenance(folder, mode, repeat)
     expected, full, cleaned = design(seed, mode)
     cut = expected["cut"]
     reports = [read(folder / f"{arm}.json") for arm in ("repair", "refit")]
     a, b = reports
+    if repeat:
+        expected.update(code=EARLY[0], draw_code=EARLY[1])
+        technical = a["technical"]
+        require(
+            technical == b["technical"]
+            and technical["trainer"]
+            == sha((ROOT / "experiments/repeat77.py").read_bytes())
+            == "ff7cf09809c19155e19fd0f5152bcdbce04d62d842a233b828e8d26621d14ce9"
+            and technical["protocol"]
+            == sha((D / "repeat.md").read_bytes())
+            == "b16f29651ffb2f14ae9a524a03ba02c5c5aae040fe2fcc0ef077fcfff719b0b1"
+            and technical["threads"] == technical["interop"] == 1
+            and technical["cpu"],
+            "Wrong repeat controls",
+        )
+    else:
+        require(all("technical" not in rep for rep in reports), "Not a primary trial")
     for r, arm in zip(reports, ("repair", "refit"), strict=True):
         require((r["mode"], r["seed"], r["arm"]) == (mode, seed, arm), "Mismatched run")
         c = r["common"]
@@ -153,6 +173,14 @@ def score(folder, seed, mode):
         if arm == "repair":
             phases["old_cost"] = full[cut:]
         for field, rows in phases.items():
+            secs = r[field]["seconds"]
+            require(
+                type(secs) in (float, int)
+                and math.isfinite(secs)
+                and secs >= 0
+                and (not rows or secs > 0),
+                "Invalid time",
+            )
             require(
                 r[field]["exposures"] == sum(map(len, rows))
                 and r[field]["steps"] == sum(map(bool, rows)),
@@ -217,11 +245,12 @@ def score(folder, seed, mode):
     )
 
 
-def audit(root):
+def audit(root, repeat=False):
+    prefix = "repeat" if repeat else "random"
     report = []
     for mode in MODES:
         for seed in SEEDS:
-            result = score(root / f"random-{mode}-{seed}", seed, mode)
+            result = score(root / f"{prefix}-{mode}-{seed}", seed, mode, repeat)
             print(
                 mode,
                 seed,
@@ -242,8 +271,17 @@ if __name__ == "__main__":
     cli.add_argument("--signatures", action="store_true")
     cli.add_argument("--write", action="store_true")
     cli.add_argument("--draws-only", action="store_true")
+    cli.add_argument("--repeat", action="store_true")
+    cli.add_argument(
+        "--verify-archive",
+        action="store_true",
+        help="Verify the exact primary archive, including the four recorded failures.",
+    )
     cli.add_argument("--folder", type=Path, default=D)
+
     args = cli.parse_args()
+    if args.verify_archive and (args.repeat or args.draws_only):
+        cli.error("The archive-only mode requires all nine primary pairs.")
     if args.signatures:
         for extra in (False, True):
             pulse(extra, True)
@@ -253,15 +291,22 @@ if __name__ == "__main__":
                 c, _, _ = design(s, name)
                 print(name, s, c["excluded"][:2], c["in_prefix"], c["first"], c["cut"], c["empty"])
     else:
-        results = audit(args.folder)
-        summary = args.folder / "summary.json"
+        results = audit(args.folder, args.repeat)
+        summary = args.folder / ("repeat.json" if args.repeat else "summary.json")
         if args.write:
             with summary.open("x") as dest:
                 json.dump(results, dest, allow_nan=False, separators=(",", ":"))
                 dest.write("\n")
         else:
             require(canonical(results) == canonical(read(summary)), "Summary mismatch")
-        require(
-            all(r["comparison"]["status"] == "MATCH" for r in results),
-            "Training mismatch, see report",
-        )
+        failed = [(r["mode"], r["seed"]) for r in results if r["comparison"]["status"] != "MATCH"]
+        print(f"State matches: {len(results) - len(failed)}/{len(results)}. Unconfirmed: {failed}")
+        if args.verify_archive:
+            require(
+                sha(summary.read_bytes())
+                == "d55e4f24434647da8ee51ceff1cc55c03b7e444e36f1e682f4b270c82f990883",
+                "Primary evidence changed",
+            )
+            print("Archive integrity verified. This does not confirm the four mismatches.")
+        elif failed:
+            raise SystemExit(3)

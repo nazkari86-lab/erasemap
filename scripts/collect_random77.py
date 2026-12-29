@@ -15,6 +15,11 @@ RUNS = {
 }
 
 
+REPEAT = 52594288235
+HEAD = "27fbd9c821b26f10d1ee22f9e353dcdddc888bea"
+RUNS[REPEAT] = (HEAD, ("single", "topics", "early"))
+
+
 def api(path):
     return subprocess.check_output(["gh", "api", f"repos/{PROJECT}/actions/{path}"], timeout=90)
 
@@ -51,9 +56,12 @@ def decode(item, run, zipped):
     return files
 
 
-def collect(out):
+def collect(out, repeat=False):
+    prefix = "repeat" if repeat else "random"
     manifests = {}
     for run, (revision, modes) in RUNS.items():
+        if (run == REPEAT) != repeat:
+            continue
         source = json.loads(api(f"runs/{run}"))
         check(
             source["head_sha"] == revision and source["run_attempt"] == 1,
@@ -61,7 +69,7 @@ def collect(out):
         )
         check(source["status"] == "completed", "Training not finished")
         items = json.loads(api(f"runs/{run}/artifacts"))["artifacts"]
-        expected = {f"random-{m}-{seed}" for m in modes for seed in (13, 37, 71)}
+        expected = {f"{prefix}-{m}-{seed}" for m in modes for seed in (13, 37, 71)}
         check(
             len(items) == len(expected) and {a["name"] for a in items} == expected,
             "Incomplete trial",
@@ -81,4 +89,6 @@ def collect(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    collect(parser.parse_args().output)
+    parser.add_argument("--repeat", action="store_true")
+    args = parser.parse_args()
+    collect(args.output, args.repeat)

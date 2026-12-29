@@ -63,3 +63,35 @@ def test_cli_including_endpoint_change_and_tie(monkeypatch, capsys):
     assert main(["serve"]) == 0
     result = json.loads(capsys.readouterr().out)
     assert [row["ids"] for row in result["results"]] == [[1, 2], [0, 2], [0, 1]]
+
+
+def test_deleted_and_replaced_prefixes_exhaustively():
+    for distances in product(range(2), repeat=4):
+        order = sorted((d, i) for i, d in enumerate(distances))
+        for modes in product(("keep", "drop", "update"), repeat=4):
+            dropped = [i for i, m in enumerate(modes) if m == "drop"]
+            patched = [(1 - distances[i], i) for i, m in enumerate(modes) if m == "update"]
+            expected = sorted(patched + [(d, i) for d, i in order if modes[i] == "keep"])
+            for k in range(1, len(expected) + 1):
+                limit = min(4, k + len(dropped) + len(patched))
+                for r in range(limit + 1):
+                    found = prefix_merge(order[:r], patched, 4, k, deleted=dropped)
+                    if found is not None or r == limit:
+                        assert found == expected[:k]
+
+
+def test_tombstones_fail_closed():
+    for bad in [[True], [3], [1, 1], [-1], [0, 1], [2], None]:
+        with pytest.raises(ValueError):
+            prefix_merge([(1, 0)], [(1, 2)], 3, 2, deleted=bad)
+
+
+def test_filter_restore_cli(monkeypatch, capsys):
+    data = dict(n=4, k=2, prefix=[[1, 2], [3, 0]], patches=[], deleted=[2])
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(data)))
+    assert main(["filter-restored"]) == 3
+    assert json.loads(capsys.readouterr().out) == {"status": "NEED_MORE"}
+    data["prefix"].append([4, 3])
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(data)))
+    assert main(["filter-restored"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"status": "OK", "results": [[3, 0], [4, 3]]}

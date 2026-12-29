@@ -10,10 +10,28 @@ from erasemap.cpu_profile import differences, host
 from erasemap.divert import command as divert
 from erasemap.live_stores import _load_unique
 from erasemap.live_stores_cli import add_live_stores_command
-from erasemap.overlay import resolve
+from erasemap.overlay import prefix_merge, resolve
 from erasemap.publication import recommend, schedule
 from erasemap.replay_audit import command as replay_audit
 from erasemap.robust import balls, protected
+
+
+def filter_restored(args):
+    data = json.load(sys.stdin, object_pairs_hook=_load_unique)
+    if not isinstance(data, dict) or set(data) != {"prefix", "patches", "deleted", "n", "k"}:
+        raise ValueError("Expected prefix, patches, deleted, n and k")
+    if not all(
+        type(data[name]) is list
+        and all(type(row) is list and len(row) == 2 for row in data[name])
+        for name in ("prefix", "patches")
+    ):
+        raise ValueError("Expected arrays of [distance, id] pairs")
+    result = prefix_merge(**data)
+    if result is None:
+        print(json.dumps(dict(status="NEED_MORE")))
+        return 3
+    print(json.dumps(dict(status="OK", results=result)))
+    return 0
 
 
 def serve(args):
@@ -93,6 +111,9 @@ def main(argv=None):
     )
     variant.add_argument("--stars", action="store_true", help="Exact pivot DP, all k=1 problems")
     route.set_defaults(handler=divert)
+    commands.add_parser(
+        "filter-restored", help="Filter deleted IDs from an exact ordered snapshot prefix"
+    ).set_defaults(handler=filter_restored)
     reader = commands.add_parser(
         "serve", help="Serve new queries against a mixed catalogue using clean replacements"
     )

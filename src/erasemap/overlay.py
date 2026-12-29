@@ -45,15 +45,23 @@ class Overlay:
         return Reader(self, rows)
 
 
-def prefix_merge(prefix, patches, n, k):
+def prefix_merge(prefix, patches, n, k, *, deleted=()):
     """Input is a trusted complete ordered prefix of a SINGLE exact base query.
 
     Keys are (-score, id). Suppress ALL patched keys, even if already physically written.
+    deleted is the complete tombstone set for this generation. No ID can
+    simultaneously be deleted and replaced. A restored copy can still contain it.
     A None result means fetch a longer prefix from the same snapshot, or restart.
     """
     if type(k) is not int or type(n) is not int or not 1 <= k <= n:
         raise ValueError("Invalid size or k")
-    used = set()
+    if not isinstance(deleted, (list, tuple, set, frozenset)) or any(
+        type(i) is not int or not 0 <= i < n for i in deleted
+    ):
+        raise ValueError("Malformed tombstones")
+    used = set(deleted)
+    if len(used) != len(deleted) or n - len(used) < k:
+        raise ValueError("Duplicate deletion or not enough live items")
     for rows in (patches, prefix):
         seen = set()
         for score, j in rows:
@@ -61,14 +69,16 @@ def prefix_merge(prefix, patches, n, k):
                 raise ValueError("Malformed scores or duplicate IDs")
             seen.add(j)
         if rows is patches:
-            used = seen
+            if not used.isdisjoint(seen):
+                raise ValueError("A deleted ID cannot have a replacement")
+            used.update(seen)
     if any(a >= b for a, b in pairwise(prefix)):
         raise ValueError("Expected deterministic ordered prefix")
     known = list(patches) + [entry for entry in prefix if entry[1] not in used]
     if len(known) < k:
         return None
     result = nsmallest(k, known)
-    if len(known) == n or (prefix and result[-1] <= prefix[-1]):
+    if len(known) == n - len(deleted) or (prefix and result[-1] <= prefix[-1]):
         return result
     return None
 

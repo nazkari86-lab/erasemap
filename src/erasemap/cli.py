@@ -17,8 +17,14 @@ from erasemap.robust import balls, protected
 
 
 def serve(args):
-    resolver = bounded.resolve if args.bounded else resolve
-    print(json.dumps(resolver(json.load(sys.stdin, object_pairs_hook=_load_unique))))
+    data = json.load(sys.stdin, object_pairs_hook=_load_unique)
+    if args.require_reference and not args.bounded:
+        raise ValueError("--require-reference requires --bounded")
+    if args.bounded:
+        result = bounded.resolve(data, require_reference=args.require_reference)
+    else:
+        result = resolve(data)
+    print(json.dumps(result))
     return 0
 
 
@@ -94,6 +100,11 @@ def main(argv=None):
         "--bounded", action="store_true", help="Read only competitive clean vectors"
     )
     reader.set_defaults(handler=serve)
+    reader.add_argument(
+        "--require-reference",
+        action="store_true",
+        help="With --bounded, require query_ids and a trusted clean_queries table",
+    )
     cover = commands.add_parser(
         "regions", help="Plan for balls of exact dot-product queries (JSON)"
     )

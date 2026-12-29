@@ -125,6 +125,16 @@ jobs:
         with:
           python-version: '3.14'
       - run: PYTHONPATH=src:. python -S -m experiments.read_store --catalogs
+  query-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.4.6
+      - run: PYTHONPATH=src:. python -m experiments.query_replay
   tournament:
     runs-on: ubuntu-latest
     timeout-minutes: 8

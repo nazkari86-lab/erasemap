@@ -151,15 +151,46 @@ class Snapshot:
         return answer, accessed
 
 
-def resolve(data):
+def checked_queries(queries, ids, reference, dimension):
+    """Bind cached vectors to stable IDs in a trusted target query table.
+
+    The caller must obtain reference and clean catalogue from the same generation.
+    An unregistered ID is not interchangeable with an unchanged query.
+    """
+    vectors = _rows(queries, dim=dimension)
+    if not isinstance(ids, (tuple, list)) or len(ids) != len(vectors):
+        raise ValueError("Supply one query ID per vector")
+    if not isinstance(reference, dict):
+        raise ValueError("Expected a target query table keyed by ID")
+    checked, replaced = [], []
+    for i, (key, cached) in enumerate(zip(ids, vectors, strict=True)):
+        if not isinstance(key, str) or not key.strip() or key not in reference:
+            raise ValueError(f"Missing target for query at index {i}")
+        target = _vector(reference[key], dimension)
+        if cached != target:
+            replaced.append(i)
+        checked.append(target)
+    return tuple(checked), replaced
+
+
+def resolve(data, *, require_reference=False):
     required = {"old", "clean", "current", "queries"}
-    if not isinstance(data, dict) or not required <= data.keys() <= required | {"k"}:
-        raise ValueError("Expected old, clean, current, queries and optional k")
+    optional = {"query_ids", "clean_queries"}
+    if not isinstance(data, dict) or not required <= data.keys() <= required | optional | {"k"}:
+        raise ValueError("Expected old, clean, current, queries and optional k or query references")
     clean = _rows(data["clean"])
     manifest = Manifest.freeze(data["old"], clean)
     snap = manifest.bind(data["current"])
+    metadata = {"query_scope": "AS_SUPPLIED"}
+    if require_reference or optional.intersection(data):
+        queries, replaced = checked_queries(
+            data["queries"], data.get("query_ids"), data.get("clean_queries"), manifest.dimension
+        )
+        metadata = {"query_scope": "TARGET_TABLE", "replaced_query_indices": replaced}
+    else:
+        queries = _rows(data["queries"], dim=manifest.dimension)
     results = []
-    for q in _rows(data["queries"], dim=manifest.dimension):
+    for q in queries:
         order, reads = snap.query(q, clean.__getitem__, data.get("k", 5))
         results.append(
             dict(ids=[j for _, j in order], scores=[-s for s, _ in order], fetched=reads)
@@ -171,4 +202,5 @@ def resolve(data):
         pending=len(snap.pending),
         physical=len(snap.rows),
         results=results,
+        **metadata,
     )

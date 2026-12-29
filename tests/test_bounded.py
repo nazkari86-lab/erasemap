@@ -105,3 +105,57 @@ def test_invalid_capacity(tmp_path, size):
     store = TargetStore.create(tmp_path / "test.sqlite", [[0]], [[1]])
     with pytest.raises(ValueError, match="cache size"), store.open_snapshot([[0]], cache_size=size):
         pass
+
+
+def test_query_reference_changes_winner_and_checks_order(monkeypatch, capsys):
+    # Repeated IDs must be refreshed consistently, even when the catalogue is final.
+    rows = [[3, 0], [0, 2], [0, 2]]
+    data = dict(
+        old=rows,
+        current=rows,
+        clean=rows,
+        queries=[[1, 0], [1, 0], [1, 0]],
+        query_ids=["b", "a", "b"],
+        clean_queries={"a": [1, 0], "b": [0, 1]},
+        k=1,
+    )
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(data)))
+    assert main(["serve", "--bounded", "--require-reference"]) == 0
+    reply = json.loads(capsys.readouterr().out)
+    assert reply["query_scope"] == "TARGET_TABLE"
+    assert reply["replaced_query_indices"] == [0, 2]
+    assert [r["ids"] for r in reply["results"]] == [[1], [0], [1]]
+    assert [r["scores"] for r in reply["results"]] == [[2], [3], [2]]
+    assert not any(r["fetched"] for r in reply["results"])
+
+
+def test_query_refresh_recomputes_bounds_and_scores():
+    from erasemap.bounded import resolve
+
+    data = dict(old=[[1, 0], [0, 1]], current=[[1, 0], [0, 1]], clean=[[2, 0], [0, 3]], k=1)
+    raw = resolve(dict(data, queries=[[1, 0]]))
+    assert raw["query_scope"] == "AS_SUPPLIED"
+    assert raw["results"][0]["ids"] == [0]
+    for vector in [[0, 1], [3, 0], [0, 0]]:
+        result = resolve(dict(data, queries=[[1, 0]], query_ids=["x"], clean_queries={"x": vector}))
+        assert result["results"] == resolve(dict(data, queries=[vector]))["results"]
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {},
+        {"query_ids": ["x"]},
+        {"clean_queries": {"x": [1]}},
+        {"query_ids": ["x"], "clean_queries": {"y": [1]}},
+        {"query_ids": ["x", "y"], "clean_queries": {"x": [1]}},
+        {"query_ids": ["x"], "clean_queries": {"x": [True]}},
+        {"query_ids": ["x"], "clean_queries": {"x": [1, 2]}},
+        {"query_ids": [""], "clean_queries": {"": [1]}},
+    ],
+)
+def test_missing_or_malformed_reference_stops_before_output(fields, monkeypatch, capsys):
+    data = dict(old=[[1]], current=[[1]], clean=[[1]], k=1, queries=[[1]], **fields)
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(data)))
+    assert main(["serve", "--bounded", "--require-reference"]) == 2
+    assert capsys.readouterr().out == ""

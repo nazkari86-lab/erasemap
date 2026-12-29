@@ -103,6 +103,14 @@ jobs:
       - run: python -S scripts/prove_prices.py
       - run: python -m pip install cvc5==1.5.0
       - run: python scripts/prove_prices.py --cvc5
+      - name: Check the signed draw and all 144 pinned placements with both solver models
+        run: |
+          python -m experiments.quotas
+          pin=9930b4475e8029f015b335fa6b3adb90fb3181450fc6b2725360c1a48000e075
+          for solver in z3 cvc5; do
+            python -m scripts.verify_quotas "$solver" --pin "$pin" > "$solver.json"
+            cmp "$solver.json" benchmark/quotas/checked.json
+          done
       - run: python -m experiments.forget_history
       - run: python -m scripts.audit_random77 --signatures --verify-archive
       - run: python -IS scripts/review_random77.py > primary.csv

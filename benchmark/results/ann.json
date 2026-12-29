@@ -1,0 +1,12 @@
+{
+  "queries": 10000,
+  "deleted_returned": 0,
+  "raw_order": 9999,
+  "raw_set": 10000,
+  "incomplete_reference": 0,
+  "ordered_with_ties_resolved": 10000,
+  "distance_inversions": 0,
+  "raw_discrepancies_or_unresolved": [
+    3890
+  ]
+}

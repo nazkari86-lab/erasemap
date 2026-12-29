@@ -1,0 +1,41 @@
+name: Compare against ANN-Benchmarks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/external-search.yml'
+      - 'src/erasemap/overlay.py'
+      - 'experiments/ann_deletion.py'
+      - 'scripts/audit_ann.py'
+      - 'benchmark/ann-predictions.json'
+      - 'benchmark/results/ann.json'
+permissions:
+  contents: read
+jobs:
+  published-neighbors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install h5py==3.16.0 numpy==2.4.6
+      - run: curl --retry 3 -fsSL https://ann-benchmarks.com/fashion-mnist-784-euclidean.hdf5 -o data.h5
+      - name: Freeze all answers without importing the reader
+        run: |
+          PYTHONPATH=src:. python -m experiments.ann_deletion data.h5 answers.json > prediction.json
+          diff -u <(jq -S . benchmark/ann-predictions.json) <(jq -S . prediction.json)
+      - name: Separate reader with the published neighbors
+        run: |
+          python -I scripts/audit_ann.py data.h5 answers.json > report.json
+          cat report.json
+          cmp report.json benchmark/results/ann.json
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: neighbor-audit
+          path: |
+            answers.json
+            prediction.json
+            report.json

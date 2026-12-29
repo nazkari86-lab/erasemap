@@ -17,6 +17,8 @@ jobs:
       - run: python -m pytest -q
       - run: python -m scripts.verify_plan --check
       - run: python -m scripts.exhaustive --check
+      - run: python -m experiments.rollback_budget --check
+      - run: python -IS scripts/review_rollback.py
       - run: python -m build --wheel
   fresh:
     runs-on: ubuntu-latest

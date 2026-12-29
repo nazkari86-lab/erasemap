@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from erasemap import bounded, inventory
+from erasemap import bounded, inventory, rollback
 from erasemap.cpu_profile import differences, host
 from erasemap.divert import command as divert
 from erasemap.live_stores import _load_unique
@@ -14,6 +14,14 @@ from erasemap.overlay import prefix_merge, resolve
 from erasemap.publication import recommend, schedule
 from erasemap.replay_audit import command as replay_audit
 from erasemap.robust import balls, protected
+
+
+def checkpoints(args):
+    data = json.load(sys.stdin, object_pairs_hook=_load_unique)
+    if not isinstance(data, dict) or set(data) != {"histogram", "slots", "failures"}:
+        raise ValueError("Expected histogram, slots and failures")
+    print(json.dumps(rollback.plan(**data)))
+    return 0
 
 
 def filter_restored(args):
@@ -85,6 +93,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="erasemap")
     commands = parser.add_subparsers(required=True)
     add_live_stores_command(commands)
+    commands.add_parser(
+        "checkpoints", help="Place checkpoints with a storage quota for each server"
+    ).set_defaults(handler=checkpoints)
     files = commands.add_parser(
         "inventory", help="Compare a folder of offline SQLite copies with configured tables"
     )

@@ -84,3 +84,40 @@ def test_read_outside_inclusive_interval(invalid):
     with pytest.raises(ValueError):
         bounded.rank((-4, -3), (0, 2), read, k=1)
     assert calls == [1]
+
+
+def test_four_position_integer_intervals():
+    """Paper, p. 19: derive the minimum from all completions, including asymmetric bounds."""
+    intervals = [(a, b) for a in range(-1, 2) for b in range(a, 2)]
+    subsets = [s for n in range(5) for s in combinations(range(4), n)]
+    cases = ties = 0
+    for box in product(intervals, repeat=4):
+        domains = [range(lo, hi + 1) for lo, hi in box]
+        rankings = {
+            row: sorted((-v, j) for j, v in enumerate(row)) for row in product(*domains)
+        }
+        uncertain = {j for j, (lo, hi) in enumerate(box) if lo != hi}
+        for k in range(1, 5):
+            unresolved = set(rankings)
+            for subset in subsets:
+                if not unresolved:
+                    break
+                if not uncertain.issuperset(subset):
+                    continue
+                # All completions are possible even if a smaller subset settled another row.
+                groups = {}
+                for row, order in rankings.items():
+                    key = tuple(row[j] for j in subset)
+                    groups.setdefault(key, set()).add(tuple(order[:k]))
+                for row in list(unresolved):
+                    if len(groups[tuple(row[j] for j in subset)]) != 1:
+                        continue
+                    read, calls = _reader(row, uncertain)
+                    result = bounded._select(box, read, k)
+                    assert result == rankings[row][:k]
+                    assert len(calls) == len(subset)
+                    cases += 1
+                    ties += row.count(-result[-1][0]) > 1
+                    unresolved.remove(row)
+            assert not unresolved
+    assert (cases, ties) == (40000, 28312)

@@ -70,3 +70,38 @@ def test_server_and_disk(tmp_path, monkeypatch, capsys):
         con.close()
         with db.open_snapshot(old) as search, pytest.raises(ValueError, match=why):
             search(q, 1)
+
+
+def test_snapshot_cache_is_local_and_bounded(tmp_path):
+    old = [[0, 0], [0, 0], [0, 0]]
+    clean = [[5, 0], [0, 4], [-3, 0]]
+    store = TargetStore.create(tmp_path / "test.sqlite", old, clean)
+    sql = []
+    with store.open_snapshot(old, cache_size=1, trace=sql.append) as search:
+        first = search([1, 0], 1)
+        assert search([2, 0], 1) == ([(-10, 0)], [])
+        assert search([0, 1], 1) == ([(-4, 1)], [1])
+        assert search([1, 0], 1) == first == ([(-5, 0)], [0])
+        assert [s.split("=")[-1] for s in sql if s.startswith("SELECT")] == ["0", "1", "0"]
+    with pytest.raises(RuntimeError, match="Closed"):
+        search([1, 0], 1)
+    with store.open_snapshot(old) as search:
+        assert search([1, 0], 1) == search([1, 0], 1) == first
+    con = sqlite3.connect(store.path)
+    try:
+        con.execute("UPDATE vectors SET coords='[4,0]' WHERE id=0")
+        con.commit()
+    finally:
+        con.close()
+    with (
+        store.open_snapshot(old, cache_size=1) as search,
+        pytest.raises(ValueError, match="published"),
+    ):
+        search([1, 0], 1)
+
+
+@pytest.mark.parametrize("size", [True, -1, 1.5, None])
+def test_invalid_capacity(tmp_path, size):
+    store = TargetStore.create(tmp_path / "test.sqlite", [[0]], [[1]])
+    with pytest.raises(ValueError, match="cache size"), store.open_snapshot([[0]], cache_size=size):
+        pass

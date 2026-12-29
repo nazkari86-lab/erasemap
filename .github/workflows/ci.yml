@@ -116,6 +116,15 @@ jobs:
       - run: python -S -m experiments.read_store
       - run: python -c "from scripts.check_reads import read; from scripts.verify_pulse import authenticate; authenticate(read('pulse.json'), 6761683)"
       - run: python -c "from scripts.verify77 import load; from scripts.verify_pulse import authenticate; authenticate(load('transition-pulse.json'), 6731677)"
+  catalogs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: PYTHONPATH=src:. python -S -m experiments.read_store --catalogs
   tournament:
     runs-on: ubuntu-latest
     timeout-minutes: 8

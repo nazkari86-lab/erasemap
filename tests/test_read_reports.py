@@ -38,3 +38,12 @@ def test_cannot_skip_digest(monkeypatch):
     monkeypatch.setattr(report, "read", altered)
     with pytest.raises(ValueError, match="Incomplete"):
         report.check()
+
+
+def test_paired_errors_excludes_ambiguous_matches():
+    trials = [
+        {"records": [[1, 19, 1], [2, 1, 0], [3, 20, 0], [4, 2, 0]]},
+        {"records": [[1, 58, 0], [2, 58, 1], [3, 76, 0], [4, 57, 0]]},
+        {"records": [[1, 35, 1], [2, 60, 0], [3, 35, 1], [4, 19, 1]]},
+    ]
+    assert report.paired_errors(trials) == {(1, 0): 1}

@@ -1,6 +1,7 @@
 """Recalculate coverage, schedules and counters without a model or a network connection."""
 
 import json
+from collections import Counter, defaultdict
 from math import ceil
 from statistics import median
 
@@ -78,6 +79,22 @@ def audit(doc, platform, seed):
     return result
 
 
+def paired_errors(trials):
+    """Compare each question once, excluding ambiguous matches across repeated trials."""
+    early, late = defaultdict(list), defaultdict(list)
+    for trial in trials:
+        for i, cut, error, *_ in trial["records"]:
+            if cut <= 19:
+                early[i].append(error)
+            elif cut >= 58:
+                late[i].append(error)
+    return Counter(
+        (early[i][0], late[i][0])
+        for i in early.keys() & late.keys()
+        if len(early[i]) == len(late[i]) == 1
+    )
+
+
 def check():
     pulse = read("pulse.json")
     require(
@@ -97,7 +114,14 @@ def check():
     for file, checksum in pins["digests"].items():
         require(sha((BASE / file).read_bytes()) == checksum, "Changed " + file)
     for platform in ("mac", "linux"):
-        data = audit(read(platform + ".json"), platform, pulse["randomness"])
+        doc = read(platform + ".json")
+        data = audit(doc, platform, pulse["randomness"])
+        pairs = paired_errors(doc["trials"])
+        require(pairs == {(1, 0): 32, (0, 1): 5, (1, 1): 1, (0, 0): 529}, "Paired errors")
+        print(
+            f"{platform} · только в начале / только в конце / дважды / ни разу — "
+            f"{pairs[1, 0]} / {pairs[0, 1]} / {pairs[1, 1]} / {pairs[0, 0]}"
+        )
         require(data == pins[platform], "Changed metrics")
         run = data["trials"]
         print(

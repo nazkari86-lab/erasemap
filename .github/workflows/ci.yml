@@ -99,6 +99,7 @@ jobs:
           cmp actual.json report.json
       - run: python -S -m experiments.history_grid
       - run: python -S -m experiments.history_bound --enumerate --z3
+      - run: python -IS scripts/verify_storage.py
       - run: python -S scripts/prove_prices.py
       - run: python -m pip install cvc5==1.5.0
       - run: python scripts/prove_prices.py --cvc5

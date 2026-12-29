@@ -62,3 +62,14 @@ def test_interior_bottleneck_and_fail_safe(monkeypatch, capsys):
     assert main(["checkpoints"]) == 0
     answer = json.loads(capsys.readouterr().out)
     assert answer["saved"] == 14 and answer["servers"] == [[2], [2]]
+
+
+def test_reproduce_solver_candidates():
+    from scripts.verify_storage import OUT, cases
+
+    reports = json.loads(OUT.read_bytes())
+    for r, (h, b, f) in zip(reports, cases(), strict=True):
+        got = plan(h, b, f)
+        assert r == dict(
+            histogram=h, slots=b, failures=f, saved=got["saved"], servers=got["servers"]
+        )

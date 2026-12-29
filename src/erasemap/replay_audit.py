@@ -76,6 +76,12 @@ def compare(repair, refit):
         repair["seed"] == refit["seed"] and equal(repair["common"], refit["common"]),
         "Different protocol, inputs, initial state or schedule",
     )
+    for field in ("mode", "technical"):
+        if field in repair or field in refit:
+            require(
+                field in repair and field in refit and equal(repair[field], refit[field]),
+                f"Incompatible {field} metadata",
+            )
     gaps = {}
     for stage in ("checkpoint", "now", "next"):
         fields = ["weights", "optimizer"]
@@ -110,5 +116,53 @@ def command(args):
         return json.loads(Path(path).read_bytes(), object_pairs_hook=_load_unique)
 
     result = compare(read(args.repair), read(args.refit))
-    print(json.dumps(result))
+    if getattr(args, "explain", False):
+        print(explain(result))
+    else:
+        print(json.dumps(result))
     return 0 if result["status"] == "MATCH" else 3
+
+
+def explain(result):
+    """Explain comparisons without conflating agreement with physical erasure."""
+    status = result["status"]
+    change = result["changed_predictions"]
+    notes = {
+        "BASELINE_DRIFT": "Состояния различались ещё до удаления.",
+        "REPAIR_MISMATCH": "После пересчёта состояние отличается от эталона.",
+        "RESUME_MISMATCH": "Расхождение появилось после общего дополнительного шага.",
+        "MATCH": "Данные отчётов согласуются до и после дополнительного шага.",
+    }
+    labels = {
+        "weights": "веса",
+        "optimizer": "память оптимизатора",
+        "logits": "оценки классов",
+        "pred": "ответы",
+    }
+    signs = {
+        "checkpoint": "При возврате",
+        "now": "Сразу после пересчёта",
+        "next": "После шага",
+    }
+    lines = [
+        "Совпадение подтверждено в отчётах."
+        if status == "MATCH"
+        else "Совпадение не подтверждено.",
+        notes[status],
+        f"Проверено ответов — {result['test']}. "
+        f"Различий сразу — {change['now']}, после шага — {change['next']}.",
+    ]
+    for stage, keys in result["differences"].items():
+        if keys:
+            lines.append(
+                signs[stage]
+                + " есть расхождения по полям «"
+                + "», «".join(labels[k] for k in keys)
+                + "»."
+            )
+    if not any(change.values()) and status != "MATCH":
+        lines.append("Одинаковые ответы скрыли расхождение внутреннего состояния.")
+    lines.append(
+        "Сравнение отчётов не проверяет физическое удаление и не устанавливает причину различий."
+    )
+    return "\n".join(lines)

@@ -110,6 +110,7 @@ def main(argv=None):
     replay = commands.add_parser("compare-replay", help="Compare saved repair and refit reports")
     replay.add_argument("repair")
     replay.add_argument("refit")
+    replay.add_argument("--explain", action="store_true", help="Explain the result in Russian")
     replay.set_defaults(handler=replay_audit)
     route = commands.add_parser(
         "divert", help="Minimum-cost registered queries to serve from target"

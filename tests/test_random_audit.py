@@ -70,3 +70,23 @@ def test_no_passing_off_primary_as_repeat(tmp_path):
         sha256(original).hexdigest()
         == "d55e4f24434647da8ee51ceff1cc55c03b7e444e36f1e682f4b270c82f990883"
     )
+
+
+def test_cli_explains_hidden_disagreement(capsys):
+    from erasemap.cli import main
+
+    for case, exit_code in (("random-topics-37", 3), ("random-single-71", 0)):
+        paths = [str(audit.D / case / f"{arm}.json") for arm in ("repair", "refit")]
+        assert main(["compare-replay", "--explain", *paths]) == exit_code
+        text = capsys.readouterr().out
+        assert "3080" in text and "физическое" in text
+        assert ("Одинаковые ответы" in text) == bool(exit_code)
+
+
+def test_cannot_combine_primary_and_repeat():
+    from erasemap.replay_audit import compare
+
+    a, b = (audit.read(PRIMARY / f"{k}.json") for k in ("repair", "refit"))
+    b["technical"] = {"threads": 1}
+    with pytest.raises(ValueError, match="Incompatible"):
+        compare(a, b)

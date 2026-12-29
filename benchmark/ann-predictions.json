@@ -1,0 +1,9 @@
+{
+    "predictions": "daa51cfe0f112493b7f76f8c26935248864d97ee64cdbaab7f4b5483f9fa4a54",
+    "stats": {
+        "restored_hits": 9874,
+        "affected_queries": 6453,
+        "prefix_10": 3547,
+        "prefix_20": 6453
+    }
+}

@@ -301,6 +301,12 @@ if __name__ == "__main__":
             require(canonical(results) == canonical(read(summary)), "Summary mismatch")
         failed = [(r["mode"], r["seed"]) for r in results if r["comparison"]["status"] != "MATCH"]
         print(f"State matches: {len(results) - len(failed)}/{len(results)}. Unconfirmed: {failed}")
+        if args.repeat:
+            require(
+                sha(summary.read_bytes())
+                == "111d5ee5cddae1031dd9683088d04cdc11b4869700b4912a10eb7b91019ec728",
+                "Repeat evidence changed",
+            )
         if args.verify_archive:
             require(
                 sha(summary.read_bytes())

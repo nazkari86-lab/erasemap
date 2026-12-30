@@ -11,6 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 PRIMARY = "d55e4f24434647da8ee51ceff1cc55c03b7e444e36f1e682f4b270c82f990883"
+REPEAT = "111d5ee5cddae1031dd9683088d04cdc11b4869700b4912a10eb7b91019ec728"
 PREFIX = [(name, s) for name in ("single", "early", "topics") for s in (13, 37, 71)]
 
 
@@ -93,6 +94,25 @@ def analyze(root, mode, seed, repeat):
     first = next(i for i, (old, new) in enumerate(zip(steps, rows, strict=True)) if old != new)
     cut = max(t for t in [*range(0, 504, 32), *range(504, 628, 32)] if t <= first)
     check((cut, first) == (c["cut"], c["first"]), "Stale checkpoint")
+    more = sorted(set(left) - set(gone), key=lambda j: sha(f"continuation/{seed}/{j}".encode()))[
+        :32
+    ]
+    check(c["continuation"] == more and len(more) == 32, "Continuation rows")
+    for report in (a, b):
+        check(set(report["checkpoint"]) == {"weights", "optimizer"}, "Invalid checkpoint keys")
+        for field in ("weights", "optimizer"):
+            value = report["checkpoint"][field]
+            check(
+                isinstance(value, str) and len(value) == 64 and bytes.fromhex(value).hex() == value,
+                "Invalid checkpoint digest",
+            )
+            check(report["now"][field] != report["next"][field], "Missing update")
+        for phase, batches in (("prefix_cost", rows[:cut]), ("fit", rows[cut:])):
+            cost = report[phase]
+            check(
+                cost["steps"] == len(batches) and cost["exposures"] == sum(map(len, batches)),
+                "Work",
+            )
     check(all(rows) and a["fit"]["steps"] == 628 - cut, "Replay length")
     check(b["prefix_cost"]["steps"] + b["fit"]["steps"] == 628, "Reference length")
     check(
@@ -106,11 +126,17 @@ def analyze(root, mode, seed, repeat):
     def diff(x, z):
         return sum(i != j for i, j in zip(x["pred"], z["pred"], strict=True))
 
+    predictions = {}
+
     def scores(state):
         p = state["pred"]
         check(len(p) == 3080 and all(type(v) is int and 0 <= v < 77 for v in p), "Bad predictions")
         for field in ("weights", "optimizer", "logits"):
             check(len(state[field]) == 64 and len(bytes.fromhex(state[field])) == 32, "Bad digest")
+        check(
+            predictions.setdefault(state["logits"], p) == p,
+            "Same logits with inconsistent predictions",
+        )
         hits = Counter(v for v, u in zip(y, p, strict=True) if v == u)
         check(sum(hits.values()) == state["correct"], "Wrong score")
         return [hits[k] for k in range(77)]
@@ -170,8 +196,8 @@ def main():
     parser.add_argument("root", nargs="?", type=Path, default=Path("benchmark"))
     parser.add_argument("--repeat", action="store_true")
     args = parser.parse_args()
-    if not args.repeat:
-        check(sha((args.root / "random77/summary.json").read_bytes()) == PRIMARY, "Changed archive")
+    filename, pin = ("repeat.json", REPEAT) if args.repeat else ("summary.json", PRIMARY)
+    check(sha((args.root / "random77" / filename).read_bytes()) == pin, "Changed archive")
     rows = [analyze(args.root, m, s, args.repeat) for m, s in PREFIX]
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(

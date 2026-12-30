@@ -20,6 +20,7 @@ def compare(repair, refit):
     def digest(value):
         require(isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value), "Bad digest")
 
+    observed = {}
     for record, arm in ((repair, "repair"), (refit, "refit")):
         require(isinstance(record, dict) and record["arm"] == arm, "Expected repair and refit")
         common = record["common"]
@@ -65,6 +66,8 @@ def compare(repair, refit):
                 continue
             digest(state["logits"])
             require(valid(state["pred"]), "Bad predictions")
+            previous = observed.setdefault(state["logits"], state["pred"])
+            require(previous == state["pred"], "Same logits with inconsistent predictions")
             actual = sum(i == j for i, j in zip(common["labels"], state["pred"], strict=True))
             require(type(state["correct"]) is int and state["correct"] == actual, "Test count")
         require(

@@ -90,3 +90,43 @@ def test_cannot_combine_primary_and_repeat():
     b["technical"] = {"threads": 1}
     with pytest.raises(ValueError, match="Incompatible"):
         compare(a, b)
+
+
+def test_repeated_logit_hash_cannot_change_predictions():
+    from erasemap.replay_audit import compare
+
+    folder = audit.D / "repeat-single-13"
+    a, b = (audit.read(folder / f"{k}.json") for k in ("repair", "refit"))
+    assert a["next"]["pred"] != a["now"]["pred"]
+    for report in (a, b):
+        report["next"]["logits"] = report["now"]["logits"]
+    with pytest.raises(ValueError, match="logits"):
+        compare(a, b)
+
+
+@pytest.mark.parametrize(
+    ("edit", "match"),
+    [
+        (lambda r: r.update(checkpoint={}), "checkpoint"),
+        (
+            lambda r: r["common"]["continuation"].__setitem__(0, r["common"]["excluded"][0]),
+            "Continuation",
+        ),
+        (lambda r: r["next"].update(weights=r["now"]["weights"]), "update"),
+        (lambda r: r["next"].update(optimizer=r["now"]["optimizer"]), "update"),
+        (lambda r: r["next"].update(logits=r["now"]["logits"]), "logits"),
+    ],
+)
+def test_offline_reviewer_rejects_rehashed_clones(tmp_path, edit, match):
+    base = tmp_path / "random77"
+    base.mkdir()
+    (tmp_path / "bank77").mkdir()
+    for name in ("lengths.json", "source.json"):
+        shutil.copy(audit.D.parent / "bank77" / name, tmp_path / "bank77" / name)
+    folder = shutil.copytree(audit.D / "repeat-single-13", base / "repeat-single-13")
+    for f in ("pulse.json", "repeat.json"):
+        shutil.copy(audit.D / f, base / f)
+    for name in ("repair", "refit"):
+        change(folder, name, edit)
+    with pytest.raises(ValueError, match=match):
+        analyze(tmp_path, "single", 13, True)

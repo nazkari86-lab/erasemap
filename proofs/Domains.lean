@@ -65,6 +65,25 @@ theorem obstruction {I : Type} (lo hi pick : I → Nat)
   have aj := meets j
   omega
 
+/-- Uniform quotas suffice to witness a growing separation. With 2q zones
+    and 2q single-slot hosts each, the uniform levels each require 2 copies.
+    Flattening costs 4q copies (2q lost hosts and 2q-1 additional).
+    This checks the count and growth after the quota formula is applied. -/
+theorem uniformGap (q : Nat) (pos : 0 < q) :
+    (2*q * (2*q / 2)) / 2 = q*q ∧ (2*q * (2*q)) / (4*q) = q ∧
+    (q*q) / q = q := by
+  have two : 2*q / 2 = q := by omega
+  rw [two]
+  constructor
+  · rw [Nat.mul_assoc]
+    omega
+  constructor
+  · have p : 2*q * (2*q) = q * (4*q) := by
+      rw [show 4*q = 2*(2*q) by omega, ← Nat.mul_assoc q 2, Nat.mul_comm q 2]
+    rw [p,Nat.mul_div_cancel _ (by omega : 0 < 4*q)]
+  · exact Nat.mul_div_cancel _ pos
+
+#print axioms uniformGap
 #print axioms mixed
 #print axioms compose
 #print axioms realize

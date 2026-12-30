@@ -159,3 +159,47 @@ def test_streamed_verified_copy(tmp_path, monkeypatch, capsys):
     assert call(0) == 3 and not out.exists()
     data["sha256"] = {}
     assert call(2) == 3 and not out.exists()
+
+
+def test_private_reviewer_rejects_missing_altered_and_empty_answers():
+    from experiments.domain_submit import predict
+    from scripts.domain_review import score, unique
+
+    cases = [dict(zones=[[1], [1]], zone_failures=1, host_failures=[0, 0], histogram=[0, 2, 3])]
+    data = json.dumps(cases).encode()
+    key = sha256(data).hexdigest()
+    msg = predict(data)
+    assert score(cases, msg, key)["all_equal"]
+    with pytest.raises(ValueError):
+        score(cases, msg, "0" * 64)
+    with pytest.raises(ValueError):
+        score(cases, {**msg, "plans": []}, key)
+    with pytest.raises(ValueError):
+        score([], msg, key)
+    with pytest.raises(ValueError):
+        unique([("a", 1), ("a", 2)])
+    msg["plans"][0]["servers"] = [[[]], [[]]]
+    assert not score(cases, msg, key)["all_equal"]
+    msg["plans"][0]["saved"] = 0
+    assert not score(cases, msg, key)["all_equal"]
+
+
+def test_uniform_information_gap():
+    for q in range(1, 12):
+        n = 2 * q
+        hist = [1] * (q * q + 1)
+        aware = domains.plan(hist, [[1] * n for _ in range(n)], 1, [1] * n)
+        blind = rollback.plan(hist, [1] * (n * n), 2 * n - 1)
+        assert aware["capacity"] == q * q and blind["capacity"] == q
+        assert aware["saved"] == sum(range(len(hist)))
+        assert sum(len(row) for z in aware["servers"] for row in z) == n * n
+        assert sum(map(len, blind["servers"])) == n * n
+        if q == 2:
+            case = dict(
+                zones=[[1] * n for _ in range(n)],
+                zone_failures=1,
+                host_failures=[1] * n,
+                histogram=hist,
+            )
+            assert evaluate(case, aware["servers"]) == 10
+            assert blind["saved"] == 8

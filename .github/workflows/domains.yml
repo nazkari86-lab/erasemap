@@ -17,6 +17,19 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'scipy==1.17.1' 'py-ecc==8.0.0'
+      - name: Fresh private-format rehearsal on the runner
+        run: |
+          python -IS scripts/domain_review.py new cases.json
+          PYTHONPATH=src:. python -m experiments.domain_submit cases.json > reply.json
+          python -IS scripts/domain_review.py score cases.json reply.json report.json
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: fresh-rollback-cases
+          path: |
+            cases.json
+            reply.json
+            report.json
+          if-no-files-found: error
       - name: Check the published protocol on calibration data
         run: |
           PYTHONPATH=src:. python - <<'PY'

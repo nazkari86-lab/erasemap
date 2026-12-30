@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from erasemap import bounded, inventory, rollback
+from erasemap import bounded, inventory, predictions, rollback
 from erasemap.cpu_profile import differences, host
 from erasemap.divert import command as divert
 from erasemap.live_stores import _load_unique
@@ -29,8 +29,7 @@ def filter_restored(args):
     if not isinstance(data, dict) or set(data) != {"prefix", "patches", "deleted", "n", "k"}:
         raise ValueError("Expected prefix, patches, deleted, n and k")
     if not all(
-        type(data[name]) is list
-        and all(type(row) is list and len(row) == 2 for row in data[name])
+        type(data[name]) is list and all(type(row) is list and len(row) == 2 for row in data[name])
         for name in ("prefix", "patches")
     ):
         raise ValueError("Expected arrays of [distance, id] pairs")
@@ -93,6 +92,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="erasemap")
     commands = parser.add_subparsers(required=True)
     add_live_stores_command(commands)
+    audit = commands.add_parser("prediction-changes", help="Compare labeled CSV by test ID")
+    audit.add_argument("before", type=Path)
+    audit.add_argument("after", type=Path)
+    audit.add_argument("--explain", action="store_true", help="Explain the result in Russian")
+    audit.set_defaults(handler=predictions.command)
     commands.add_parser(
         "checkpoints", help="Place checkpoints with a storage quota for each server"
     ).set_defaults(handler=checkpoints)

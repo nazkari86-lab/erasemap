@@ -1,0 +1,20 @@
+[
+  {
+    "reduced_random_model": "smol",
+    "batch": 16,
+    "max_score_error": 7.152557373046875e-07,
+    "max_grad_error": 4.470348358154297e-08
+  },
+  {
+    "reduced_random_model": "vlm",
+    "batch": 4,
+    "max_score_error": 2.384185791015625e-07,
+    "max_grad_error": 2.384185791015625e-07
+  },
+  {
+    "reduced_random_model": "pythia",
+    "batch": 16,
+    "max_score_error": 8.344650268554688e-07,
+    "max_grad_error": 5.960464477539063e-08
+  }
+]

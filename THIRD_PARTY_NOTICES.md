@@ -52,3 +52,9 @@ training artifacts are not distributed in this release.
 * [TOFU from Locus Lab](https://huggingface.co/datasets/locuslab/TOFU), MIT. The official partitions are used for a retrieval adaptation of the [original generative benchmark](https://arxiv.org/abs/2401.06121). Results should not be compared as generative benchmark scores.
 * [Brendan McKay, Combinatorial Data, tournaments](https://users.cecs.anu.edu.au/~bdm/data/digraphs.html). Only hashes and aggregate or per-instance solution costs are included. The reproduction script fetches the original catalogues separately.
 * [igraph](https://igraph.org/), [Z3](https://github.com/Z3Prover/z3), and [py_ecc](https://github.com/ethereum/py_ecc) are separately installed tools, not bundled dependencies. [drand](https://drand.love/) public pulses are preserved for deterministic verification.
+
+## Image examples and billion-parameter model tests
+
+Fashion-MNIST © 2017 Zalando SE. See [source data](https://github.com/zalandoresearch/fashion-mnist/tree/b2617bb6d3ffa2e429640350f613e3291e10b141/data/fashion) and the [MIT license](benchmark/vision16/LICENSE). We include class IDs and four grayscale examples enlarged by nearest-neighbor replication. No full image archives are bundled.
+
+The tests use pinned revisions of [SmolLM2](https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B), [Pythia](https://huggingface.co/EleutherAI/pythia-2.8b) and [SmolVLM](https://huggingface.co/HuggingFaceTB/SmolVLM-Instruct). The model cards list Apache-2.0. We distribute code, checksums and experiment reports. Weights are fetched separately when the extraction workflow runs.

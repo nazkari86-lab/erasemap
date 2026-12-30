@@ -20,6 +20,28 @@ jobs:
       - run: python -m experiments.rollback_budget --check
       - run: python -IS scripts/review_rollback.py
       - run: python -m build --wheel
+  model-reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Recount predictions and check every scenario offline
+        run: |
+          python -IS scripts/check_scale16.py > scale.csv
+          cmp scale.csv benchmark/scale16/results.csv
+          python -IS scripts/check_holdout.py > holdout.csv
+          cmp holdout.csv benchmark/scale16/holdout.csv
+          python -IS scripts/check_scale16.py --all > all.csv
+          cmp all.csv benchmark/scale16/all.csv
+          python -IS scripts/check_centers.py > centers.csv
+          cmp centers.csv benchmark/scale16/centers.csv
+          for f in linux results; do
+           python -IS scripts/check_vision16.py "benchmark/vision16/$f.json" > vision.csv
+           cmp vision.csv "benchmark/vision16/$f.csv"
+          done
   fresh:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,0 +1,32 @@
+{
+  "smol": {
+    "id": "HuggingFaceTB/SmolLM2-1.7B",
+    "revision": "effd688a12921b4cc83e3312b6feb579f70f9c71",
+    "size": 3422777952,
+    "sha256": {
+      "model.safetensors": "1193528982f4ac0c0b707ce36fd7dc03a0ef6f3e1a432deb886dce2e90c300c0",
+      "config.json": "33397f6af8090f7290f27ce6fb1cd23a95fd0915a5c648dfd10b6002aaf7fc48",
+      "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c"
+    }
+  },
+  "vlm": {
+    "id": "HuggingFaceTB/SmolVLM-Instruct",
+    "revision": "bb436dc36521da6d8cf80a8fdeb12e6b2e323f81",
+    "size": 4492630912,
+    "sha256": {
+      "model.safetensors": "8a4f76cb64f6f2e4e74716d8fc1cfc6a70bbb3eeea69d424c3ec9902655065eb",
+      "config.json": "bebb43726e4f4ed02008be5b8f075c04af8a7f2a80d710c526187ffbbad00235",
+      "tokenizer.json": "cbfb7909eeb6746ad50a63a6fad2ba2aea041af5e0f9590667c62679f23b226e"
+    }
+  },
+  "pythia": {
+    "id": "EleutherAI/pythia-2.8b",
+    "revision": "2a259cdd96a4beb1cdf467512e3904197345f6a9",
+    "size": 5684693096,
+    "sha256": {
+      "model.safetensors": "ab496f1c3fd79e3c749a9d5414136a2c8e4224f94eecb261970315cdb0f813fe",
+      "config.json": "fe1a9b9550935517588c98f89df24db7d7eadf4c4a00dd32e127a2d4585e9827",
+      "tokenizer.json": "c24618a1b3e6a38167beff1c72cffd126c3a66254347304b50547d12c5f25624"
+    }
+  }
+}

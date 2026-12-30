@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       trials:
-        description: 'Cases allowed on matched CPUs, or probe for short controls'
+        description: 'Cases allowed on matched CPUs, probe for short controls or kernels for layout tests'
         type: string
         default: 'topics13 topics37 topics71 early71'
       slots:
@@ -60,6 +60,7 @@ jobs:
               for worker,case in zip(pool,todo): assigned[worker.parent.name]=case
           own='cpu-'+os.environ['SLOT']
           case=assigned.get(own,'probe' if os.environ['TRIALS']=='probe' else 'skip')
+          if os.environ['TRIALS']=='kernels': case='kernels'
           print(assigned,own,case)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('case='+case,file=f)
           PY
@@ -84,7 +85,9 @@ jobs:
           CASE: ${{ steps.select.outputs.case }}
         run: |
           mkdir traces
-          if [ "$CASE" = probe ]; then
+          if [ "$CASE" = kernels ]; then
+            python -u -m experiments.kernel77 traces/kernels.json
+          elif [ "$CASE" = probe ]; then
             python -u -m experiments.trace77 13 topics traces/four.json --limit 12
             python -u -m experiments.trace77 13 topics traces/one.json --threads 1 --limit 12
           else

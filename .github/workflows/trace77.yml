@@ -6,6 +6,10 @@ on:
         description: 'Cases allowed on matched CPUs, probe for short controls or kernels for layout tests'
         type: string
         default: 'topics13 topics37 topics71 early71'
+      isolate:
+        description: Intervene on the pooler matrix only at the real singleton
+        type: boolean
+        default: false
       corrected:
         description: Use fixed loader with four threads for a separate full CSV refit
         type: boolean
@@ -88,6 +92,7 @@ jobs:
         env:
           CASE: ${{ steps.select.outputs.case }}
           FIX: ${{ inputs.corrected }}
+          ISOLATE: ${{ inputs.isolate }}
         run: |
           mkdir traces
           if [ "$CASE" = kernels ]; then
@@ -95,6 +100,8 @@ jobs:
           elif [ "$CASE" = probe ]; then
             python -u -m experiments.trace77 13 topics traces/four.json --limit 12
             python -u -m experiments.trace77 13 topics traces/one.json --threads 1 --limit 12
+          elif [ "$ISOLATE" = true ]; then
+            python -u -m experiments.intervene77 "${CASE: -2}" "${CASE:0:-2}" "traces/$CASE.json"
           elif [ "$FIX" = true ]; then
             python -m scripts.fetch_bank77
             python -u -m experiments.fix77 "${CASE: -2}" "${CASE:0:-2}" "traces/$CASE.json"

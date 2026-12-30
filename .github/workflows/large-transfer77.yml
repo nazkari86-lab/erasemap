@@ -1,0 +1,68 @@
+name: Fresh full-parameter RoBERTa and BERT
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [roberta, bert]
+        mode: [single,topics,early]
+    env:
+      MODEL: ${{ matrix.model }}
+      MODE: ${{ matrix.mode }}
+      PYTHONPATH: src:.
+      HF_HUB_OFFLINE: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+      - run: python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0 py-ecc==8.0.0
+      - name: Static data and pinned weights only
+        run: |
+          lscpu | head -18
+          python -m scripts.fetch_bank77
+          python -m scripts.large_inputs --parts bank --download
+          if [ "$MODEL" = roberta ]; then
+            out=~/.cache/erasemap/large10/roberta
+            mkdir -p "$out"
+            for part in config.json tokenizer.json model.safetensors; do
+              curl -fsSL --retry 4 --max-time 300 "https://huggingface.co/FacebookAI/roberta-base/resolve/e2da8e2f811d1448a5b465c236feacd80ffbac7b/$part" -o "$out/$part"
+            done
+          else
+            for i in 1 2 3; do python -m scripts.large_inputs --parts bert --download && break; sleep 10; done
+            python -m scripts.large_inputs --parts bert
+          fi
+      - name: Independent CSV process
+        run: python -um experiments.large_transfer77 "$MODEL" "$MODE" refit refit.json
+      - name: Parquet restore and replay
+        run: python -um experiments.large_transfer77 "$MODEL" "$MODE" repair repair.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.model }}-${{ matrix.mode }}
+          path: |
+            refit.json
+            repair.json
+          if-no-files-found: error
+      - name: Check state and controls
+        run: |
+          python -m erasemap.cli compare-replay repair.json refit.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a,b=[json.loads(Path(p+'.json').read_bytes()) for p in ('repair','refit')]
+          for key in ('coverage','checkpoint','now','next','environment','experiment'):
+              if a[key]!=b[key]: raise ValueError(key)
+          assert a['stale_now']['optimizer']==a['original']['optimizer']!=a['now']['optimizer']
+          assert a['stale_now']['logits']==a['now']['logits']
+          print(a['experiment'],a['common']['cut'],a['now']['correct'],a['stale_gap'])
+          PY

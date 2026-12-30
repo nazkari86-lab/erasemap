@@ -36,23 +36,38 @@ from scripts.verify_pulse import authenticate
 D = ROOT / "benchmark/random77"
 
 
-def run(seed, mode, arm, folder):
+def run(seed, mode, arm, folder, *, fresh=None):
     draw, pulse, protocol = (
         (EARLY_ROUND, "early.json", "early.md")
         if mode == "early"
         else (ROUND, "pulse.json", "protocol.md")
     )
-    randomness = authenticate(json.loads((D / pulse).read_bytes()), draw)
-    pins = verify({"bank", "bert"})
+    source = D
+    if fresh:
+        check(fresh in ("bert", "roberta"), "Unknown transfer model")
+        source = D.parent / "diagnosis77"
+        draw, pulse, protocol = 6773120, "pulse.json", "large.md"
+    randomness = authenticate(json.loads((source / pulse).read_bytes()), draw)
+    pins = verify({"bank"} if fresh == "roberta" else {"bank", "bert"})
     names, train, test = get_original(folder, False) if arm == "refit" else from_parquet()
     check(len(train) == 10003 and len(test) == 3080 and len(names) == N, "Data size")
     check(not {r[0] for r in train} & {r[0] for r in test}, "Identical texts")
     check([y for _, y in test].count(0) == 40, "Test support")
-    base, tok = load_model("bert")
+    if fresh == "roberta":
+        from experiments.large_transfer77 import PINS as files
+        from experiments.large_transfer77 import RobertaClassifier, roberta
+
+        base, tok = roberta()
+        pins.update({"roberta/" + k: v[0] for k, v in files.items()})
+        classifier, size, tensors, pad = RobertaClassifier, 124114253, 199, 1
+    else:
+        base, tok = load_model("bert")
+        classifier, size, tensors, pad = Network, SIZE, 201, 0
     torch.manual_seed(seed)
-    model = Network(base)
+    model = classifier(base)
     params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    check(params == SIZE and all(p.requires_grad for p in model.parameters()), "Model size")
+    check(params == size and all(p.requires_grad for p in model.parameters()), "Model size")
+    check(all(p.data_ptr() % 64 == 0 for p in model.parameters()), "Inconsistent CPU layout")
     initial = model_hash(model)
     original_weights = [p.detach().clone() for p in model.parameters()]
     pair = (model, torch.optim.AdamW(model.parameters(), lr=4e-5, foreach=False))
@@ -60,7 +75,9 @@ def run(seed, mode, arm, folder):
     ids = tok([t for t, _ in rows], return_attention_mask=False, truncation=False)["input_ids"]
     lengths = list(map(len, ids))
     check(max(lengths) <= 512, "Sequence too long")
-    x = nn.utils.rnn.pad_sequence([torch.tensor(r) for r in ids], batch_first=True)
+    x = nn.utils.rnn.pad_sequence(
+        [torch.tensor(r) for r in ids], batch_first=True, padding_value=pad
+    )
     y = torch.tensor([c for _, c in rows])
 
     def overlap(features):
@@ -73,8 +90,9 @@ def run(seed, mode, arm, folder):
     forget = choose([y for _, y in train], randomness, seed, mode, prefix=a)
     drop = set(forget)
 
-    prefix = batches(a, lengths, seed)
-    suffix = batches(b, lengths, seed + 1)
+    grouping = json.loads((D.parent / "bank77/lengths.json").read_bytes()) if fresh else lengths
+    prefix = batches(a, grouping, seed)
+    suffix = batches(b, grouping, seed + 1)
     whole = prefix + suffix
     clean = [[i for i in row if i not in drop] for row in whole]
     first, cut = rollback(whole, drop)
@@ -114,7 +132,7 @@ def run(seed, mode, arm, folder):
             draw_code=sha((ROOT / "experiments/random_draw.py").read_bytes()),
             original_trainer=sha((ROOT / "experiments/bank77.py").read_bytes()),
             code=sha(Path(__file__).read_bytes()),
-            protocol=sha((D / protocol).read_bytes()),
+            protocol=sha((source / protocol).read_bytes()),
             original=PINS,
             corpus=signature(rows),
             names=names,
@@ -151,7 +169,7 @@ def run(seed, mode, arm, folder):
         opt.param_groups[0]["lr"] = rate
         opt.zero_grad(set_to_none=True)
         z = x[idx, : max(lengths[i] for i in idx)]
-        loss = nn.functional.cross_entropy(m(z, z.ne(0).long()), y[idx])
+        loss = nn.functional.cross_entropy(m(z, z.ne(pad).long()), y[idx])
         check(torch.isfinite(loss).item(), "Invalid loss")
         loss.backward()
         opt.step()
@@ -191,9 +209,9 @@ def run(seed, mode, arm, folder):
         for i in range(0, len(order), 64):
             idx = order[i : i + 64]
             z = x[idx, : max(lengths[j] for j in idx)]
-            out[[j - len(train) for j in idx]] = m(z, z.ne(0).long())
+            out[[j - len(train) for j in idx]] = m(z, z.ne(pad).long())
         pred = out.argmax(1)
-        check(len(opt.state) == 201, "Inactive parameters")
+        check(len(opt.state) == tensors, "Inactive parameters")
         report = dict(
             hash_state(pair),
             logits=digest(out),
@@ -210,7 +228,7 @@ def run(seed, mode, arm, folder):
             for p, q in zip(m.parameters(), original_weights, strict=True)
         ]
         check(
-            len(counts) == 201
+            len(counts) == tensors
             and min(counts) > 0
             and all(int(s["step"]) == sum(map(bool, schedule)) for s in o.state.values()),
             "Frozen parameters",

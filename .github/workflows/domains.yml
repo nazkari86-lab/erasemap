@@ -1,0 +1,40 @@
+name: Reproduce hierarchical rollback
+on:
+  workflow_dispatch:
+  push:
+    paths: ['benchmark/domains/plans.json', '.github/workflows/domains.yml', 'scripts/domain_*.py', 'src/erasemap/domains.py', 'experiments/domain_trial.py']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'scipy==1.17.1' 'py-ecc==8.0.0'
+      - name: Check the published protocol on calibration data
+        run: |
+          PYTHONPATH=src:. python - <<'PY'
+          from experiments.domain_trial import predictions
+          from scripts.domain_milp import audit
+          print(len(audit(predictions('calibration'))))
+          PY
+      - name: Verify the draw and reproduce every prediction
+        if: hashFiles('benchmark/domains/beacon.json') != ''
+        run: PYTHONPATH=src:. python -m experiments.domain_trial
+      - name: Recompute both references without the package on the import path
+        if: hashFiles('benchmark/domains/beacon.json') != ''
+        run: |
+          python -m scripts.domain_milp benchmark/domains/plans.json > answers.json
+          cmp answers.json benchmark/domains/answers.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: hashFiles('benchmark/domains/beacon.json') != ''
+        with:
+          name: domain-answers
+          path: answers.json
+          if-no-files-found: error

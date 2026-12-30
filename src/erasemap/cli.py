@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from erasemap import bounded, inventory, predictions, rollback
+from erasemap import bounded, domains, inventory, predictions, rollback
 from erasemap.cpu_profile import differences, host
 from erasemap.divert import command as divert
 from erasemap.live_stores import _load_unique
@@ -14,6 +14,19 @@ from erasemap.overlay import prefix_merge, resolve
 from erasemap.publication import recommend, schedule
 from erasemap.replay_audit import command as replay_audit
 from erasemap.robust import balls, protected
+
+
+def domain_checkpoints(args):
+    data = json.load(sys.stdin, object_pairs_hook=_load_unique)
+    base = {"zones", "zone_failures", "host_failures"}
+    if isinstance(data, dict) and set(data) == base | {"histogram"}:
+        result = domains.plan(**data)
+    elif isinstance(data, dict) and set(data) == base | {"intervals"}:
+        result = domains.windows(**data)
+    else:
+        raise ValueError("Expected zones, zone_failures, host_failures and histogram or intervals")
+    print(json.dumps(result))
+    return 3 if result.get("feasible") is False else 0
 
 
 def checkpoints(args):
@@ -100,6 +113,9 @@ def main(argv=None):
     commands.add_parser(
         "checkpoints", help="Place checkpoints with a storage quota for each server"
     ).set_defaults(handler=checkpoints)
+    commands.add_parser(
+        "domain-checkpoints", help="Protect rollback against simultaneous zone and host outages"
+    ).set_defaults(handler=domain_checkpoints)
     files = commands.add_parser(
         "inventory", help="Compare a folder of offline SQLite copies with configured tables"
     )

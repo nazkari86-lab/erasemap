@@ -115,6 +115,9 @@ jobs:
       - run: python -m scripts.audit_random77 --signatures --verify-archive
       - run: python -IS scripts/review_random77.py > primary.csv
       - run: cmp primary.csv benchmark/random77/review.csv
+      - run: python -m scripts.audit_random77 --signatures --repeat
+      - run: python -IS scripts/review_random77.py --repeat > repeat.csv
+      - run: cmp repeat.csv benchmark/random77/repeat.csv
       - run: python -m scripts.verify_pulse
       - run: python -m experiments.route_draw check
       - run: python -S -m experiments.run_divert --check

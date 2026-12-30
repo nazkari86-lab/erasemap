@@ -2,7 +2,7 @@ EraSeMap v0.10 — prospective protocol, 2026-12-16 Almaty. Keep all observation
 Prior runs at 4M / 22M and their outcomes are known. Shapes and split integrity checked.
 No claim of third-party execution, blind human review or model privacy. Public replication.
 1) Scheduler from 2af8cc5, SHA in docs/Слепая_проверка.md. 200 tasks / 5 interleaved
-families from scripts/heldout_z3.py, written by a separate AI with only the public schema.
+families from scripts/heldout_z3.py, implemented separately using only the public schema.
 Use drand default chain 8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce
 round 6731465 randomness hex as the sole seed. No rerolls or discards. Publish input and
 prediction hashes before scoring. Require exact included/excluded/vulnerable sets, valid

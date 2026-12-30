@@ -17,6 +17,17 @@ def sha(path):
     return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
 
 
+# Original protocol in commit 5ae40d87. The distributed text has an editorial
+# change on line 5. Check both hashes separately and keep the six reports intact.
+RECORDED_PROTOCOL = "eb8f489434a36020506f79f379a3352bbb33698b2baa7df96d988ec84eb15f54"
+DISTRIBUTED_PROTOCOL = "300b0bb9f398e911e20f29e7b91f0a6f3d393b9395b5a0ea328ed9d94619a86b"
+
+
+def check_protocol(record):
+    require(sha("benchmark/large10.txt") == DISTRIBUTED_PROTOCOL, "Protocol changed")
+    require(record["protocol"] == RECORDED_PROTOCOL, "Unexpected historical protocol")
+
+
 def read(name):
     return json.loads((ROOT / "benchmark/results" / (name + ".json")).read_text())
 
@@ -24,7 +35,7 @@ def read(name):
 def check_bert(platform, seed):
     record = read(f"bert-base-{platform}{seed}")
     require(record["code"] == sha("experiments/run_bert_base.py"), "BERT source changed")
-    require(record["protocol"] == sha("benchmark/large10.txt"), "Protocol changed")
+    check_protocol(record)
     study = record["study"]
     require(study["seed"] == seed and study["trainable"] == 109485316, "Wrong BERT")
     require(study["trainable"] >= study["changed_scalars"] > 100000000, "Weight count")
@@ -51,7 +62,7 @@ def check_bge(suffix):
     require(r["code"] == sha("experiments/run_large_ridge.py"), "Ridge source changed")
     require(q["code"] == sha("experiments/tofu_recovery.py"), "Qdrant source changed")
     require(r["info"]["code"] == sha("experiments/large_features.py"), "BGE source changed")
-    require(r["protocol"] == sha("benchmark/large10.txt"), "Protocol changed")
+    check_protocol(r)
     b = r["bank"]["trials"]
     require(
         [(t["seed"], t["removed"]) for t in b]

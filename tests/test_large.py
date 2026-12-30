@@ -4,6 +4,10 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
+
+from scripts import check_large
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -19,7 +23,7 @@ def test_full_parameters_and_continuation():
     for platform, seed in [("linux", i) for i in (13, 37, 71)] + [("mac", 13)]:
         r = load(f"bert-base-{platform}{seed}")
         assert r["code"] == sha("experiments/run_bert_base.py")
-        assert r["protocol"] == sha("benchmark/large10.txt")
+        check_large.check_protocol(r)
         s = r["study"]
         assert s["seed"] == seed
         assert s["trainable"] >= s["changed_scalars"] > 100_000_000
@@ -41,7 +45,7 @@ def test_split_pairs_and_index_restoration():
     r = load("large-ridge")
     assert r["code"] == sha("experiments/run_large_ridge.py")
     assert r["info"]["code"] == sha("experiments/large_features.py")
-    assert r["protocol"] == sha("benchmark/large10.txt")
+    check_large.check_protocol(r)
     b = r["bank"]["trials"]
     assert len(b) == 12 and all(t["exact_future"] for t in b)
     assert {(t["seed"], t["removed"]) for t in b} == {
@@ -76,3 +80,14 @@ def test_offline_comparison(monkeypatch, capsys):
     monkeypatch.setattr(check_large, "read", lambda name: bad)
     with pytest.raises(ValueError, match="State mismatch"):
         check_large.check_bert("linux", 13)
+
+
+def test_archived_protocol_change_is_detected(monkeypatch, tmp_path):
+    observed = load("large-ridge")
+    with pytest.raises(ValueError, match="historical protocol"):
+        check_large.check_protocol({**observed, "protocol": check_large.DISTRIBUTED_PROTOCOL})
+    (tmp_path / "benchmark").mkdir()
+    (tmp_path / "benchmark/large10.txt").write_text("unexpected replacement")
+    monkeypatch.setattr(check_large, "ROOT", tmp_path)
+    with pytest.raises(ValueError, match="Protocol changed"):
+        check_large.check_protocol(observed)

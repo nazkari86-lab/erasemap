@@ -114,3 +114,32 @@ jobs:
           name: trace-${{ steps.select.outputs.case }}-${{ matrix.slot }}
           path: traces/
           if-no-files-found: error
+
+  coverage:
+    if: always()
+    needs: match
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Require evidence for every requested trial
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIALS: ${{ inputs.trials }}
+          SLOTS: ${{ inputs.slots }}
+          JOB_STATUS: ${{ needs.match.result }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" > reports.json
+          python - <<'PY'
+          import collections, json, os
+          requested = os.environ["TRIALS"].split()
+          n = len(json.loads(os.environ["SLOTS"]))
+          if requested in (["probe"], ["kernels"]):
+              requested *= n
+          found = [a["name"].rsplit("-",1)[0][6:] for a in json.load(open("reports.json"))["artifacts"]
+                   if a["name"].startswith("trace-")]
+          print("Requested", requested, "reported", found)
+          if not requested or collections.Counter(found) != collections.Counter(requested):
+              raise SystemExit("Incomplete evidence. Request only missing trials on matching CPUs.")
+          if os.environ["JOB_STATUS"] != "success":
+              raise SystemExit("Worker failure")
+          PY

@@ -1,0 +1,78 @@
+name: CSV-only reimplementation vs early deletion replay
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [roberta, bert]
+        mode: [early]
+    env:
+      MODEL: ${{ matrix.model }}
+      MODE: ${{ matrix.mode }}
+      PYTHONPATH: src:.
+      HF_HUB_OFFLINE: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+      - run: python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0 py-ecc==8.0.0
+      - name: Static data and pinned weights only
+        run: |
+          lscpu | head -18
+          python -m scripts.fetch_bank77
+          python -m scripts.large_inputs --parts bank --download
+          mkdir -p ~/.cache/erasemap/large10/bert
+          curl --retry 4 -fsSL "$(jq -r '."bert/vocab.txt".url' benchmark/large_inputs.json)" -o ~/.cache/erasemap/large10/bert/vocab.txt
+          echo "$(jq -r '."bert/vocab.txt".sha256' benchmark/large_inputs.json)  $HOME/.cache/erasemap/large10/bert/vocab.txt" | sha256sum -c
+          if [ "$MODEL" = roberta ]; then
+            out=~/.cache/erasemap/large10/roberta
+            mkdir -p "$out"
+            for part in config.json tokenizer.json model.safetensors; do
+              curl -fsSL --retry 4 --max-time 300 "https://huggingface.co/FacebookAI/roberta-base/resolve/e2da8e2f811d1448a5b465c236feacd80ffbac7b/$part" -o "$out/$part"
+            done
+          else
+            for i in 1 2 3; do python -m scripts.large_inputs --parts bert --download && break; sleep 10; done
+            python -m scripts.large_inputs --parts bert
+          fi
+      - name: Train from CSV in isolation and freeze before replay
+        run: |
+          python -IS -c "import sys; print(sys.version)"
+          python -I scripts/oracle_transfer77.py "$MODEL" oracle.json
+          sha256sum oracle.json | tee oracle.sha256
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.model }}-oracle
+          path: oracle.json
+          if-no-files-found: error
+      - name: Replay from Parquet
+        run: |
+          python -um experiments.large_transfer77 "$MODEL" "$MODE" repair repair.json
+          sha256sum -c oracle.sha256
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.model }}-replay
+          path: repair.json
+          if-no-files-found: error
+      - name: Compare the entire pair
+        run: |
+          python - <<'PY'
+          import json
+          a,b=[json.load(open(k+".json")) for k in ("repair","oracle")]
+          for k in ("seed","mode","checkpoint","now","next"):
+              if a[k]!=b[k]: raise ValueError(k)
+          for k in ("schedule","corpus","round","cut","excluded","tokens","continuation","init"):
+              if a["common"][k]!=b[k]: raise ValueError(k)
+          if b["count"]!=a["common"]["trainable"]: raise ValueError("model size")
+          print(b["model"],b["excluded"],b["cut"],b["now"]["correct"])
+          PY

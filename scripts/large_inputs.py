@@ -52,7 +52,17 @@ def verify(parts, download=False, root=CACHE, bank=BANK):
     return pins
 
 
-def load_model(kind):
+def materialize(tensor):
+    """Use the CPU allocator for both fresh fits and restored parameters before AdamW exists."""
+    import torch
+
+    owned = tensor.detach().clone(memory_format=torch.contiguous_format)
+    if owned.device.type != "cpu" or owned.storage_offset() or owned.data_ptr() % 64:
+        raise ValueError("Expected owned CPU storage with 64-byte alignment")
+    return owned
+
+
+def load_model(kind, *, historical_layout=False):
     import torch
     from safetensors.torch import load_file
     from transformers import BertConfig, BertModel, BertTokenizer
@@ -71,6 +81,9 @@ def load_model(kind):
         for k, v in load_file(path / "model.safetensors").items()
         if not k.startswith("cls.") and k != "embeddings.position_ids"
     }
+    # Historical layout is only for reconstructing v0.14.0 discrepancies.
+    if not historical_layout:
+        weights = {k: materialize(v) for k, v in weights.items()}
     model.load_state_dict(weights, strict=True, assign=True)
     tokenizer = BertTokenizer(vocab=str(path / "vocab.txt"), do_lower_case=True)
     if tokenizer.vocab_size != cfg.vocab_size or any(

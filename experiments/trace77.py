@@ -40,7 +40,7 @@ def run(seed, mode, limit, output, threads):
     check(verify({"bert", "bank"}) == c["pins"], "Inputs")
     _, train, test = from_parquet()
     check(signature(train + test) == c["corpus"], "Corpus")
-    base, tok = load_model("bert")
+    base, tok = load_model("bert", historical_layout=True)
     torch.manual_seed(seed)
     net = Network(base)
     check(signature(model_hash(net)) == c["init"], "Initial weights")

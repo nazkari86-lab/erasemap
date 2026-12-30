@@ -6,6 +6,10 @@ on:
         description: 'Cases allowed on matched CPUs, probe for short controls or kernels for layout tests'
         type: string
         default: 'topics13 topics37 topics71 early71'
+      corrected:
+        description: Use fixed loader with four threads for a separate full CSV refit
+        type: boolean
+        default: false
       slots:
         description: 'Numbered candidate runners'
         type: choice
@@ -76,13 +80,14 @@ jobs:
         if: steps.select.outputs.case != 'skip'
         run: |
           python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
-          python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0
+          python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0 py-ecc==8.0.0
           for i in 1 2 3; do python -m scripts.large_inputs --parts bank bert --download && break; sleep 8; done
           python -m scripts.large_inputs --parts bank bert
       - name: Measure from the common checkpoint
         if: steps.select.outputs.case != 'skip'
         env:
           CASE: ${{ steps.select.outputs.case }}
+          FIX: ${{ inputs.corrected }}
         run: |
           mkdir traces
           if [ "$CASE" = kernels ]; then
@@ -90,6 +95,9 @@ jobs:
           elif [ "$CASE" = probe ]; then
             python -u -m experiments.trace77 13 topics traces/four.json --limit 12
             python -u -m experiments.trace77 13 topics traces/one.json --threads 1 --limit 12
+          elif [ "$FIX" = true ]; then
+            python -m scripts.fetch_bank77
+            python -u -m experiments.fix77 "${CASE: -2}" "${CASE:0:-2}" "traces/$CASE.json"
           else
             python -u -m experiments.trace77 "${CASE: -2}" "${CASE:0:-2}" "traces/$CASE.json"
           fi

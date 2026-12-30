@@ -26,7 +26,7 @@ def shifted(tensor, offset):
 def run():
     torch.use_deterministic_algorithms(True)
     verify({"bert"})
-    model, _ = load_model("bert")
+    model, _ = load_model("bert", historical_layout=True)
     layer = model.pooler.dense
     w, b = layer.weight.detach(), layer.bias.detach()
     raw, aligned, shifted_again = [(shifted(w, i), shifted(b, i)) for i in (56, 0, 56)]

@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1] / "benchmark"
 D = ROOT / "diagnosis77"
 E = D / "evidence"
-MANIFEST = "9689f9688b10f01e33707bfcd254e715bda781df17dd093aa359c1fa8968db3b"
+MANIFEST = "0178afe740b633c529617a981774f378c6cff3ae8b77fdbb89d4323a291756c0"
 DRIVER = "4a9cb1750410c8aad653c0b3132e032f993c6acbcf1bf5106d3f09a2aa4558d4"
 LOADER = "794b704b6f289bea708a81f2e4be4739a8c56290b5e9ae1e9aa4528694500a47"
 TRAINER = "904c68ecad87fe18a2f77f12040f46f39ff1d133dffa0a863e960faaf18013b8"
@@ -516,6 +516,22 @@ def reports():
                         read(folder / f"{series}-{mode}-{arm}.json") for arm in ("repair", "refit")
                     ]
                     yield compare(arch, platform, series, mode, seed, a, b) + [""] * 4
+    for mode, seed in NEW:
+        folder = E / f"rerun/random-{mode}-{seed}"
+        a, b = [read(folder / f"{arm}.json") for arm in ("repair", "refit")]
+        archive = read(ROOT / f"random77/random-{mode}-{seed}/repair.json")
+        fields(
+            a["common"],
+            {k: v for k, v in archive["common"].items() if k not in ("code", "draw_code")},
+        )
+        need(a["common"] == b["common"], "Inconsistent refit")
+        yield compare("bert", "linux", "rerun", mode, seed, a, b) + [""] * 4
+    for arch in ("bert", "roberta"):
+        yield standalone(arch)
+        for mode, seed in LARGE:
+            folder = E / f"large/{arch}-{mode}"
+            a, b = [read(folder / f"{arm}.json") for arm in ("repair", "refit")]
+            yield compare(arch, "linux", "new", mode, seed, a, b) + [""] * 4
 
 
 def main():
@@ -531,7 +547,7 @@ def main():
         out.writerows(negative)
         return
     rows = list(reports())
-    need(len(rows) == 56, "Missing cases")
+    need(len(rows) == 73, "Missing cases")
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(
         "model,platform,series,mode,seed,excluded,first_step,checkpoint,replay,"

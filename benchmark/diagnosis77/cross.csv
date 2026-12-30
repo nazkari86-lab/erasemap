@@ -1,0 +1,4 @@
+seed,checkpoint,status,diff_now,diff_next
+13,504,BASELINE_DRIFT,94,91
+37,504,BASELINE_DRIFT,79,66
+71,504,BASELINE_DRIFT,92,86

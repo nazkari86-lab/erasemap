@@ -118,6 +118,13 @@ jobs:
       - run: python -m scripts.audit_random77 --signatures --repeat
       - run: python -IS scripts/review_random77.py --repeat > repeat.csv
       - run: cmp repeat.csv benchmark/random77/repeat.csv
+      - name: Audit the new draw, matrix interventions, reruns and transfer experiments
+        run: |
+          python -c "import json; from scripts.verify_pulse import authenticate; authenticate(json.load(open('benchmark/diagnosis77/pulse.json')),6773120)"
+          python -IS scripts/review_diagnosis77.py > diagnosis.csv
+          cmp diagnosis.csv benchmark/diagnosis77/results.csv
+          python -IS scripts/review_diagnosis77.py --cross-host > cross.csv
+          cmp cross.csv benchmark/diagnosis77/cross.csv
       - run: python -m scripts.verify_pulse
       - run: python -m experiments.route_draw check
       - run: python -S -m experiments.run_divert --check

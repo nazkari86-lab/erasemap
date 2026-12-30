@@ -1,0 +1,10 @@
+{
+  "digest": "d747d32caa2ae564d72c6118b021d1461f68c5ba6b3e879025510825c0c6bdcb",
+  "files": {
+    "oracle.json": "3ba11cf754183e1354385bf218f606fc99a71301634d98b6f402020c0a4d047d"
+  },
+  "head": "a613301f3f43f2f5d9cb511bc2f7d2fccb8e2bf8",
+  "id": 18236997145,
+  "name": "roberta-oracle",
+  "run": 52736946387
+}

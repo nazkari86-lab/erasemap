@@ -1,0 +1,10 @@
+{
+  "digest": "899b3c3a55e9031ecd970c440215bf36d1c13ef6fff3e63cba15db875459399c",
+  "files": {
+    "oracle.json": "f96212164c0e0804130c3bdde9a18c2bed213b24afd6f07ff1a109da7b867535"
+  },
+  "head": "a613301f3f43f2f5d9cb511bc2f7d2fccb8e2bf8",
+  "id": 18235728768,
+  "name": "bert-oracle",
+  "run": 52736946387
+}

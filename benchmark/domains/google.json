@@ -1,0 +1,93 @@
+{
+  "source": "https://storage.googleapis.com/clusterdata-2011-2/machine_events/part-00000-of-00001.csv.gz",
+  "sha256_decompressed": "16cfec99fd35336c955ade9ea0b6da3e781660d6cabd6c33409af2c10a4e27f3",
+  "counts": {
+    "events": 37780,
+    "initial": 12477,
+    "groups": 2079,
+    "unassigned": 3,
+    "unique": 12583,
+    "remove": 8957,
+    "included": 8680,
+    "outside_initial_groups": 277
+  },
+  "masks": {
+    "001111": 21,
+    "010111": 9,
+    "011011": 24,
+    "011101": 17,
+    "011110": 15,
+    "011111": 1393,
+    "100111": 13,
+    "101011": 11,
+    "101101": 10,
+    "101110": 32,
+    "101111": 1339,
+    "110011": 14,
+    "110101": 14,
+    "110110": 22,
+    "110111": 1405,
+    "111001": 16,
+    "111010": 16,
+    "111011": 1366,
+    "111100": 20,
+    "111101": 1346,
+    "111110": 1577
+  },
+  "outcomes": {
+    "nested": {
+      "patterns": 8680,
+      "out_of_budget": 0,
+      "shortfall_patterns": 0,
+      "shortfall_in_budget": 0,
+      "saved": 1388800,
+      "requests": 173600,
+      "shortfalls": 0
+    },
+    "nested_plus_zone": {
+      "patterns": 26040,
+      "out_of_budget": 110,
+      "shortfall_patterns": 76,
+      "shortfall_in_budget": 0,
+      "saved": 4162384,
+      "requests": 520800,
+      "shortfalls": 584
+    },
+    "flat_four": {
+      "patterns": 8680,
+      "out_of_budget": 0,
+      "shortfall_patterns": 0,
+      "shortfall_in_budget": 0,
+      "saved": 1302000,
+      "requests": 173600,
+      "shortfalls": 0
+    },
+    "flat_four_plus_zone": {
+      "patterns": 26040,
+      "out_of_budget": 110,
+      "shortfall_patterns": 0,
+      "shortfall_in_budget": 0,
+      "saved": 3906000,
+      "requests": 520800,
+      "shortfalls": 0
+    },
+    "flat_one": {
+      "patterns": 8680,
+      "out_of_budget": 0,
+      "shortfall_patterns": 108,
+      "shortfall_in_budget": 108,
+      "saved": 1561624,
+      "requests": 173600,
+      "shortfalls": 302
+    },
+    "flat_one_plus_zone": {
+      "patterns": 26040,
+      "out_of_budget": 110,
+      "shortfall_patterns": 13360,
+      "shortfall_in_budget": 13250,
+      "saved": 4496644,
+      "requests": 520800,
+      "shortfalls": 53506
+    }
+  }
+}

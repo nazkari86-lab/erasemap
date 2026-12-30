@@ -2,9 +2,9 @@ name: Check mathematical lemmas in Lean
 on:
   workflow_dispatch:
   push:
-    paths: ['proofs/Rollback.lean', 'proofs/Frontier.lean', '.github/workflows/frontier-proof.yml']
+    paths: ['proofs/Rollback.lean', 'proofs/Domains.lean', 'proofs/Frontier.lean', '.github/workflows/frontier-proof.yml']
   pull_request:
-    paths: ['proofs/Rollback.lean', 'proofs/Frontier.lean', '.github/workflows/frontier-proof.yml']
+    paths: ['proofs/Rollback.lean', 'proofs/Domains.lean', 'proofs/Frontier.lean', '.github/workflows/frontier-proof.yml']
 permissions:
   contents: read
 jobs:
@@ -30,3 +30,10 @@ jobs:
           lean-4.33.1-linux/bin/lean -DwarningAsError=true proofs/Rollback.lean | tee rollback.log
           test "$(grep -c '^.EraSeMap\.' rollback.log)" -eq 13
           if grep -Eq 'sorryAx|admit|native_decide' rollback.log; then exit 1; fi
+
+      - name: Check simultaneous local and zone failures
+        run: |
+          set -eo pipefail
+          lean-4.33.1-linux/bin/lean -DwarningAsError=true proofs/Domains.lean | tee domains.log
+          test "$(grep -c '^.EraSeMap.Domains' domains.log)" -eq 4
+          if grep -Eq 'sorryAx|admit|native_decide' domains.log; then exit 1; fi

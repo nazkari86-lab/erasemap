@@ -217,10 +217,34 @@ jobs:
           fi
           echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
           python -m pip install 'psycopg[binary]>=3.2,<4' 'redis>=5,<9'
+      - run: python -m experiments.domain_trace
+      - name: Replay external machine availability data
+        run: |
+          for i in 1 2 3; do
+            if python -m experiments.domain_trace --download; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - run: python -m experiments.domain_service | tee domain-service.json
+        shell: bash
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          def load(file):
+              d = json.loads(Path(file).read_bytes())
+              for k in ("redis","postgres"):
+                  del d[k]
+              return d
+          if load("domain-service.json") != load("benchmark/domains/service.json"):
+              raise SystemExit("Different end-to-end outcome")
+          PY
       - run: python -m experiments.service_recovery | tee recovery.json
         shell: bash
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: service-recovery
-          path: recovery.json
+          path: |
+            recovery.json
+            domain-service.json
           if-no-files-found: error

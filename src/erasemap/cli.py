@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from erasemap import bounded, domains, inventory, predictions, rollback
+from erasemap.checkpoint_files import command as checkpoint_restore
 from erasemap.cpu_profile import differences, host
 from erasemap.divert import command as divert
 from erasemap.live_stores import _load_unique
@@ -116,6 +117,13 @@ def main(argv=None):
     commands.add_parser(
         "domain-checkpoints", help="Protect rollback against simultaneous zone and host outages"
     ).set_defaults(handler=domain_checkpoints)
+    restore = commands.add_parser(
+        "restore-checkpoint", help="Copy a verified pre-deletion checkpoint to a new path"
+    )
+    restore.add_argument("--root", required=True, type=Path)
+    restore.add_argument("--output", required=True, type=Path)
+    restore.add_argument("--cutoff", required=True, type=int)
+    restore.set_defaults(handler=checkpoint_restore)
     files = commands.add_parser(
         "inventory", help="Compare a folder of offline SQLite copies with configured tables"
     )

@@ -1,0 +1,98 @@
+name: Trace four BANKING77 mismatches
+on:
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: 'Cases allowed on matched CPUs, or probe for short controls'
+        type: string
+        default: 'topics13 topics37 topics71 early71'
+      slots:
+        description: 'Numbered candidate runners'
+        type: choice
+        options: ['[0,1,2,3]', '[0,1,2,3,4,5,6,7]', '[0,1]', '[0]']
+        default: '[0,1,2,3]'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: ${{ fromJSON(inputs.slots) }}
+    timeout-minutes: 140
+    env:
+      PYTHONPATH: src:.
+      HF_HUB_OFFLINE: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - name: Register processor
+        run: |
+          lscpu | head -18
+          mkdir cpu
+          lscpu | awk '/^Model name:/{print}' >cpu/model
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: cpu-${{ matrix.slot }}
+          path: cpu/
+      - name: Use each matched EPYC once per case
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIALS: ${{ inputs.trials }}
+          SLOTS: ${{ inputs.slots }}
+          SLOT: ${{ matrix.slot }}
+        run: |
+          for i in {1..30}; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '[.artifacts[] | select(.name|startswith("cpu-"))] | length')
+            if [ "$n" -ge "$(jq length <<<"$SLOTS")" ]; then break; fi
+            sleep 3
+          done
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'cpu-*' --dir fleet
+          python - <<'PY'
+          import os,pathlib
+          candidates=sorted(pathlib.Path('fleet').glob('cpu-*/model'))
+          assigned={}
+          for cpu,items in [('9V45',['topics13','topics71']),('7763',['topics37']),('9V74',['early71'])]:
+              pool=[p for p in candidates if cpu in p.read_text()]
+              todo=[x for x in items if x in os.environ['TRIALS'].split()]
+              for worker,case in zip(pool,todo): assigned[worker.parent.name]=case
+          own='cpu-'+os.environ['SLOT']
+          case=assigned.get(own,'probe' if os.environ['TRIALS']=='probe' else 'skip')
+          print(assigned,own,case)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('case='+case,file=f)
+          PY
+      - uses: actions/checkout@v6
+        if: steps.select.outputs.case != 'skip'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        if: steps.select.outputs.case != 'skip'
+        with:
+          python-version: '3.12'
+      - name: Pinned training dependencies
+        if: steps.select.outputs.case != 'skip'
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+          python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0
+          for i in 1 2 3; do python -m scripts.large_inputs --parts bank bert --download && break; sleep 8; done
+          python -m scripts.large_inputs --parts bank bert
+      - name: Measure from the common checkpoint
+        if: steps.select.outputs.case != 'skip'
+        env:
+          CASE: ${{ steps.select.outputs.case }}
+        run: |
+          mkdir traces
+          if [ "$CASE" = probe ]; then
+            python -u -m experiments.trace77 13 topics traces/four.json --limit 12
+            python -u -m experiments.trace77 13 topics traces/one.json --threads 1 --limit 12
+          else
+            python -u -m experiments.trace77 "${CASE: -2}" "${CASE:0:-2}" "traces/$CASE.json"
+          fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: always() && steps.select.outputs.case != 'skip'
+        with:
+          name: trace-${{ steps.select.outputs.case }}-${{ matrix.slot }}
+          path: traces/
+          if-no-files-found: error

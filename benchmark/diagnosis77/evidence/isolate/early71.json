@@ -1,0 +1,77 @@
+{
+  "smoke": false,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "torch": "2.12.0+cpu",
+  "mode": "early",
+  "seed": 71,
+  "step": 173,
+  "kept": [
+    7310
+  ],
+  "schedule": "e527dda82d1c790cc81ba560361b7fa81dcef36e1df3bc3dfb4ed01822e28617",
+  "state": {
+    "weights": "c7947fc48c1316ef14c93873d48308465d5ef7f4cea60757f887f170714998c6",
+    "optimizer": "7184e636cc80dd61cdb91144e4505f2291bc129814abe62d4ba8421cc63f922f"
+  },
+  "measurements": {
+    "raw": {
+      "input": "9699b1de13a4f3acaebe6ace8cd926bc0aa6d58c609334f58ad9f8b838cb33bf",
+      "dense": "2c8961f9b157fac533efaf858db9ff3181cf0cf03b0b041c955c10c92869495f",
+      "offset": 56,
+      "bias": 56,
+      "logits": "d2fc725d9ab550949682cbe38488b8c3bcdcea15b60c5a33a2107956836191b8",
+      "loss": 3.0045180320739746,
+      "gradient": "ce33a88903818822d5cbcdea87e7e46f7a0c28fefcf5772c2920eb08a2315829"
+    },
+    "copy": {
+      "input": "9699b1de13a4f3acaebe6ace8cd926bc0aa6d58c609334f58ad9f8b838cb33bf",
+      "dense": "47dcd8a9ae1aaab0474ee68efbc6229b7913d4733fe92819c1c84a325d6d505a",
+      "offset": 0,
+      "bias": 0,
+      "logits": "746bf6523c59e33bf0e8f6ddd499049d8ca3844c4d4f90f2d4a8117f35eab554",
+      "loss": 3.004518508911133,
+      "gradient": "d4d444735ead7cca9cee69e799ef8f638392619740a40ca7b766033ed8a47c48"
+    },
+    "weight_only": {
+      "input": "9699b1de13a4f3acaebe6ace8cd926bc0aa6d58c609334f58ad9f8b838cb33bf",
+      "dense": "47dcd8a9ae1aaab0474ee68efbc6229b7913d4733fe92819c1c84a325d6d505a",
+      "offset": 0,
+      "bias": 56,
+      "logits": "746bf6523c59e33bf0e8f6ddd499049d8ca3844c4d4f90f2d4a8117f35eab554",
+      "loss": 3.004518508911133,
+      "gradient": "d4d444735ead7cca9cee69e799ef8f638392619740a40ca7b766033ed8a47c48"
+    },
+    "undo_copy": {
+      "input": "9699b1de13a4f3acaebe6ace8cd926bc0aa6d58c609334f58ad9f8b838cb33bf",
+      "dense": "2c8961f9b157fac533efaf858db9ff3181cf0cf03b0b041c955c10c92869495f",
+      "offset": 56,
+      "bias": 0,
+      "logits": "d2fc725d9ab550949682cbe38488b8c3bcdcea15b60c5a33a2107956836191b8",
+      "loss": 3.0045180320739746,
+      "gradient": "ce33a88903818822d5cbcdea87e7e46f7a0c28fefcf5772c2920eb08a2315829"
+    },
+    "restored": {
+      "input": "9699b1de13a4f3acaebe6ace8cd926bc0aa6d58c609334f58ad9f8b838cb33bf",
+      "dense": "2c8961f9b157fac533efaf858db9ff3181cf0cf03b0b041c955c10c92869495f",
+      "offset": 56,
+      "bias": 56,
+      "logits": "d2fc725d9ab550949682cbe38488b8c3bcdcea15b60c5a33a2107956836191b8",
+      "loss": 3.0045180320739746,
+      "gradient": "ce33a88903818822d5cbcdea87e7e46f7a0c28fefcf5772c2920eb08a2315829"
+    }
+  },
+  "probe": {
+    "4": {
+      "raw": "2c8961f9b157fac533efaf858db9ff3181cf0cf03b0b041c955c10c92869495f",
+      "aligned": "47dcd8a9ae1aaab0474ee68efbc6229b7913d4733fe92819c1c84a325d6d505a",
+      "changed": 551,
+      "maximum": 9.5367431640625e-07
+    },
+    "1": {
+      "raw": "2c8961f9b157fac533efaf858db9ff3181cf0cf03b0b041c955c10c92869495f",
+      "aligned": "47dcd8a9ae1aaab0474ee68efbc6229b7913d4733fe92819c1c84a325d6d505a",
+      "changed": 551,
+      "maximum": 9.5367431640625e-07
+    }
+  }
+}

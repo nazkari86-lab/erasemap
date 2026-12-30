@@ -1,0 +1,25 @@
+{
+ "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+ "torch": "2.12.0+cpu",
+ "threads": 4,
+ "seed": 13,
+ "mode": "topics",
+ "cut": 0,
+ "schedule": "b3cc715f1a28d3b3dd3fbe2934c1b1f7f0902c2c32112d9f163ccd2985d9dc7b",
+ "trace": null,
+ "checkpoint": {
+  "weights": "c9ce98394f1a0e8d9e7cc59af1041206ac1d29ab34724b9fa6e0620f2a9bce2f",
+  "optimizer": "fdaf19b8c4f68b9c674997ddf46c381657265beb12abd6e3c453def5bac76a49"
+ },
+ "old_checkpoint": true,
+ "offsets": [
+  {
+   "56": 199,
+   "0": 2
+  },
+  {
+   "0": 201
+  }
+ ],
+ "partial": 12
+}

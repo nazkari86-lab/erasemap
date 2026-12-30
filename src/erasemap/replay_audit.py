@@ -79,7 +79,7 @@ def compare(repair, refit):
         repair["seed"] == refit["seed"] and equal(repair["common"], refit["common"]),
         "Different protocol, inputs, initial state or schedule",
     )
-    for field in ("mode", "technical"):
+    for field in ("mode", "technical", "experiment"):
         if field in repair or field in refit:
             require(
                 field in repair and field in refit and equal(repair[field], refit[field]),

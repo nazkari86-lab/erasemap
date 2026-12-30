@@ -12,7 +12,7 @@ from scripts.review_random77 import read, schedule, sha
 from scripts.verify_pulse import authenticate
 
 
-def run(args):
+def run(args, *, reviewer_draw=None):
     _, train, test = get_original(Path.home() / ".cache/erasemap/polyai", False)
     samples = train + test
     x, lens = tokenize([r[0] for r in samples])
@@ -27,7 +27,7 @@ def run(args):
         else:
             pulse = read(D / "pulse.json")
             number = FRESH
-        salt = authenticate(pulse, number)
+        salt = authenticate(pulse, number) if reviewer_draw is None else reviewer_draw
 
         def key(j, mode=mode, salt=salt):
             return sha(f"random77/{salt}/{args.seed}/{mode}/{j}".encode()), j
@@ -50,7 +50,7 @@ def run(args):
             arch=args.arch,
             arm="refit",
             seed=args.seed,
-            series=args.series,
+            series=args.series if reviewer_draw is None else "blind",
             mode=mode,
             cut=cut,
             excluded=gone,

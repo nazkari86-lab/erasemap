@@ -78,7 +78,7 @@ def start():
     return args
 
 
-def run(args):
+def run(args, *, reviewer_draw=None):
     arch, seed, series = args.arch, args.seed, args.series
     verify({"bank"})
     _, train, test = from_parquet()
@@ -89,7 +89,11 @@ def run(args):
     cases_by_cut = {}
     for mode in cases(seed, series):
         if series == "new":
-            salt = authenticate(json.loads((D / "pulse.json").read_bytes()), FRESH)
+            salt = (
+                authenticate(json.loads((D / "pulse.json").read_bytes()), FRESH)
+                if reviewer_draw is None
+                else reviewer_draw
+            )
             gone = choose(y[:10003].tolist(), salt, seed, mode, prefix=left)
         else:
             gone = json.loads(
@@ -163,7 +167,7 @@ def run(args):
                 arm="repair",
                 arch=arch,
                 seed=seed,
-                series=series,
+                series=series if reviewer_draw is None else "blind",
                 mode=mode,
                 cut=cut,
                 excluded=gone,

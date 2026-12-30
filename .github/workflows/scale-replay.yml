@@ -1,0 +1,49 @@
+name: Replay frozen billion-scale inputs
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        type: string
+        required: true
+        description: Run ID from scale16.yml
+      models:
+        type: string
+        default: '["smol","pythia","vlm"]'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+    env:
+      MODEL: ${{ matrix.model }}
+      PYTHONPATH: src:.
+      SOURCE: ${{ inputs.source }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+          python -m pip install safetensors==0.8.0 numpy==2.4.6
+      - name: Obtain same verified feature matrices
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$SOURCE" =~ ^[0-9]+$ && "$MODEL" =~ ^(vlm|smol|pythia)$ ]]
+          gh run download "$SOURCE" -n "scale-$MODEL" -D data
+      - run: python -um experiments.scale_replay data report.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: replay-${{ matrix.model }}
+          path: report.json
+          if-no-files-found: error

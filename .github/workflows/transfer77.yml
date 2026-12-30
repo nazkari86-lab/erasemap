@@ -1,0 +1,60 @@
+name: Independent CSV refit and Parquet replay on two architectures
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [cnn, gru]
+        seed: [13,37,71]
+    env:
+      PYTHONPATH: src:.
+      ARCH: ${{ matrix.arch }}
+      SEED: ${{ matrix.seed }}
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.12.0+cpu'
+      - run: python -m pip install transformers==5.9.0 pyarrow==24.0.0 safetensors==0.8.0 py-ecc==8.0.0
+      - name: Verify source files and public draw
+        run: |
+          python -m scripts.fetch_bank77
+          python -m scripts.large_inputs --parts bank --download
+          mkdir -p ~/.cache/erasemap/large10/bert
+          curl --retry 4 -fsSL "$(jq -r '."bert/vocab.txt".url' benchmark/large_inputs.json)" -o ~/.cache/erasemap/large10/bert/vocab.txt
+          echo "$(jq -r '."bert/vocab.txt".sha256' benchmark/large_inputs.json)  $HOME/.cache/erasemap/large10/bert/vocab.txt" | sha256sum -c
+          python -c "import json; from scripts.verify_pulse import authenticate;print(authenticate(json.load(open('benchmark/diagnosis77/pulse.json')),6773120))"
+      - name: Reference from original CSV
+        run: |
+          for s in old new; do python -um scripts.refit_transfer77 "$ARCH" "$SEED" "$s" reports; done
+      - name: Replay from Parquet
+        run: |
+          for s in old new; do python -um experiments.transfer77 "$ARCH" "$SEED" "$s" reports; done
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.arch }}-${{ matrix.seed }}
+          path: reports/
+          if-no-files-found: error
+      - name: Compare unrounded results
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          files=list(Path('reports').glob('*-refit.json'))
+          assert len(files)==(5 if any('old-early' in str(f) for f in files) else 4)
+          for f in files:
+              a,b=(json.loads(Path(str(f).replace('refit',k)).read_bytes()) for k in ('repair','refit'))
+              assert b.pop('arm')=='refit' and a['arm']=='repair'
+              assert all(a[k]==v for k,v in b.items()),f
+              print(f,a['count'],a['now']['correct'])
+          PY

@@ -2,7 +2,17 @@ name: Reproduce hierarchical rollback
 on:
   workflow_dispatch:
   push:
-    paths: ['benchmark/domains/plans.json', '.github/workflows/domains.yml', 'scripts/domain_*.py', 'src/erasemap/domains.py', 'experiments/domain_trial.py']
+    paths:
+      - 'benchmark/domains/plans.json'
+      - 'benchmark/domains/review/**'
+      - '.github/workflows/domains.yml'
+      - 'scripts/domain_*.py'
+      - 'scripts/build_reviewer.py'
+      - 'src/erasemap/domains.py'
+      - 'src/erasemap/rollback.py'
+      - 'experiments/domain_trial.py'
+      - 'experiments/domain_submit.py'
+      - 'tests/test_domain_review.py'
 permissions:
   contents: read
 jobs:
@@ -16,13 +26,42 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Recheck the six preserved trials without third-party packages
+        run: python -IS scripts/domain_review.py archive benchmark/domains/review
       - run: python -m pip install 'scipy==1.17.1' 'py-ecc==8.0.0'
-      - name: Fresh private-format rehearsal on the runner
+      - name: Prepare a separate offline reviewer and seal fresh cases
+        id: seal
         run: |
-          python -IS scripts/domain_review.py new cases.json
-          PYTHONPATH=src:. python -m experiments.domain_submit cases.json > reply.json
-          python -IS scripts/domain_review.py score cases.json reply.json report.json
+          mkdir review
+          cp scripts/domain_{oracle,review}.py review/
+          python -IS review/domain_oracle.py --self-test
+          python -IS review/domain_review.py new cases.json
+          cases=$(python -IS review/domain_review.py seal cases.json)
+          echo "cases=$cases" >> "$GITHUB_OUTPUT"
+      - name: Compute candidate plans and freeze the reply
+        id: freeze
+        run: |
+          PYTHONPATH=src:. python -S -m experiments.domain_submit cases.json --out reply.json
+          reply=$(python -IS review/domain_review.py freeze reply.json)
+          echo "reply=$reply" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: frozen-rollback-plans
+          path: |
+            cases.json
+            reply.json
+          if-no-files-found: error
+      - name: Score and verify the submitted placements by exhaustive enumeration
+        env:
+          CASES: ${{ steps.seal.outputs.cases }}
+          REPLY: ${{ steps.freeze.outputs.reply }}
+        run: |
+          for step in score verify; do
+            python -IS review/domain_review.py "$step" cases.json reply.json report.json \
+              --cases-sha256 "$CASES" --reply-sha256 "$REPLY"
+          done
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() && hashFiles('reply.json') != '' }}
         with:
           name: fresh-rollback-cases
           path: |

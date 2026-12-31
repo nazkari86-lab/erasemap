@@ -16,6 +16,8 @@ jobs:
       - run: python -m pip install '.[dev]'
       - run: python -m pytest -q
       - run: python -m scripts.verify_plan --check
+      - run: python -m scripts.check_replication
+      - run: python -m scripts.check_replication --series
       - run: python -m scripts.exhaustive --check
       - run: python -m experiments.rollback_budget --check
       - run: python -IS scripts/review_rollback.py
@@ -71,6 +73,10 @@ jobs:
           python -S -m scripts.blind score trial/cases.json trial/predictions.json --commit "${{ steps.lock.outputs.pin }}" --frozen "${{ steps.lock.outputs.frozen }}" > trial/report.json
           jq 'del(.records)' trial/report.json
           jq -e '.cases==160 and .controls>0 and .vulnerable>0 and .excluded>0 and .verdict=="PASS"' trial/report.json
+      - name: Replay the draw and compare all rows with the frozen plans
+        run: |
+          python -S -m scripts.check_replication trial \
+            --commit "${{ steps.lock.outputs.pin }}" --frozen "${{ steps.lock.outputs.frozen }}"
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: internal-replication

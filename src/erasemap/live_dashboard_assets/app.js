@@ -37,6 +37,7 @@ async function request(path,data={},file,headers={}){
 function show(d,html){
  report=d;
  out.innerHTML=html+group('Подробный отчёт','<pre>'+esc(JSON.stringify(d,null,2))+'</pre>');
+ out.querySelectorAll('.comparison').forEach(labelRows);
  out.hidden=$('#export').hidden=false;
  if(page==='live'){out.focus({preventScroll:true});out.scrollIntoView({block:'start'})}
 }
@@ -52,6 +53,13 @@ async function run(fn){
  catch(e){clear();msg.className='bad';msg.textContent=e.message;msg.scrollIntoView({block:'nearest'})}
  finally{controls.forEach(x=>x.disabled=false);busy=false}
 }
+// Stack only wide result tables. Keep true headers for print and screen readers.
+function labelRows(container){
+ const columns=[...container.querySelectorAll('thead th')];
+ for(const row of container.querySelectorAll('tbody tr')){
+  [...row.cells].forEach((cell,i)=>cell.dataset.label=columns[i].textContent);
+ }
+}
 function training(d){
  const r=d.rows,c=d.comparisons,n=d.neural.results,s=n.stale,w=d.neural.work;
  const ok=d.verdict==='MATCH'&&r.protected===0&&n.replay.exact&&c.subtraction.exact_next_state;
@@ -64,7 +72,7 @@ function training(d){
  show(d,'<div class="eyebrow">UCI HAR · Участник № '+d.deleted[0]+'</div>'+
  '<h2>'+(restored?'Архив вернул записи. ':'')+(r.protected===0?'Базу очистили повторно.':'В базе остались записи.')+'</h2>'+
  '<ol class="flow training-flow">'+steps.map(([label,x],i)=>'<li>'+label+'<b class="'+(i===0?'':x===0?'good':'bad')+'">'+number(x)+'</b></li>').join('')+'</ol>'+
- '<p>Сохранились измерения других участников — '+number(r.retained)+'. '+(restored?'Сам архив по-прежнему содержит удалённые записи.':'')+'</p>'+
+ '<p>Число измерений других участников — '+number(r.retained)+'. '+(restored?'Сам архив по-прежнему содержит удалённые записи.':'')+'</p>'+
  '<h3>Что изменилось в моделях после дообучения?</h3>'+
  '<p>Сравнили ответы на '+number(d.test_windows)+' примерах с ответами моделей, обученных без этого участника. Стрелка показывает число расхождений до и после дообучения.</p>'+
  '<table class="models"><caption class="sr">Число расхождений с эталоном</caption><thead><tr><th scope="col">Модель</th><th scope="col">Старые расчёты</th><th scope="col">После исправления</th></tr></thead><tbody>'+rows+'</tbody></table>'+
@@ -178,8 +186,8 @@ function storage(d){
  let s=heading(ok,title)+'<p>ID '+esc(a.subject)+' · Проверено только текущее состояние подключённых таблиц и ключей.</p>';
  if(a.unavailable_stores)s+='<p class="bad">Недоступно источников — '+a.unavailable_stores+'. '+(total(a.stores)?'Уже найдено записей и ключей — '+total(a.stores)+'. ':'')+'Проверьте подключение и повторите проверку.</p>';
  if(failed)s+='<p class="bad">Ранее выполненные операции могли сохраниться. Сверьте результат по каждому источнику перед повторной попыткой.</p>';
- s+=table(['Хранилище',...(d.before?['До']:[]),'Сейчас','Удаление'],a.stores.map((v,i)=>[v.label,...(d.before?[d.before.stores[i].count]:[]),v.count??'Нет данных',attempt(v)]));
- if(!a.unavailable_stores&&readOnly)s+='<p>В источниках только для чтения останутся записи или ключи — '+readOnly+'.</p>';
+ s+='<div class="comparison">'+table(['Хранилище',...(d.before?['До']:[]),'Сейчас','Удаление'],a.stores.map((v,i)=>[v.label,...(d.before?[d.before.stores[i].count]:[]),v.count??'Нет данных',attempt(v)]))+'</div>';
+ if(!a.unavailable_stores&&readOnly)s+='<p>Записей и ключей в источниках только для чтения — '+readOnly+'.</p>';
  if(plan&&!a.unavailable_stores&&writable){
   for(const x of d.examples||[])s+='<h3>'+esc(x.name)+' · '+(x.truncated?'первые 50 строк':'поля для просмотра')+'</h3>'+table(x.columns,x.rows);
   s+='<h3>К удалению — '+writable+'</h3><p>Удалятся все найденные строки и ключи разрешённых источников, включая строки за пределами просмотра. Если данные изменятся, потребуется новый план. Общего отката нет. Копии, модель и Qdrant останутся без изменений.</p>'+form('delete',input('confirmation','Повторите ID '+esc(d.subject)),'Удалить записи').replace('<button>','<button class="warn">');
@@ -188,12 +196,15 @@ function storage(d){
 }
 function trial(d){
  const a=d.archive,w=d.working;
+ if(![a,w].every(x=>x?.after===0&&x.others_unchanged===true)){
+  show(d,heading(false,'Результат репетиции не подтверждён'));return
+ }
  const title=d.returned_count?'В архиве есть записи, которых сейчас нет':a.before?'Архив содержит записи с уже известными ключами':'В этом архиве записей для выбранного ID нет';
  const row=(name,x)=>[name,x.before,x.after,x.other_rows];
  show(d,'<div class="eyebrow">Репетиция · '+esc(d.store)+'</div>'+
   '<h2 class="'+(a.before?'bad':'')+'">'+title+'</h2>'+
   '<p>После замены базы архивом записей этого ID будет '+a.before+'. Из них сейчас отсутствуют в рабочей базе — '+d.returned_count+'.</p>'+
-  table(['Временная база','До удаления','После','Остальные строки'],[row('Из рабочей базы',w),row('Из архива',a)])+
+  '<div class="comparison">'+table(['Временная база','До удаления','После','Остальные строки'],[row('Из рабочей базы',w),row('Из архива',a)])+'</div>'+
   '<p class="outcome">В обеих временных базах после удаления осталось 0 записей этого ID. Все остальные строки выбранной таблицы сохранились без изменений.</p>'+
   '<p>Рабочая база и исходный архив не менялись. Другие таблицы, индексы и модели здесь не проверялись.</p>');
 }
@@ -224,7 +235,7 @@ function comparison(d){
  return heading(!bad&&!changed&&!points?.changed_count&&!d.returned&&d.live.status==='NOT_DETECTED',(d.kind==='model'?'Модель':'Qdrant')+' · '+title)+'<p>'+esc(d.subject)+' · '+(bad?'Сравнение ограничено. '+esc(limitation(d.assessment?.reason)||'Проверьте доступность источников.'):d.returned?'В копии найдено то, чего нет в рабочей версии.' :d.assessment?.status==='CONTENT_CHANGED'?'Изменилось содержимое точек.':'Сравнение завершено.')+'</p>'+
  (points?'<p>Сравнили общих точек — '+esc(points.checked_count)+'. Из них изменились — '+esc(points.changed_count)+'.</p>':'')+
  (changed?'<p>Изменилось ответов на целевые примеры — '+esc(changed)+'. Различие ответов само по себе не доказывает возврата данных.</p>':'')+
- table(['Версия','Результат',d.kind==='model'?'Версия модели':'Точек','Причина'],[d.live,d.restored].map((x,i)=>[i?'Копия':'Рабочая',label(x),x.count??x.version,x.reason]))+(d.kind==='model'&&d.live.probes?table(['Проверка','Рабочая модель','Копия'],d.live.probes.map((row,i)=>[row.name,row.prediction,d.restored.probes?.[i]?.prediction])):'')+(d.kind==='qdrant'?'<p>Точек только в копии — '+(d.comparison_complete===false?(d.returned_count?'не менее '+esc(d.returned_count):'не установлено'):esc(d.returned_count))+'.</p>':'')+'<p>Проверены только указанные ID или ответы. Это не доказывает полного удаления.</p>';
+ '<div class="comparison">'+table(['Версия','Результат',d.kind==='model'?'Версия модели':'Точек','Причина'],[d.live,d.restored].map((x,i)=>[i?'Копия':'Рабочая',label(x),x.count??x.version,x.reason]))+'</div>'+(d.kind==='model'&&d.live.probes?table(['Проверка','Рабочая модель','Копия'],d.live.probes.map((row,i)=>[row.name,row.prediction,d.restored.probes?.[i]?.prediction])):'')+(d.kind==='qdrant'?'<p>Точек только в копии — '+(d.comparison_complete===false?(d.returned_count?'не менее '+esc(d.returned_count):'не установлено'):esc(d.returned_count))+'.</p>':'')+'<p>Проверены только указанные ID или ответы. Это не доказывает полного удаления.</p>';
 }
 async function action(k,data){
  if(k==='forget'){
@@ -244,9 +255,7 @@ async function action(k,data){
  '<p>Сначала считаем оценки всех '+d.catalog_size+' позиций в текущем каталоге. Новый вектор читаем только тогда, когда он ещё может повлиять на ответ.</p>'+
  '<div class="comparison">'+table(['Записано','Напрямую','Через EraSeMap','Чтений из оставшихся'],rows)+'</div>'+
  '<small>В последнем столбце показано, сколько новых векторов понадобилось на каждом шаге. Повторные чтения считаются отдельно. Время работы здесь не измеряется.</small>');
- const labels=[...out.querySelectorAll('.comparison th')];
  out.querySelectorAll('.comparison tbody tr').forEach((tr,i)=>{
- [...tr.cells].forEach((td,j)=>td.dataset.label=labels[j].textContent);
  if(d.stages[i].raw.join()!==d.target.join())tr.cells[1].classList.add('different')
  });
  return

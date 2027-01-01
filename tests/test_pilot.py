@@ -99,3 +99,52 @@ def test_rehearsal_through_readonly_panel_preserves_inputs_and_controls(tmp_path
         finally:
             server.shutdown()
     assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("target", ["live", "archive"])
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "UPDATE data SET x='other' WHERE owner='b'",
+        "SELECT RAISE(IGNORE)",
+        "SELECT count(*) FROM data a, data b, data c",
+    ],
+)
+def test_both_rehearsals_stop_before_triggers(tmp_path, operation, target):
+    from io import BytesIO
+
+    from erasemap.live_stores import StoreError, load_stores
+    from erasemap.sqlite_rehearsal import rehearse_upload
+
+    paths = {key: tmp_path / f"{key}.db" for key in ("live", "archive")}
+    for key, path in paths.items():
+        with closing(sqlite3.connect(path)) as db:
+            db.executescript(
+                "CREATE TABLE data(id INTEGER PRIMARY KEY, owner TEXT, x TEXT);"
+                "INSERT INTO data VALUES(1,'a','a'),(2,'b','b');"
+            )
+            if key == target:
+                when = "BEFORE" if "RAISE" in operation else "AFTER"
+                db.executescript(f"CREATE TRIGGER t {when} DELETE ON data BEGIN {operation}; END;")
+    config = tmp_path / "stores.json"
+    config.write_text(
+        json.dumps(
+            {
+                "stores": [
+                    dict(
+                        name="users",
+                        kind="sqlite",
+                        path="live.db",
+                        table="data",
+                        subject_column="owner",
+                    )
+                ]
+            }
+        )
+    )
+    original = {k: p.read_bytes() for k, p in paths.items()}
+    with pytest.raises(StoreError, match="триггерами"):
+        run(config, paths["archive"], "a")
+    with pytest.raises(StoreError, match="триггерами"):
+        rehearse_upload(load_stores(config)[0], "a", BytesIO(original["archive"]))
+    assert original == {k: p.read_bytes() for k, p in paths.items()}

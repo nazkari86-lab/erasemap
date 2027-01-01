@@ -82,3 +82,13 @@ def test_prepare_fails_if_any_source_is_unavailable(tmp_path, capsys):
         db.executescript("CREATE TABLE users(id TEXT); INSERT INTO users VALUES('10');")
     assert main(args) == 0
     assert json.loads(capsys.readouterr().out)["status"] == "PRESENT"
+
+
+def test_sqlite_version_requirement_is_reported(tmp_path, monkeypatch):
+    config = configured(tmp_path)
+    with closing(sqlite3.connect(tmp_path / "users.sqlite")) as db:
+        db.execute("CREATE TABLE users(id TEXT)")
+    monkeypatch.setattr(sqlite3, "sqlite_version_info", (3, 36, 0))
+    report = inspect(load_stores(config), "A12")
+    assert report["status"] == "UNVERIFIED"
+    assert "3.37" in report["stores"][0]["error"]

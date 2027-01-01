@@ -17,7 +17,7 @@ def _control(conn, store, subject, *, bounded):
     c = f'"{store.column}"'
     where = f"typeof({c}) NOT IN ('text','integer') OR CAST({c} AS TEXT) COLLATE BINARY <> ?"
     cursor = conn.execute(f'SELECT * FROM main."{store.table}" WHERE ' + where, (subject,))
-    # Rows may be reordered by a deletion. Bound memory independently of database size.
+    # Rows may be reordered by a deletion. The panel caps the number of fingerprints.
     digests = []
     for row in cursor:
         if bounded and len(digests) >= 500_000:
@@ -52,18 +52,36 @@ def _copy_working(source, path, *, bounded=False):
 
 
 def _trial(path, store, subject, *, bounded=False):
+    # Reject even read-only triggers before executing SQL from a disposable schema.
+    # An authorizer that blocks writes alone cannot bound work inside SELECT triggers.
+    with closing(sqlite3.connect(path)) as check:
+        check.execute("PRAGMA trusted_schema=OFF")
+        if check.execute(
+            "SELECT 1 FROM main.sqlite_schema WHERE type='trigger' "
+            "AND tbl_name = ? COLLATE NOCASE LIMIT 1",
+            (store.table,),
+        ).fetchone():
+            raise StoreError("Репетиция для таблиц с триггерами не поддерживается.")
     disposable = replace(store, location=str(path), allow_delete=True)
     plan = prepare((disposable,), subject)
     if plan["unavailable_stores"]:
         raise StoreError("Не удалось прочитать временную таблицу.")
     with closing(sqlite3.connect(path)) as temp:
         temp.execute("PRAGMA trusted_schema=OFF")
+        if bounded:
+            deadline = monotonic() + 30
+            temp.set_progress_handler(lambda: int(monotonic() > deadline), 1000)
         control = _control(temp, store, subject, bounded=bounded)
         r = execute((disposable,), subject, plan["plan_digest"])
         unchanged = control == _control(temp, store, subject, bounded=bounded)
     before = plan["stores"][0]["count"]
     after = r["after"]["stores"][0]["count"]
-    if not unchanged or after != 0 or sum(c.get("deleted", 0) for c in r["changes"]) != before:
+    if (
+        not unchanged
+        or after != 0
+        or any("error" in c for c in r["changes"])
+        or sum(c.get("deleted", 0) for c in r["changes"]) != before
+    ):
         raise StoreError("Удаление не подтверждено. Проверьте ограничения и триггеры таблицы.")
     return dict(before=before, after=after, other_rows=control[0], others_unchanged=unchanged)
 

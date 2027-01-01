@@ -108,6 +108,17 @@ jobs:
       - name: Replay the complete offline kit on Windows
         shell: pwsh
         run: .\Проверить_результаты.cmd
+      - name: Verify a failed check reaches the Windows caller
+        shell: pwsh
+        run: |
+          $test = Join-Path $env:RUNNER_TEMP 'kit check'
+          New-Item -ItemType Directory -Path "$test/scripts" -Force | Out-Null
+          Copy-Item ./Проверить_результаты.cmd $test
+          Set-Content -Path "$test/scripts/check_results.py" -Value 'raise SystemExit(17)'
+          $PSNativeCommandUseErrorActionPreference = $false
+          & "$test/Проверить_результаты.cmd"
+          if ($LASTEXITCODE -ne 17) { throw "Unexpected status $LASTEXITCODE" }
+          exit 0
       - run: python -m scripts.verify_plan --check
   audit:
     runs-on: ubuntu-latest

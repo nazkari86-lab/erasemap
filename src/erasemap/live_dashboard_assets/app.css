@@ -70,7 +70,7 @@ small{color:var(--muted)}.row{justify-content:space-between}article details{marg
  #out .comparison .scroll table{width:100%;min-width:0}
  #out .comparison thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  #out .comparison tr{display:block;border-top:1px solid #c9cfca;padding:10px 0}
- #out .comparison td{display:block;border:0;padding:3px;font-size:15px;line-height:1.45}
+ #out .comparison td{display:block;border:0;padding:3px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
  #out .comparison td:before{content:attr(data-label);display:block;font-size:13px;font-weight:600;color:#44625f}
  #out .comparison td:first-child:before,#out .comparison td:last-child:before{display:inline;margin-right:10px}
 }
@@ -86,6 +86,7 @@ small{color:var(--muted)}.row{justify-content:space-between}article details{marg
  .readStats dd{margin:0;font-size:24px}
  .readStats dd span{font-size:15px}
  #out .comparison .scroll tr td:first-child{position:static;max-width:none;background:none}
+ #out .comparison .scroll td{padding:5px 2px;overflow-wrap:anywhere}
 }
 @media screen and (max-width:480px){
  .readStats div{display:block}

@@ -148,6 +148,8 @@ def valid_subject(subject: str) -> None:
 
 
 def _sqlite_predicate(db: sqlite3.Connection, store: Store) -> str:
+    if sqlite3.sqlite_version_info < (3, 37, 0):
+        raise StoreError("Для проверки таблицы требуется SQLite 3.37 или новее.")
     table, column = store.table, store.column
     relation = db.execute(
         "SELECT type FROM pragma_table_list WHERE schema = 'main' AND name = ?", (table,)

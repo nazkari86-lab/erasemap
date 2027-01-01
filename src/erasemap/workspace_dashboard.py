@@ -40,6 +40,7 @@ def serve_dashboard(
     snapshot_upload: Callable[[str, BinaryIO, int], dict[str, object]] | None = None,
     joint_upload: Callable[[str, str, str, BinaryIO, int], dict[str, object]] | None = None,
     report_upload: Callable | None = None,
+    rehearsal_upload: Callable[[str, str, BinaryIO], dict[str, object]] | None = None,
     sqlite_upload: Callable[[str, str, BinaryIO], dict[str, object]] | None = None,
 ) -> tuple[ThreadingHTTPServer, str, str]:
     """Serve static local assets and fixed JSON commands behind a per-session capability."""
@@ -216,6 +217,9 @@ def serve_dashboard(
                     if overview:
                         assert report_upload is not None
                         result = report_upload(ids[0], store, revisions[0], snapshot)
+                    elif sqlite and self._request_target() == "/api/sqlite-trial":
+                        assert rehearsal_upload is not None
+                        result = rehearsal_upload(ids[0], store, snapshot)
                     elif sqlite:
                         assert sqlite_upload is not None
                         result = sqlite_upload(ids[0], store, snapshot)
@@ -248,7 +252,7 @@ def serve_dashboard(
             joint = target == "/api/audit-restore-both" and joint_upload is not None
             sqlite = (target == "/api/sqlite-copy" and sqlite_upload is not None) or (
                 target == "/api/summary-copy" and report_upload is not None
-            )
+            ) or (target == "/api/sqlite-trial" and rehearsal_upload is not None)
             if (upload or joint or sqlite or target in origin_required) and self.headers.get_all(
                 "Origin"
             ) != [origin]:

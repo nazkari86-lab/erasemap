@@ -136,6 +136,38 @@ def test_failed_restored_control_withholds_return_even_when_probe_matches() -> N
     assert report["assessment"] == {"status": "UNVERIFIED", "reason": "control_failed"}
 
 
+@pytest.mark.parametrize("problem", ["no_control", "no_subject", "same_input", "duplicate_name"])
+def test_invalid_in_memory_probes_cannot_confirm_return_or_absence(
+    monkeypatch: pytest.MonkeyPatch, problem: str
+) -> None:
+    target = audit.panel_model_probe("target", "subject", "equals", "hit", "one", "text")
+    control = audit.panel_model_probe("check", "control", "equals", "ok", "two", "text")
+    if problem == "no_control":
+        control["role"] = "subject"
+    elif problem == "no_subject":
+        target["role"] = "control"
+    elif problem == "same_input":
+        control["input"] = target["input"]
+    else:
+        control["name"] = target["name"]
+    monkeypatch.setattr(audit, "_service_json", lambda *_: pytest.fail("invalid probes sent"))
+    model = {stage: audit.ModelTarget(stage, "") for stage in ("live", "restored")}
+    check = audit.ExternalAudit({}, "", "", model, None, {"example": [target, control]})
+    report = check.compare("example", "model")
+    assert report["returned"] is False
+    assert report["assessment"] == {"status": "UNVERIFIED", "reason": "working_unverified"}
+    assert "model_test_changes" not in report and "model_output_changes" not in report
+
+
+@pytest.mark.parametrize(("rule", "threshold"), [("at_least", 2**53 + 1), ("at_most", 2**53 + 3)])
+def test_integer_threshold_does_not_round_towards_a_false_match(
+    rule: str, threshold: int
+) -> None:
+    probe = audit.panel_model_probe("p", "subject", rule, str(threshold), "one", "text")
+    assert audit._matched(threshold, probe)
+    assert not audit._matched(threshold - 1 if rule == "at_least" else threshold + 1, probe)
+
+
 @pytest.mark.parametrize("controls_pass", [True, False])
 def test_model_reports_returned_tests_alongside_existing_matches(
     monkeypatch: pytest.MonkeyPatch, controls_pass: bool
@@ -237,6 +269,34 @@ def test_qdrant_does_not_infer_return_from_truncated_live_sample() -> None:
     assert "reappeared_sample_ids" not in report
 
 
+@pytest.mark.parametrize("changed", [False, True])
+def test_partial_live_inventory_preserves_only_observed_content_changes(changed: bool) -> None:
+    selection = audit.ContentSelection(True, ())
+
+    def stage(count: int, vectors: dict[str, int]) -> dict[str, object]:
+        return {
+            "status": "PRESENT",
+            "count": count,
+            "_point_ids": list(vectors),
+            "_point_content": {
+                key: selection.fingerprint({"vector": [value]}) for key, value in vectors.items()
+            },
+        }
+
+    live = stage(3, {"1": 1, "2": 2})
+    copy = stage(2, {"1": 5 if changed else 1, "3": 3})
+    report = audit.ExternalAudit._report("example", "qdrant", live, copy, selection)
+    assert report["returned"] is False and "returned_count" not in report
+    assert report["assessment"] == {
+        "status": "PARTIAL_CONTENT_CHANGED" if changed else "UNVERIFIED",
+        "reason": "working_inventory_partial",
+    }
+    info = report["content_comparison"]
+    assert isinstance(info, dict) and not info["complete"]
+    assert info["checked_count"] == 1 and info["changed_count"] == int(changed)
+    assert "_point_content" not in live and "_point_content" not in copy
+
+
 def test_qdrant_reads_pages_and_finds_missing_id_after_preview(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -254,7 +314,9 @@ def test_qdrant_reads_pages_and_finds_missing_id_after_preview(
                 start = values.index(data["offset"]) if "offset" in data else 0
                 end = start + data["limit"]
                 result = {
-                    "points": [{"id": n, "payload": {"owner": "subject"}} for n in values[start:end]],
+                    "points": [
+                        {"id": n, "payload": {"owner": "subject"}} for n in values[start:end]
+                    ],
                     "next_page_offset": values[end] if end < len(values) else None,
                 }
         return {"status": "ok", "result": result}
@@ -278,6 +340,39 @@ def test_qdrant_reads_pages_and_finds_missing_id_after_preview(
     assert isinstance(live, dict)
     assert len(live["ids"]) == 20 and live["ids_checked"] == 26
     assert "_point_ids" not in live
+
+
+@pytest.mark.parametrize(
+    ("cursor", "limit"),
+    [(False, 1), (-1, 1), (2**64, 1), ("", 1), (" ", 1), (1, 2), (2, 2)],
+)
+def test_inconsistent_scroll_cannot_prove_a_return(
+    monkeypatch: pytest.MonkeyPatch, cursor: object, limit: int
+) -> None:
+    monkeypatch.setattr(audit, "_QDRANT_PAGE_SIZE", 1)
+    # At the cap we can check the cursor type. Otherwise the next page must start there.
+    monkeypatch.setattr(audit, "_QDRANT_READ_LIMIT", limit)
+
+    def query(target: audit.QdrantTarget, operation: str = "", **body: Any) -> dict[str, Any]:
+        if not operation:
+            return {"payload_schema": {"owner": {"data_type": "keyword"}}}
+        copy = target.collection == "restored"
+        if "/count" in operation:
+            return {"count": 2 if copy else 0}
+        if not copy:
+            return {"points": []}
+        first = "offset" not in body
+        return {
+            "points": [{"id": 1 if first else 3, "payload": {"owner": "example"}}],
+            "next_page_offset": cursor if first else None,
+        }
+
+    monkeypatch.setattr(audit.QdrantTarget, "query", query)
+    targets = {stage: audit.QdrantTarget("mock", stage, "") for stage in ("live", "restored")}
+    check = audit.ExternalAudit(targets, "owner", "keyword", {}, None)
+    report = check.compare("example", "qdrant")
+    assert report["assessment"] == {"status": "UNVERIFIED", "reason": "copy_unverified"}
+    assert report["returned"] is False and "returned_count" not in report
 
 
 def test_qdrant_rejects_duplicate_points_across_pages(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -349,13 +349,14 @@ class ExternalAudit:
                     live_only = [point for point in live_ids if point not in in_copy]
                     report["live_only_count"] = len(live_only)
                     report["live_only_sample_ids"] = live_only[:_QDRANT_PREVIEW]
-                if content is not None:
-                    report["content_comparison"] = content.compare(
-                        live["_point_content"], restored["_point_content"],
-                        complete=restored_complete, preview=_QDRANT_PREVIEW,
-                    )
             else:
                 report["comparison_issue"] = "live_inventory_truncated"
+            # Shared points remain comparable even when absence from either list is uncertain.
+            if content is not None:
+                report["content_comparison"] = content.compare(
+                    live["_point_content"], restored["_point_content"],
+                    complete=live_complete and restored_complete, preview=_QDRANT_PREVIEW,
+                )
         if kind == "qdrant":
             for stage in (live, restored):
                 stage.pop("_point_ids", None)
@@ -418,6 +419,12 @@ def _owner_matches(payload, key: str, expected: str | int) -> bool:
     )
 
 
+def _valid_point_id(value: Any) -> bool:
+    return (type(value) is int and 0 <= value < 2**64) or (
+        isinstance(value, str) and bool(value.strip())
+    )
+
+
 def _qdrant_point_ids(
     target: QdrantTarget,
     filter_value: dict[str, Any],
@@ -448,15 +455,18 @@ def _qdrant_point_ids(
         except _LargeResponse:
             if not content or page_size <= 1:
                 raise
-            page_limit = page_size // 2
+            page_limit = (page_size + 1) // 2
             continue
         points, offset = data.get("points"), data.get("next_page_offset")
         if not isinstance(points, list) or len(points) != min(page_size, limit - len(ids)):
             break
         if any(
-            not isinstance(point, dict) or type(point.get("id")) not in {int, str}
+            not isinstance(point, dict) or not _valid_point_id(point.get("id"))
             for point in points
         ):
+            break
+        # Scroll offsets identify the first point of the next page, inclusively.
+        if "offset" in query and points[0]["id"] != query["offset"]:
             break
         if owner and any(
             not _owner_matches(point.get("payload"), owner["key"], owner["match"]["value"])
@@ -474,10 +484,10 @@ def _qdrant_point_ids(
         seen.update(new_ids)
         if (offset is None) != (len(ids) == count):
             break
+        if offset is not None and (not _valid_point_id(offset) or offset in offsets):
+            break
         if len(ids) == limit:
             return ids
-        if not isinstance(offset, (int, str)) or type(offset) is bool or offset in offsets:
-            break
         offsets.add(offset)
         query["offset"] = offset
     raise StoreError("Число точек и страницы Qdrant расходятся. Повторите проверку.")
@@ -494,15 +504,23 @@ def validate_control_inputs(rows: list[dict[str, Any]]) -> None:
 
 
 def _load_probes(path: Path | None, subject: str) -> list[dict[str, Any]]:
+    if path is None:
+        raise StoreError("Сохраните тесты модели для выбранного ID.")
     try:
-        if path is None:
-            raise StoreError("Сохраните тесты модели для выбранного ID.")
         subjects = _read_json(path)
         if not isinstance(subjects, dict):
             raise ValueError
-        rows = subjects.get(subject)
-        if rows is None:
-            raise StoreError("Файл тестов модели не содержит примеров для этого ID.")
+    except (OSError, ValueError, RecursionError):
+        raise StoreError("Файл тестов модели недоступен или содержит неправильные тесты.") from None
+    rows = subjects.get(subject)
+    if rows is None:
+        raise StoreError("Файл тестов модели не содержит примеров для этого ID.")
+    _validate_probes(rows)
+    return rows
+
+
+def _validate_probes(rows: Any) -> None:
+    try:
         if not isinstance(rows, list) or not 2 <= len(rows) <= 20:
             raise ValueError
         names = set()
@@ -529,12 +547,17 @@ def _load_probes(path: Path | None, subject: str) -> list[dict[str, Any]]:
         if roles != {"subject", "control"}:
             raise ValueError
         json.dumps(rows, allow_nan=False)
-        validate_control_inputs(rows)
-    except (OSError, ValueError, RecursionError) as error:
-        if isinstance(error, StoreError):
-            raise
-        raise StoreError("Файл тестов модели недоступен или содержит неправильные тесты.") from None
-    return rows
+    except (TypeError, ValueError, RecursionError):
+        raise StoreError("Проверьте набор тестов модели и контрольные примеры.") from None
+    validate_control_inputs(rows)
+
+
+def _scalar(text: str) -> int | float:
+    raw = text.strip().replace(",", ".")
+    value = int(raw) if re.fullmatch(r"[+-]?[0-9]+", raw) else float(raw)
+    if not _number(value):
+        raise ValueError
+    return value
 
 
 def panel_model_probe(
@@ -543,9 +566,7 @@ def panel_model_probe(
     if rule not in {"equals", "contains", "at_least", "at_most"} or not text or len(text) > 8192:
         raise ValueError
     if rule in {"at_least", "at_most"}:
-        threshold: str | float = float(value.replace(",", "."))
-        if not _number(threshold):
-            raise ValueError
+        threshold: str | int | float = _scalar(value)
     else:
         threshold = value
         if not 1 <= len(value) <= 500:
@@ -553,10 +574,7 @@ def panel_model_probe(
     if kind == "text":
         model_input: str | int | float | list[float] = text
     elif kind == "scalar":
-        raw = text.strip().replace(",", ".")
-        model_input = int(raw) if re.fullmatch(r"[+-]?[0-9]+", raw) else float(raw)
-        if not _number(model_input):
-            raise ValueError
+        model_input = _scalar(text)
     elif kind == "numbers":
         model_input = [float(item.strip()) for item in text.split(",")]
         if not all(_number(item) for item in model_input):
@@ -578,6 +596,7 @@ def _matched(prediction: Any, probe: dict[str, Any]) -> bool:
 
 
 def _model_stage(target: ModelTarget, probes: list[dict[str, Any]]) -> dict[str, Any]:
+    _validate_probes(probes)
     result = _service_json(
         target.endpoint,
         "Authorization",

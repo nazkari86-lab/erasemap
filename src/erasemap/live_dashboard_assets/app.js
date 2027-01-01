@@ -38,12 +38,12 @@ function show(d,html){
  report=d;
  out.innerHTML=html+group('Подробный отчёт','<pre>'+esc(JSON.stringify(d,null,2))+'</pre>');
  out.hidden=$('#export').hidden=false;
- if(page==='live')out.scrollIntoView({block:'start'});
+ if(page==='live'){out.focus({preventScroll:true});out.scrollIntoView({block:'start'})}
 }
 async function run(fn){
  if(busy)return;
  busy=true;msg.className='';msg.textContent='Идёт проверка…';
- const controls=[...document.querySelectorAll('button,input,select,textarea')];
+ const controls=[...document.querySelectorAll('button,input,select,textarea')].filter(x=>!x.disabled);
  controls.forEach(x=>x.disabled=true);
  try{
   await fn();msg.textContent='';
@@ -54,19 +54,23 @@ async function run(fn){
 }
 function training(d){
  const r=d.rows,c=d.comparisons,n=d.neural.results,s=n.stale,w=d.neural.work;
- const ok=d.verdict==='MATCH';
- const steps=[['До удаления',r.before],['Удалили',r.after],['Вернули копию',r.restored],['Удалили повторно',r.protected]];
+ const ok=d.verdict==='MATCH'&&r.protected===0&&n.replay.exact&&c.subtraction.exact_next_state;
+ const steps=[['До удаления',r.before],['После удаления',r.after],['Из архива',r.restored],['После очистки',r.protected]];
  const models=[['Линейная модель',c.old.changed_labels,c.old.next_changed_labels,c.subtraction.changed_labels,c.subtraction.next_changed_labels],['Нейросеть',s.now,s.after,n.replay.now,n.replay.after]];
- const rows=models.map(([name,a,b,x,y])=>'<tr><th scope="row">'+name+'</th><td>'+a+' → '+b+'</td><td>'+x+' → '+y+'</td></tr>').join('');
- show(d,heading(ok,ok?'Архив вернул записи участника № '+d.deleted[0]:'Не удалось подтвердить результат')+
- '<p>Число записей этого участника в базе на каждом шаге</p>'+
- '<ol class="flow">'+steps.map(([label,x],i)=>'<li>'+label+'<b class="'+(i===0?'':x===0?'good':'bad')+'">'+x+'</b></li>').join('')+'</ol>'+
- '<p>'+(ok?'После повторного удаления в базе остались только измерения других участников. Их всего '+r.retained+'. Старая копия по-прежнему содержит удалённые записи.':'Проверьте числа на каждом шаге и подробный отчёт.')+'</p>'+
- '<h3>А если модель уже училась на этих данных?</h3>'+
- '<p>Для каждой модели мы обучили ещё одну, без этого участника. Это эталон. Считаем, в скольких из '+d.test_windows+' примеров ответы отличаются от эталона. Ноль означает совпадение ответов. Обе модели могут ошибаться одинаково.</p>'+
- '<table class="models'+(ok?' match':'')+'"><caption>Расхождения до и после дообучения</caption><thead><tr><th scope="col">Модель</th><th scope="col">Со старой памятью</th><th scope="col">После исправления</th></tr></thead><tbody>'+rows+'</tbody></table>'+
- (ok?'<p>После исправления у обеих моделей совпали и ответы, и внутреннее состояние с соответствующим эталоном.</p>':'')+
- group('Что хранится в памяти модели?', '<p>Для следующего шага обучения модель сохраняет промежуточные расчёты. Мы сравнили две копии с одинаковыми начальными ответами. Одной вернули старые расчёты, другую исправили. Затем обе получили '+d.update_rows+' новых измерений.</p><p>У линейной модели вычли вклад удалённых строк из накопленных сумм. Для нейросети повторили '+w.replay+' из '+w.full+' шагов обучения.</p>'));
+ const cell=(x,y)=>'<td class="'+(x||y?'bad':'good')+'">'+x+' → '+y+'</td>';
+ const rows=models.map(([name,a,b,x,y])=>'<tr><th scope="row">'+name+'</th>'+cell(a,b)+cell(x,y)+'</tr>').join('');
+ const number=x=>x.toLocaleString('ru-RU');
+ const restored=r.restored>0;
+ show(d,'<div class="eyebrow">UCI HAR · Участник № '+d.deleted[0]+'</div>'+
+ '<h2>'+(restored?'Архив вернул записи. ':'')+(r.protected===0?'Базу очистили повторно.':'В базе остались записи.')+'</h2>'+
+ '<ol class="flow training-flow">'+steps.map(([label,x],i)=>'<li>'+label+'<b class="'+(i===0?'':x===0?'good':'bad')+'">'+number(x)+'</b></li>').join('')+'</ol>'+
+ '<p>Сохранились измерения других участников — '+number(r.retained)+'. '+(restored?'Сам архив по-прежнему содержит удалённые записи.':'')+'</p>'+
+ '<h3>Что изменилось в моделях после дообучения?</h3>'+
+ '<p>Сравнили ответы на '+number(d.test_windows)+' примерах с ответами моделей, обученных без этого участника. Стрелка показывает число расхождений до и после дообучения.</p>'+
+ '<table class="models"><caption class="sr">Число расхождений с эталоном</caption><thead><tr><th scope="col">Модель</th><th scope="col">Старые расчёты</th><th scope="col">После исправления</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ (ok?'<p class="outcome">После исправления обе модели совпали с эталонами по ответам и внутреннему состоянию. Совпадение ответов не гарантирует их правильность.</p>':'<p class="bad">Полное совпадение с эталонами не подтверждено.</p>')+
+ '<p class="effort">Для нейросети EraSeMap повторил <strong>'+w.replay+' из '+w.full+'</strong> шагов обучения.</p>'+
+ group('Почему ответы могут измениться позже?', '<p>Кроме текущих весов, модель хранит расчёты для следующего шага обучения. Мы вернули старые расчёты одной копии и исправили другую. Обе получили '+d.update_rows+' новых измерений.</p><p>Для линейной модели вычли вклад удалённых строк из накопленных сумм. Для нейросети повторили затронутые шаги. Число шагов показывает объём работы. Время здесь не измерялось.</p>'));
 }
 function search(d){
  const rows=timeline=>timeline.flatMap(t=>t.tops.map((v,i)=>[t.at,d.contexts[i],v.join(' · '),v.filter(x=>!d.before[i].includes(x)).join(', ')||'—']));
@@ -89,7 +93,7 @@ function sources(o){
  let html='';
  const previews=o.stores.filter(s=>s.preview).map(s=>[s.name,s.label||s.name]);
  const stores=o.stores.map(s=>[s.name,s.label||s.name]),sql=o.stores.filter(s=>s.kind==='sqlite').map(s=>[s.name,s.label||s.name]);
- if(stores.length)html+='<h3>Таблицы и ключи</h3>'+btn('inspect','Проверить')+(o.delete?' '+btn('prepare','Подготовить удаление'):'')+(previews.length?form('preview',choice('store','Хранилище',previews),'Посмотреть строки'):'')+(sql.length?form('sqlite-copy',choice('store','Таблица SQLite',sql)+input('file','Старая база SQLite','','file'),'Сравнить с копией'):'');
+ if(stores.length)html+='<h3>Таблицы и ключи</h3>'+btn('inspect','Проверить')+(o.delete?' '+btn('prepare','Подготовить удаление'):'')+(previews.length?form('preview',choice('store','Хранилище',previews),'Посмотреть строки'):'')+(sql.length?'<form data-op="sqlite-copy">'+choice('store','Таблица SQLite',sql)+input('file','Старая база SQLite','','file')+'<button>Сравнить с копией</button><button class="lite" data-op="sqlite-trial">Репетиция удаления</button></form><small>Репетиция проверит удаление на двух временных копиях. Оба исходных файла сохранятся.</small>':'');
  else html+='<p>Таблицы и ключи пока не подключены. При запуске укажите файл stores.json по инструкции docs/LIVE_STORAGE_RU.md. Qdrant и модель можно подключить ниже.</p>';
  const secret=(key,label)=>input(key,label,'','password');
  html+=group('Векторный индекс Qdrant','<p>Сравниваются точки выбранного ID. Для старой копии задайте вторую коллекцию или загрузите снимок в разделе восстановления.</p>'+
@@ -113,15 +117,38 @@ function reportForm(o){
  $('#summary').innerHTML='<h2>3. Получите единый отчёт</h2><p>'+esc(attached.length?'Для проверки выбраны '+attached.join(', '):'Подключений пока нет.')+'</p>'+(attached.length?'<p>Повторно запросим рабочие данные и подключённые копии. Ответы модели и ID в общий JSON не попадут.</p>'+form('summary',sql.length?choice('store','Таблица для копии',sql)+input('file','Копия SQLite, если есть','','file'):'','Собрать отчёт'):'');
 }
 function limitation(reason){
- return ({working_changed:'Рабочая версия изменилась во время проверки.',working_unverified:'Проверьте подключение и версию рабочего источника.',copy_unverified:'Проверьте подключение к копии и её версию.',control_failed:'Контрольный пример не прошёл проверку.',same_model_version:'Обе модели сообщили одинаковую версию.',working_inventory_partial:'Список рабочих точек неполный.',copy_inventory_partial:'Список точек копии неполный.',content_fields_missing:'Для сравнения не хватает полей.'})[reason]||'';
+ return ({
+  working_changed:'Рабочие данные менялись во время проверки. Повторите сравнение, когда запись будет приостановлена.',
+  working_unverified:'Не удалось проверить рабочий источник. Проверьте подключение и настройки.',
+  copy_not_selected:'Выберите файл SQLite в разделе общего отчёта, чтобы проверить копию.',
+  live_only:'Проверено только текущее состояние. Сравнение с копией для этого источника недоступно.',
+  sqlite_copy_unverified:'Не удалось сверить файл. Откройте «Сравнить с копией» для этой таблицы, чтобы узнать причину.',
+  sqlite_fields_partial:'Не все выбранные поля удалось сравнить. Проверьте набор и типы столбцов и размеры значений.',
+  comparison_unavailable:'Проверьте настройки источника и запустите его проверку отдельно.',
+  copy_unverified:'Проверьте подключение к копии и её версию.',
+  control_failed:'Контрольный пример не прошёл проверку.',
+  same_model_version:'Обе модели сообщили одинаковую версию.',
+  working_inventory_partial:'Список рабочих точек неполный.',
+  copy_inventory_partial:'Список точек копии неполный.',
+  content_fields_missing:'Для сравнения не хватает полей.'
+ })[reason]||'Недостаточно данных для полного сравнения.';
 }
 function summary(d){
  const issues={LIVE_SIGNAL:'В рабочей версии есть совпадения',COPY_SIGNAL:'В копии есть новые совпадения',CHANGED:'Содержимое версий различается',INCOMPLETE:'Часть проверок не завершена',NO_SIGNAL_IN_SCOPE:'В проверенных источниках совпадений нет'};
  const word=x=>({true:'Да',false:'Нет',PRESENT:'Есть сигнал',NOT_DETECTED:'Нет сигнала',UNVERIFIED:'Нет данных'})[x]??x;
  const more=d.issues.slice(1).map(x=>'<p class="bad">'+esc(issues[x])+'</p>').join('');
+ const detail=r=>{
+  const returned=r.lower_bound?'Не менее '+r.returned:word(r.returned);
+  const note=r.reason?'<p class="bad">'+esc(limitation(r.reason))+'</p>':'';
+  const pairs=[['Сейчас',word(r.live)],['Копия',word(r.copy)],['Только в копии',returned]];
+  if(r.changed!=null)pairs.push([r.kind==='model'?'Изменилось ответов':'Изменилось записей',r.changed]);
+  pairs.push(['Сравнение',!r.complete?'Неполное':r.comparison_scope==='keys'?'Только ключи':'Готово']);
+  return '<section class="result"><h3>'+esc(r.kind==='model'?'Модель · ответы на примеры':options.stores.find(x=>x.name===r.name&&x.kind===r.kind)?.label||r.name)+'</h3><dl>'+pairs.map(pair=>'<div><dt>'+pair[0]+'</dt><dd>'+esc(pair[1])+'</dd></div>').join('')+'</dl>'+note+'</section>';
+ };
  show(d,heading(!d.issues.length,issues[d.status])+more+
- d.observations.map(r=>'<section class="result"><h3>'+esc(r.kind==='model'?'Модель · ответы на примеры':r.name)+'</h3><dl>'+[['Сейчас',word(r.live)],['Копия',word(r.copy)],['Только в копии',word(r.returned)],...(r.changed!=null?[[r.kind==='model'?'Изменилось ответов':'Изменилось записей',r.changed]]:[]),['Сравнение',r.complete?'Готово':'Неполное']].map(pair=>'<div><dt>'+pair[0]+'</dt><dd>'+esc(pair[1])+'</dd></div>').join('')+'</dl>'+(r.reason?'<p>'+esc(limitation(r.reason))+'</p>':'')+'</section>').join('')+
- '<p>Проверки выполнялись по очереди. Прочерк означает, что данных для сравнения нет. Для API модели проверены только ответы на заданные примеры.</p><small>'+esc(new Date(d.finished_utc).toLocaleString('ru-RU'))+'</small>');
+ '<p>Завершено сравнений с копией — '+d.observations.filter(r=>r.complete).length+' из '+d.observations.length+'.</p>'+
+ d.observations.map(detail).join('')+
+ '<p>Источники проверены по очереди. Прочерк означает, что данных для сравнения нет.'+(d.observations.some(x=>x.kind==='model')?' Для модели проверены только ответы на заданные примеры.':'')+'</p><small>'+esc(new Date(d.finished_utc).toLocaleString('ru-RU'))+'</small>');
 }
 function connected(d){
  show(d,heading(true,'После повторного удаления записей участника № 1 в обоих хранилищах нет')+
@@ -133,15 +160,59 @@ function connected(d){
 
 }
 function storage(d){
- const a=d.after||d;
- let s=heading(a.status==='ABSENT_IN_REGISTERED_STORES',a.status==='PRESENT'?'В хранилищах есть записи':a.unavailable_stores?'Часть источников недоступна':'В проверенных источниках записей нет')+
- '<p>ID '+esc(a.subject)+' · Проверено только текущее состояние подключённых таблиц и ключей.</p>'+
- table(['Хранилище','До','Сейчас','Удаление'],a.stores.map((v,i)=>[v.label,d.before?.stores[i].count,v.count??v.error,v.allow_delete?'Разрешено':'Только чтение']));
- if(d.changes?.some(c=>c.error))s+='<p class="bad">Часть действий не выполнена. Проверьте подробный отчёт.</p>';
- if(d.plan_digest&&!a.unavailable_stores&&a.stores.some(x=>x.allow_delete&&x.count)){
- for(const x of d.examples||[])s+='<h3>'+esc(x.name)+' · '+(x.truncated?'первые 50 строк':'поля для просмотра')+'</h3>'+table(x.columns,x.rows);
- s+='<h3>Подтверждение удаления</h3><p>Удалятся все найденные строки и ключи разрешённых источников, включая строки за пределами просмотра. Если состав или значения изменятся, потребуется новый план. Общего отката нет. Копии, модель и Qdrant останутся без изменений.</p>'+form('delete',input('confirmation','Повторите ID '+esc(d.subject)),'Удалить записи').replace('<button>','<button class="warn">');
+ const a=d.after||d,plan=!!d.plan_digest;
+ const failed=d.changes?.some(c=>c.error);
+ const allowed=v=>options.delete&&v.allow_delete;
+ const total=rows=>rows.reduce((n,v)=>n+(v.count??0),0);
+ const writable=total(a.stores.filter(allowed)),readOnly=total(a.stores)-writable;
+ const ok=!failed&&a.status==='ABSENT_IN_REGISTERED_STORES';
+ const title=failed?'Удаление прервано':a.unavailable_stores?'Не все хранилища доступны':ok?'В проверенных хранилищах записей нет':d.after?'После удаления остались записи':plan?'Проверьте план удаления':'В хранилищах есть записи';
+ const attempt=v=>{
+  const change=d.changes?.find(c=>c.name===v.name);
+  if(change?.error)return 'Ошибка';
+  if(change)return 'Удалено '+change.deleted;
+  if(!allowed(v))return 'Только чтение';
+  if(d.after)return d.before.stores.find(x=>x.name===v.name)?.count?'Пропущено':'Не требовалось';
+  return plan&&v.count&&!a.unavailable_stores?'К удалению':'Разрешено';
+ };
+ let s=heading(ok,title)+'<p>ID '+esc(a.subject)+' · Проверено только текущее состояние подключённых таблиц и ключей.</p>';
+ if(a.unavailable_stores)s+='<p class="bad">Недоступно источников — '+a.unavailable_stores+'. '+(total(a.stores)?'Уже найдено записей и ключей — '+total(a.stores)+'. ':'')+'Проверьте подключение и повторите проверку.</p>';
+ if(failed)s+='<p class="bad">Ранее выполненные операции могли сохраниться. Сверьте результат по каждому источнику перед повторной попыткой.</p>';
+ s+=table(['Хранилище',...(d.before?['До']:[]),'Сейчас','Удаление'],a.stores.map((v,i)=>[v.label,...(d.before?[d.before.stores[i].count]:[]),v.count??'Нет данных',attempt(v)]));
+ if(!a.unavailable_stores&&readOnly)s+='<p>В источниках только для чтения останутся записи или ключи — '+readOnly+'.</p>';
+ if(plan&&!a.unavailable_stores&&writable){
+  for(const x of d.examples||[])s+='<h3>'+esc(x.name)+' · '+(x.truncated?'первые 50 строк':'поля для просмотра')+'</h3>'+table(x.columns,x.rows);
+  s+='<h3>К удалению — '+writable+'</h3><p>Удалятся все найденные строки и ключи разрешённых источников, включая строки за пределами просмотра. Если данные изменятся, потребуется новый план. Общего отката нет. Копии, модель и Qdrant останутся без изменений.</p>'+form('delete',input('confirmation','Повторите ID '+esc(d.subject)),'Удалить записи').replace('<button>','<button class="warn">');
  }
+ show(d,s);
+}
+function trial(d){
+ const a=d.archive,w=d.working;
+ const title=d.returned_count?'В архиве есть записи, которых сейчас нет':a.before?'Архив содержит записи с уже известными ключами':'В этом архиве записей для выбранного ID нет';
+ const row=(name,x)=>[name,x.before,x.after,x.other_rows];
+ show(d,'<div class="eyebrow">Репетиция · '+esc(d.store)+'</div>'+
+  '<h2 class="'+(a.before?'bad':'')+'">'+title+'</h2>'+
+  '<p>После замены базы архивом записей этого ID будет '+a.before+'. Из них сейчас отсутствуют в рабочей базе — '+d.returned_count+'.</p>'+
+  table(['Временная база','До удаления','После','Остальные строки'],[row('Из рабочей базы',w),row('Из архива',a)])+
+  '<p class="outcome">В обеих временных базах после удаления осталось 0 записей этого ID. Все остальные строки выбранной таблицы сохранились без изменений.</p>'+
+  '<p>Рабочая база и исходный архив не менялись. Другие таблицы, индексы и модели здесь не проверялись.</p>');
+}
+function sqliteCopy(d){
+ const f=d.field_comparison,partial=f&&f.status!=='COMPARED';
+ const changed=f?.changed_count||0;
+ const title=d.returned_count?'В копии есть записи, которых сейчас нет в базе':partial?'Сравнение полей не завершено':changed?'При тех же ключах изменились данные':d.working_count?'В рабочей базе есть записи':'У этого ID нет записей ни в базе, ни в копии';
+ let s=heading(!partial&&!changed&&!d.returned_count&&!d.working_count,title)+
+ '<p>ID '+esc(d.subject)+' · '+esc(d.store)+' · Рабочая база не менялась.</p>'+
+ '<ol class="flow">'+[['Сейчас',d.working_count],['В копии',d.copy_count],['В обеих',d.shared_count],['Только в копии',d.returned_count]].map(([label,n],i)=>'<li>'+label+'<b class="'+(i===3&&n?'bad':'')+'">'+n+'</b></li>').join('')+'</ol>'+
+ '<p>Сверили записи по ключу «'+esc(d.primary_key)+'». Только в рабочей базе — '+d.working_only_count+'.</p>';
+ if(f){
+  if(partial)s+='<p class="bad">'+esc(limitation('sqlite_fields_partial'))+'</p>';
+  if(f.missing_columns.length)s+='<p>Отсутствуют столбцы — '+esc(f.missing_columns.join(', '))+'.</p>';
+  if(f.schema_mismatches?.length)s+='<p>Различается схема полей — '+esc(f.schema_mismatches.join(', '))+'.</p>';
+  if(f.unverified_count)s+='<p>Не до конца проверено общих записей — '+f.unverified_count+'.</p>';
+  s+='<h3>Изменения в общих записях</h3><p>Полностью проверено — '+f.fully_compared_count+' из '+d.shared_count+'. Найдено записей с изменениями — '+changed+'.</p>'+
+   table(['Поле','Сравнено','Изменилось'],f.columns.map(x=>[x.column,x.compared_count,x.changed_count]));
+ }else s+='<p>Сравнивались только ключи. Для проверки значений укажите поля в preview_columns.</p>';
  show(d,s);
 }
 function comparison(d){
@@ -149,10 +220,11 @@ function comparison(d){
  const changed=d.model_output_changes?.changed_count||0;
  const points=d.content_comparison;
  const bad=!!d.assessment?.reason||('live_stable' in d && d.live_stable!==true)||d.comparison_complete===false||d.comparison_issue||[d.live,d.restored].some(x=>x.status==='UNVERIFIED');
- return heading(!bad&&!changed&&!d.returned&&d.live.status==='NOT_DETECTED',d.kind==='model'?'Ответы модели на заданные примеры':'Точки Qdrant')+'<p>'+esc(d.subject)+' · '+(bad?'Сравнение ограничено. '+esc(limitation(d.assessment?.reason)||'Проверьте доступность источников.'):d.returned?'В копии найдено то, чего нет в рабочей версии.' :d.assessment?.status==='CONTENT_CHANGED'?'Изменилось содержимое точек.':'Сравнение завершено.')+'</p>'+
+ const title=bad?'Сравнение неполное':d.returned?'В копии есть новые совпадения':changed||points?.changed_count?'Содержимое версий различается':d.live.status==='PRESENT'?'В рабочей версии есть совпадения':'Совпадений в проверенной области нет';
+ return heading(!bad&&!changed&&!points?.changed_count&&!d.returned&&d.live.status==='NOT_DETECTED',(d.kind==='model'?'Модель':'Qdrant')+' · '+title)+'<p>'+esc(d.subject)+' · '+(bad?'Сравнение ограничено. '+esc(limitation(d.assessment?.reason)||'Проверьте доступность источников.'):d.returned?'В копии найдено то, чего нет в рабочей версии.' :d.assessment?.status==='CONTENT_CHANGED'?'Изменилось содержимое точек.':'Сравнение завершено.')+'</p>'+
  (points?'<p>Сравнили общих точек — '+esc(points.checked_count)+'. Из них изменились — '+esc(points.changed_count)+'.</p>':'')+
  (changed?'<p>Изменилось ответов на целевые примеры — '+esc(changed)+'. Различие ответов само по себе не доказывает возврата данных.</p>':'')+
- table(['Версия','Результат',d.kind==='model'?'Версия модели':'Точек','Причина'],[d.live,d.restored].map((x,i)=>[i?'Копия':'Рабочая',label(x),x.count??x.version,x.reason]))+(d.kind==='model'&&d.live.probes?table(['Проверка','Рабочая модель','Копия'],d.live.probes.map((row,i)=>[row.name,row.prediction,d.restored.probes?.[i]?.prediction])):'')+(d.kind==='qdrant'?'<p>Точек только в копии — '+esc(d.returned_count)+'.</p>':'')+'<p>Проверены только указанные ID или ответы. Это не доказывает полного удаления.</p>';
+ table(['Версия','Результат',d.kind==='model'?'Версия модели':'Точек','Причина'],[d.live,d.restored].map((x,i)=>[i?'Копия':'Рабочая',label(x),x.count??x.version,x.reason]))+(d.kind==='model'&&d.live.probes?table(['Проверка','Рабочая модель','Копия'],d.live.probes.map((row,i)=>[row.name,row.prediction,d.restored.probes?.[i]?.prediction])):'')+(d.kind==='qdrant'?'<p>Точек только в копии — '+(d.comparison_complete===false?(d.returned_count?'не менее '+esc(d.returned_count):'не установлено'):esc(d.returned_count))+'.</p>':'')+'<p>Проверены только указанные ID или ответы. Это не доказывает полного удаления.</p>';
 }
 async function action(k,data){
  if(k==='forget'){
@@ -181,8 +253,13 @@ async function action(k,data){
  }
  if(k==='connected'){clear();connected(await request('connected'));return}
  const id=$('#id').value.trim(),file=data.file;
- if(!id&&!k.includes('connect-')&&k!=='audit-state')throw Error('Введите ID для проверки.');
+ if(!k.includes('connect-')&&k!=='audit-state'){
+  if(!id)throw Error('Введите ID для проверки.');
+  if(!/^[A-Za-z0-9][A-Za-z0-9._:@+-]{0,127}$/.test(id))throw Error('Начните ID с латинской буквы или цифры. Допустимы также символы . _ : @ + и дефис.');
+ }
+ if(['sqlite-trial','sqlite-copy','summary'].includes(k)&&file?.size>256*1024*1024)throw Error('Выберите файл SQLite размером до 256 МиБ.');
  if(k==='summary'){
+ if(file?.name&&!file.size)throw Error('Выбран пустой файл. Укажите непустую копию SQLite.');
  clear();const rev=options.revision;
  const response=file?.size?await request('summary-copy',{},file,{'X-EraSeMap-Subject':id,'X-EraSeMap-Store':data.store,'X-EraSeMap-Revision':rev}):await request('summary',{subject:id,revision:rev});
  summary(response);return
@@ -193,7 +270,7 @@ async function action(k,data){
  }
  if(k==='audit-state')data.revision=options.revision;
  else if(!k.includes('connect-'))data.subject=id;
- if(file&&!file.size)throw Error('Выберите файл копии.');
+ if(file&&!file.size)throw Error('Выберите непустой файл копии.');
  if(k.startsWith('audit-restore-')&&!confirm('Создать изолированную копию и проверить ID '+id+'?')){msg.textContent='';return}
  const headers={'X-EraSeMap-Subject':id};
  if(data.store)headers['X-EraSeMap-Store']=data.store;
@@ -214,9 +291,15 @@ async function action(k,data){
  show({id:id||undefined,configured:true},'<h2>Настройки сохранены</h2><p>Для проверки доступности запустите сравнение.</p>');
  }else if(d.stores||d.after)storage(d);
  else if(d.columns)show(d,'<h2>Строки для '+esc(id)+'</h2>'+table(d.columns,d.rows)+(d.truncated?'Первые 50 строк':''));
- else if(k==='sqlite-copy')show(d,heading(!d.returned_count,'Только в копии найдено записей — '+d.returned_count)+table(['ID','Рабочая база','Копия','В обеих'],[[id,d.working_count,d.copy_count,d.shared_count]])+'<p>Сравнение по первичным ключам. Рабочая база не менялась.</p>');
+ else if(k==='sqlite-copy')sqliteCopy(d);
+ else if(k==='sqlite-trial')trial(d);
  else if(d.live)show(d,comparison(d));
- else if(d.reports)show(d,Object.values(d.reports).map(comparison).join('')+Object.values(d.errors).map(x=>'<p class="bad">'+esc(x)+'</p>').join(''));
+ else if(d.reports){
+  const errors=Object.entries(d.errors);
+  show(d,(errors.length?heading(false,'Не все источники удалось восстановить'):'')+
+   errors.map(([kind,x])=>'<p class="bad">'+(kind==='model'?'Модель':'Qdrant')+' · '+esc(x)+'</p>').join('')+
+   Object.values(d.reports).map(comparison).join(''));
+ }
  else show(d,heading(d.status==='MATCH',d.status==='MATCH'?'Подписанные компоненты совпали':'Состояния различаются')+'<p>Проверены подписи и отпечатки компонентов. История обучения не воспроизводилась.</p>');
 }
 async function study(){
@@ -226,7 +309,11 @@ async function study(){
 }
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
- if(f.dataset.op){const data=Object.fromEntries(new FormData(f));run(()=>action(f.dataset.op,data))}
+ if(f.dataset.op){
+  const data=Object.fromEntries(new FormData(f));
+  const operation=e.submitter?.dataset.op||f.dataset.op;
+  run(()=>action(operation,data));
+ }
  else study()
 });
 document.addEventListener('input',e=>{if(!e.target.closest('#out'))clear()});

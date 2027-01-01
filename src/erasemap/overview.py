@@ -26,18 +26,37 @@ def overview(stores, panel, subject, revision, archive=None):
             complete=False,
             residual=bool(count),
         )
+        row["reason"] = (
+            "working_unverified"
+            if count is None
+            else "copy_not_selected"
+            if store.kind == "sqlite"
+            else "live_only"
+        )
         if archive and archive[0] == store.name:
-            observation = compare_sqlite_copy(store, subject, archive[1])
-            fields = observation["field_comparison"] or {}
-            row.update(
-                copy=observation["copy_count"],
-                returned=observation["returned_count"],
-                complete=count is not None
-                and count == observation["working_count"]
-                and fields.get("status", "COMPARED") == "COMPARED",
-                changed=fields.get("changed_count"),
-                residual=bool(count or observation["working_count"]),
-            )
+            try:
+                observation = compare_sqlite_copy(store, subject, archive[1])
+            except StoreError:
+                if count is not None:
+                    row["reason"] = "sqlite_copy_unverified"
+            else:
+                fields = observation["field_comparison"]
+                other = observation["working_count"]
+                row.update(copy=observation["copy_count"], residual=bool(count or other))
+                if count != other:
+                    # The two observations disagree. Do not infer which keys came back.
+                    if count is not None:
+                        row["reason"] = "working_changed"
+                    row["live"] = None
+                else:
+                    row["returned"] = observation["returned_count"]
+                    row["comparison_scope"] = "selected_fields" if fields else "keys"
+                    row["changed"] = fields["changed_count"] if fields else None
+                    row["complete"] = not fields or fields["status"] == "COMPARED"
+                    if row["complete"]:
+                        row.pop("reason")
+                    else:
+                        row["reason"] = "sqlite_fields_partial"
         rows.append(row)
     for kind in ("qdrant", "model"):
         if not getattr(panel.audit, kind):
@@ -56,6 +75,7 @@ def overview(stores, panel, subject, revision, archive=None):
         try:
             obs = panel.compare(subject, kind)
         except StoreError:
+            row["reason"] = "comparison_unavailable"
             rows.append(row)
             continue
         row["assessment"] = obs["assessment"]["status"]
@@ -73,9 +93,11 @@ def overview(stores, panel, subject, revision, archive=None):
         row["residual"] = obs["live"]["status"] == "PRESENT"
         for field, stage in (("live", "live"), ("copy", "restored")):
             row[field] = obs[stage].get("count") if kind == "qdrant" else obs[stage]["status"]
-        row["returned"] = obs.get(
-            "returned_count", True if obs["returned"] else False if row["complete"] else None
-        )
+        # A truncated inventory can establish a lower bound, never absence.
+        if row["complete"] or obs["returned"]:
+            row["returned"] = obs.get("returned_count", bool(obs["returned"]))
+            if not row["complete"] and kind == "qdrant" and obs.get("returned_count"):
+                row["lower_bound"] = True
         rows.append(row)
     if not rows:
         raise StoreError("Сначала подключите хотя бы один источник.")

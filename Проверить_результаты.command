@@ -1,14 +1,10 @@
 #!/bin/sh
-set -eu
-cd "$(dirname "$0")"
-export PYTHONPATH="$PWD/src:$PWD"
-export PYTHONDONTWRITEBYTECODE=1
-python3 -S -m scripts.check_large
-python3 -S -m scripts.verify77
-python3 -S -m scripts.topics77
-python3 -S -m scripts.check_transition77
-python3 -S -m scripts.check_reads
-python3 -S -m scripts.check_latency
-python3 -S -m experiments.read_store
-printf '\nДля выхода нажмите Enter.\n'
-read -r unused || true
+cd "$(dirname "$0")" || exit 1
+if [ -x .venv/bin/python ]; then set -- .venv/bin/python; else set -- python3; fi
+"$1" -I -S -X utf8 scripts/check_results.py
+result=$?
+if [ -t 0 ]; then
+  printf '\nДля выхода нажмите Enter.\n'
+  read -r unused || true
+fi
+exit "$result"

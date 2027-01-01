@@ -11,9 +11,9 @@
 <main class="wrap">
 <section id="training">
 <h1>Вернутся ли удалённые данные?</h1>
-<p>Датчики смартфона записывали движения человека. EraSeMap удалит его измерения из копии базы, восстановит архив и проверит модель, которая училась на этих данных.</p>
+<p>Удалим измерения одного участника, восстановим базу из архива и проверим, как изменятся ответы двух моделей, которые учились на этих данных.</p>
 <form id="learn"><label>Участник <select name="start"></select></label><button>Проверить удаление</button></form>
-<small>Первый пример запускается автоматически на данных UCI HAR. Ваши базы не меняются.</small><div id="lab"></div>
+<small>Пример запускается автоматически. Ваши базы не меняются.</small><div id="lab"></div>
 </section>
 <section id="index" hidden>
 <h1>Что увидит человек в поиске?</h1>
@@ -35,7 +35,7 @@
 <div class="privacy"><button class="lite" data-act="forget">Очистить сеанс</button><small>Через 15 минут без запросов панель сбросит ключи API и тесты. Файлы настроек, выгрузки и созданные в сервисах копии останутся.</small></div>
 </section>
 <p id="status" role="status" aria-live="polite"></p>
-<div id="announcement" class="sr" role="status"></div><article id="out" hidden aria-label="Результат проверки"></article>
+<div id="announcement" class="sr" role="status"></div><article id="out" tabindex="-1" hidden aria-label="Результат проверки"></article>
 <div id="export" hidden><button id="download" class="lite">Скачать JSON</button><button id="print" class="lite">Печать / PDF</button><button id="reset" class="lite">Сбросить отчёт</button></div>
 </main>
 </body></html>

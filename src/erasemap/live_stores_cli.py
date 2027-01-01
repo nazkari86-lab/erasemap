@@ -27,6 +27,7 @@ from erasemap.live_stores import (
 )
 from erasemap.overview import overview
 from erasemap.sqlite_copy_audit import compare_sqlite_copy
+from erasemap.sqlite_rehearsal import rehearse_upload
 from erasemap.training_audit import joint
 from erasemap.transition import example, new_query
 from erasemap.workspace_dashboard import _STATIC_ROUTES, serve_dashboard
@@ -82,7 +83,9 @@ def run_live_stores(args: argparse.Namespace) -> int:
             or result["after"]["status"] != "ABSENT_IN_REGISTERED_STORES"
         )
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return int(action == "inspect" and result["status"] != "ABSENT_IN_REGISTERED_STORES")
+    if action == "prepare":
+        return int(bool(result["unavailable_stores"]))
+    return int(result["status"] != "ABSENT_IN_REGISTERED_STORES")
 
 
 def build_server(
@@ -248,11 +251,13 @@ def build_server(
             touch()
             return external.restore_both(subject, checkpoint, revision, stream, size)
 
-    def backup(subject, name, stream):
+    def backup(subject, name, stream, *, trial=False):
         with write_lock:
             store = next((s for s in stores if s.name == name and s.kind == "sqlite"), None)
             if not store:
                 raise StoreError("Выберите таблицу SQLite.")
+            if trial:
+                return rehearse_upload(store, subject, stream)
             return compare_sqlite_copy(store, subject, stream)
 
     def error(e):
@@ -279,6 +284,10 @@ def build_server(
         snapshot_upload=upload,
         joint_upload=both,
         report_upload=summary if any(s.kind == "sqlite" for s in stores) else None,
+        rehearsal_upload=(
+            (lambda subject, name, stream: backup(subject, name, stream, trial=True))
+            if any(s.kind == "sqlite" for s in stores) else None
+        ),
         sqlite_upload=backup if any(s.kind == "sqlite" for s in stores) else None,
     )
 

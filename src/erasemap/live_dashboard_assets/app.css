@@ -105,7 +105,7 @@ main.wrap{padding-top:28px}
 .models th{color:var(--ink)}
 .models thead{background:#f3f1ea}
 .models td{font-size:20px;white-space:nowrap}
-.models.match td:last-child{color:var(--teal)}
+
 #tryQuery{margin-top:18px}
 @media(max-width:680px){
  main.wrap{padding-top:18px}
@@ -119,3 +119,32 @@ main.wrap{padding-top:28px}
  nav button{font-size:clamp(12px,3.6vw,15px)}
 }
 @media print{.models,.flow{break-inside:avoid}#out details:not([open]){display:none}#out details[open]{display:block}#out details pre{display:none}}
+
+.eyebrow{color:var(--teal);font-weight:650;letter-spacing:.045em;font-size:14px;margin-bottom:8px}
+.flow li{padding:6px 10px}
+.training-flow li:nth-child(3):has(.bad){background:#fbece3;color:#74331f}
+.training-flow li:last-child:has(.good){background:#e6f3ed;color:#174f42}
+.training-flow li:nth-child(n+3){border:0;padding-left:14px;border-radius:7px}
+.flow b{margin-top:5px}
+#out .outcome{color:var(--ink)}
+.effort{padding-left:14px;border-left:3px solid var(--teal);margin-top:14px}
+#out{scroll-margin-top:18px}
+#out section.result p{font-size:16px}
+@media(max-width:680px){
+ .flow{gap:6px}
+ .flow li,.flow li:nth-child(n+2){border:0;padding:8px}
+ .models td{white-space:normal}
+ .models th,.models td{overflow-wrap:normal}
+ #sources>button{margin:0 4px 8px 0}
+}
+@media print{
+ main.wrap,header .wrap{width:100%;padding:0}
+ main>section,#out>details,#announcement{display:none!important}
+ article{margin:8px 0}
+ h2,h3{break-after:avoid}
+ #out table{table-layout:fixed}
+ #out .scroll th,#out .scroll td{overflow-wrap:anywhere}
+}
+
+#out h2{text-wrap:balance}
+#sources>small{display:block;margin:0 0 18px}

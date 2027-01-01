@@ -70,3 +70,15 @@ def test_live_stale_plan_and_cascading_delete_preserve_rows(tmp_path: Path) -> N
         conn.execute("DELETE FROM users")
     with pytest.raises(StoreError, match="Plan changed"):
         execute(stores, "target", observed["plan_digest"])
+
+
+def test_prepare_fails_if_any_source_is_unavailable(tmp_path, capsys):
+    config = configured(tmp_path, enabled=True)
+    args = ["live", "--config", str(config), "prepare", "10"]
+    assert main(args) == 1
+    assert json.loads(capsys.readouterr().out)["unavailable_stores"] == 1
+    assert not (tmp_path / "users.sqlite").exists()
+    with closing(sqlite3.connect(tmp_path / "users.sqlite")) as db:
+        db.executescript("CREATE TABLE users(id TEXT); INSERT INTO users VALUES('10');")
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "PRESENT"

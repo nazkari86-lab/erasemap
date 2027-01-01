@@ -92,6 +92,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: docker pull qdrant/qdrant@sha256:6ac4807063bbecddca0250bfbcff52acf18c22263b904d12919349e6d0a408f1
+      - run: python -S -m scripts.check_panel_qdrant
       - run: python -S -m experiments.run_connected --check
       - run: python -S -m experiments.run_concurrent --check
   portable:
@@ -104,6 +105,9 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --no-deps .
       - run: python -m scripts.check_offline
+      - name: Replay the complete offline kit on Windows
+        shell: pwsh
+        run: .\Проверить_результаты.cmd
       - run: python -m scripts.verify_plan --check
   audit:
     runs-on: ubuntu-latest
